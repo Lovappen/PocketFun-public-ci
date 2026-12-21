@@ -16,7 +16,7 @@ A failure on one platform leaves the other jobs running. Every runner checks REA
 | Ubuntu | Runs the Linux Flutter window with Xvfb, Openbox and Mesa software rendering |
 | Windows | Runs the Windows Flutter window and verifies the process exit code and smoke completion marker |
 
-On Windows, the non-interactive runner can supply one Flutter lifecycle transition after the embedded SystemUI presents its first frame. The smoke still verifies the Pocket session foreground state, Startrail's first frame and compositor focus, and return to SystemUI. CI reports simulated lifecycle explicitly. Interactive OS focus requires a separate desktop check.
+On Windows, the non-interactive runner can supply one Flutter lifecycle transition after the embedded SystemUI presents its first frame. The smoke still verifies the Pocket session foreground state, the bundled game's first frame and compositor focus, and return to SystemUI. CI reports simulated lifecycle explicitly. Interactive OS focus requires a separate desktop check.
 
 Checkout uses a read-only deploy key with strict SSH host verification and removes the temporary credentials before private code runs. Only commits reachable from main are eligible. Private tasks run with a minimal environment and suppressed output. No cache, artifact or release is published.
 
