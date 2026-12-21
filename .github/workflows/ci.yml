@@ -206,6 +206,8 @@ jobs:
             52) echo "::error::Flutter host tests failed."; exit 1 ;;
             53) echo "::error::Desktop scaffold generation failed."; exit 1 ;;
             54) echo "::error::Desktop debug build failed."; exit 1 ;;
+            91|92|93|94|95|96) echo "::error::Windows debug build failed at checkpoint $result."; exit 1 ;;
+            101|102|103|104|105|106) echo "::error::Windows release build failed at checkpoint $result."; exit 1 ;;
             55) echo "::error::Could not start the desktop application."; exit 1 ;;
             56) echo "::error::Desktop runtime timed out."; exit 1 ;;
             57) echo "::error::Desktop runtime did not report success."; exit 1 ;;
