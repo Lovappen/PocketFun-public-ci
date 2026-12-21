@@ -42,7 +42,8 @@ jobs:
         with:
           repository: Lovappen/PocketFun
           ref: refs/heads/main
-          token: ${{ secrets.POCKETFUN_READ_TOKEN }}
+          ssh-key: ${{ secrets.POCKETFUN_READ_KEY }}
+          ssh-strict: true
           path: pocketfun-source
           fetch-depth: 0
           persist-credentials: false
