@@ -1,0 +1,71 @@
+name: PocketFun repository checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: "Full lowercase commit SHA reachable from PocketFun main"
+        required: true
+        type: string
+      runner:
+        description: "GitHub-hosted runner"
+        required: true
+        type: choice
+        default: ubuntu-latest
+        options:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+
+permissions: {}
+
+jobs:
+  repository-checks:
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["ubuntu-latest","macos-latest","windows-latest"]'), inputs.runner)
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Validate commit input
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          if ! [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Enter a full lowercase 40-character commit SHA."
+            exit 1
+          fi
+
+      - name: Fetch the trusted source branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Lovappen/PocketFun
+          ref: refs/heads/main
+          token: ${{ secrets.POCKETFUN_READ_TOKEN }}
+          path: pocketfun-source
+          fetch-depth: 0
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Check the selected source commit
+        working-directory: pocketfun-source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          if ! git cat-file -e "$SOURCE_SHA^{commit}" 2>/dev/null ||
+             ! git merge-base --is-ancestor "$SOURCE_SHA" HEAD >/dev/null 2>&1; then
+            echo "::error::The selected commit must be reachable from PocketFun main."
+            exit 1
+          fi
+          if ! git cat-file -e "$SOURCE_SHA:README.md" 2>/dev/null ||
+             [[ "$(git cat-file -t "$SOURCE_SHA:README.md" 2>/dev/null)" != blob ]]; then
+            echo "::error::README.md is missing from the selected commit."
+            exit 1
+          fi
+          if ! git diff-tree --root -m --no-commit-id --no-ext-diff --no-textconv --check -r "$SOURCE_SHA" >/dev/null 2>&1; then
+            echo "::error::The selected commit failed the Git whitespace check."
+            exit 1
+          fi
+          echo "README presence and Git whitespace checks passed."
