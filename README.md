@@ -8,6 +8,6 @@ This public repository contains the GitHub Actions workflow for checking approve
 2. In **Actions**, open **PocketFun repository checks** and select **Run workflow** on this repository's `main` branch.
 3. Enter the full lowercase 40-character SHA of a commit reachable from PocketFun's `main` branch. Select a GitHub-hosted Ubuntu, macOS, or Windows runner.
 
-The workflow checks that the selected commit contains `README.md` and passes Git's whitespace check against its parent commits. These are repository checks for the documentation stage. Application compilation and tests require a later workflow.
+The workflow checks README presence and Git whitespace, exports the selected commit to a temporary directory and runs its Node 24 tests. The default macOS runner also builds and validates the Web packages. Ubuntu and Windows run repository checks and tests only.
 
-Checkout uses strict SSH host-key verification and removes the temporary credentials when checkout finishes. The workflow runs no PocketFun scripts. Private files stay on the ephemeral runner. The workflow publishes generic check results and creates no artifacts, caches, or releases.
+Checkout uses a read-only deploy key with strict SSH host verification and removes the temporary credentials before private code runs. Only commits reachable from main are eligible. Private tasks run with a minimal environment and suppressed output. No cache, artifact or release is published.

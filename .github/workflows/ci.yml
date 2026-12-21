@@ -11,7 +11,7 @@ on:
         description: "GitHub-hosted runner"
         required: true
         type: choice
-        default: ubuntu-latest
+        default: macos-latest
         options:
           - ubuntu-latest
           - macos-latest
@@ -38,7 +38,7 @@ jobs:
           fi
 
       - name: Fetch the trusted source branch
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: Lovappen/PocketFun
           ref: refs/heads/main
@@ -70,3 +70,41 @@ jobs:
             exit 1
           fi
           echo "README presence and Git whitespace checks passed."
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Prepare isolated source tree
+        working-directory: pocketfun-source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -eo pipefail
+          mkdir "$RUNNER_TEMP/source"
+          git archive "$SOURCE_SHA" 2>/dev/null | tar -xf - -C "$RUNNER_TEMP/source" 2>/dev/null
+
+      - name: Run private test suite
+        run: |
+          cd "$RUNNER_TEMP/source"
+          if ! env -i PATH="$PATH" HOME="$HOME" CI=true npm test >/dev/null 2>&1; then
+            echo "::error::Private tests failed."
+            exit 1
+          fi
+
+      - name: Build Web packages with pinned SDK
+        if: runner.os == 'macOS'
+        run: |
+          cd "$RUNNER_TEMP/source"
+          result=0
+          env -i PATH="$PATH" HOME="$HOME" CI=true npm run build:web >/dev/null 2>&1 || result=$?
+          case "$result" in
+            0) echo "Web packages verified." ;;
+            10) echo "::error::SDK download or verification failed."; exit 1 ;;
+            11) echo "::error::SDK setup failed."; exit 1 ;;
+            12) echo "::error::Guest compilation failed."; exit 1 ;;
+            13) echo "::error::Web package validation failed."; exit 1 ;;
+            *) echo "::error::Web build failed."; exit 1 ;;
+          esac
