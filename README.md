@@ -6,7 +6,7 @@ This public repository contains the GitHub Actions workflow for checking approve
 
 1. Add the public key as a read-only deploy key on `Lovappen/PocketFun`. Store the corresponding private key in this repository's Actions secret `POCKETFUN_READ_KEY`.
 2. In **Actions**, open **PocketFun repository checks** and select **Run workflow** on this repository's `main` branch.
-3. Enter the full lowercase 40-character SHA of a commit reachable from PocketFun's `main` branch. Keep the default `all` to run macOS, Windows, and Ubuntu in parallel. Select a single runner to investigate a platform-specific issue.
+3. Enter the full lowercase 40-character SHA of a commit reachable from PocketFun's `main` branch. Keep the default `all` to run macOS, Windows, and Ubuntu in parallel. Windows defaults to the same windows-2022 image used for Pocket SDK verification. Single-runner checks also support windows-latest.
 
 A failure on one platform leaves the other jobs running. Every runner checks README presence and Git whitespace, exports the selected commit to a temporary directory, runs its Node 24 tests, builds the native Guest packages, and validates the Flutter host with analysis, tests, a debug build and a desktop smoke run. Windows and Ubuntu then build the production entry point in release mode and check that both the executable and bundled Pocket DLL or SO are present and nonempty. Release output stays on the runner.
 

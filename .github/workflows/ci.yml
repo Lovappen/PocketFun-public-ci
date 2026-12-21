@@ -16,17 +16,18 @@ on:
           - all
           - ubuntu-latest
           - macos-latest
+          - windows-2022
           - windows-latest
 
 permissions: {}
 
 jobs:
   repository-checks:
-    if: github.ref == 'refs/heads/main' && contains(fromJSON('["all","ubuntu-latest","macos-latest","windows-latest"]'), inputs.runner)
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["all","ubuntu-latest","macos-latest","windows-latest","windows-2022"]'), inputs.runner)
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(inputs.runner == 'all' && '["macos-latest","windows-latest","ubuntu-latest"]' || inputs.runner == 'macos-latest' && '["macos-latest"]' || inputs.runner == 'windows-latest' && '["windows-latest"]' || '["ubuntu-latest"]') }}
+        runner: ${{ fromJSON(inputs.runner == 'all' && '["macos-latest","windows-2022","ubuntu-latest"]' || inputs.runner == 'macos-latest' && '["macos-latest"]' || inputs.runner == 'windows-latest' && '["windows-latest"]' || inputs.runner == 'windows-2022' && '["windows-2022"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     defaults:
@@ -206,8 +207,8 @@ jobs:
             52) echo "::error::Flutter host tests failed."; exit 1 ;;
             53) echo "::error::Desktop scaffold generation failed."; exit 1 ;;
             54) echo "::error::Desktop debug build failed."; exit 1 ;;
-            91|92|93|94|95|96) echo "::error::Windows debug build failed at checkpoint $result."; exit 1 ;;
-            101|102|103|104|105|106) echo "::error::Windows release build failed at checkpoint $result."; exit 1 ;;
+            91|92|93|94|95|96|111|112|113|114|115) echo "::error::Windows debug build failed at checkpoint $result."; exit 1 ;;
+            101|102|103|104|105|106|121|122|123|124|125) echo "::error::Windows release build failed at checkpoint $result."; exit 1 ;;
             55) echo "::error::Could not start the desktop application."; exit 1 ;;
             56) echo "::error::Desktop runtime timed out."; exit 1 ;;
             57) echo "::error::Desktop runtime did not report success."; exit 1 ;;
