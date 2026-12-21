@@ -6,9 +6,15 @@ This public repository contains the GitHub Actions workflow for checking approve
 
 1. Add the public key as a read-only deploy key on `Lovappen/PocketFun`. Store the corresponding private key in this repository's Actions secret `POCKETFUN_READ_KEY`.
 2. In **Actions**, open **PocketFun repository checks** and select **Run workflow** on this repository's `main` branch.
-3. Enter the full lowercase 40-character SHA of a commit reachable from PocketFun's `main` branch. Select a GitHub-hosted Ubuntu, macOS, or Windows runner.
+3. Enter the full lowercase 40-character SHA of a commit reachable from PocketFun's `main` branch. Keep the default `all` to run macOS, Windows, and Ubuntu in parallel. Select a single runner to investigate a platform-specific issue.
 
-The workflow checks README presence and Git whitespace, exports the selected commit to a temporary directory and runs its Node 24 tests. The default macOS runner also builds Web and native Guest packages, runs the Chromium smoke suite, and checks the Flutter host with analysis, tests and a macOS debug build. Ubuntu and Windows run repository checks and tests only.
+A failure on one platform leaves the other jobs running. Every runner checks README presence and Git whitespace, exports the selected commit to a temporary directory, runs its Node 24 tests, builds the native Guest packages, and validates the Flutter host with analysis, tests, a debug build and a desktop smoke run. Windows and Ubuntu then build the production entry point in release mode and check that both the executable and bundled Pocket DLL or SO are present and nonempty. Release output stays on the runner.
+
+| Runner | Additional coverage |
+| --- | --- |
+| macOS | Builds the Web packages and runs the Chromium smoke suite |
+| Ubuntu | Runs the Linux Flutter window with Xvfb, Openbox and Mesa software rendering |
+| Windows | Runs the Windows Flutter window and verifies the process exit code and smoke completion marker |
 
 Checkout uses a read-only deploy key with strict SSH host verification and removes the temporary credentials before private code runs. Only commits reachable from main are eligible. Private tasks run with a minimal environment and suppressed output. No cache, artifact or release is published.
 

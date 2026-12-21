@@ -8,11 +8,12 @@ on:
         required: true
         type: string
       runner:
-        description: "GitHub-hosted runner"
+        description: "GitHub-hosted runners to validate"
         required: true
         type: choice
-        default: macos-latest
+        default: all
         options:
+          - all
           - ubuntu-latest
           - macos-latest
           - windows-latest
@@ -21,8 +22,12 @@ permissions: {}
 
 jobs:
   repository-checks:
-    if: github.ref == 'refs/heads/main' && contains(fromJSON('["ubuntu-latest","macos-latest","windows-latest"]'), inputs.runner)
-    runs-on: ${{ inputs.runner }}
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["all","ubuntu-latest","macos-latest","windows-latest"]'), inputs.runner)
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.runner == 'all' && '["macos-latest","windows-latest","ubuntu-latest"]' || inputs.runner == 'macos-latest' && '["macos-latest"]' || inputs.runner == 'windows-latest' && '["windows-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     defaults:
       run:
@@ -83,25 +88,90 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           set -eo pipefail
-          mkdir "$RUNNER_TEMP/source"
-          git archive "$SOURCE_SHA" 2>/dev/null | tar -xf - -C "$RUNNER_TEMP/source" 2>/dev/null
+          dest="$RUNNER_TEMP/source"
+          if [[ "$RUNNER_OS" == Windows ]]; then dest="$(cygpath -u "$dest")"; fi
+          mkdir "$dest"
+          git archive "$SOURCE_SHA" 2>/dev/null | tar -xf - -C "$dest" 2>/dev/null
 
-      - name: Run private test suite
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            xvfb xauth x11-utils openbox libgl1-mesa-dri libegl1
+
+      - name: Fetch the pinned Pocket SDK for Flutter
+        env:
+          POCKET_FLUTTER_SHA256: '11e6575eddfba4ed5c90049ec86ceb405a099bccf1accd02478db8f772390c90'
+        run: |
+          set -euo pipefail
+          archive_name=pocket-flutter-open-sdk-0.1.50
+          stage_root="$RUNNER_TEMP"
+          if [[ "$RUNNER_OS" == Windows ]]; then stage_root="$(cygpath -u "$stage_root")"; fi
+          archive="$stage_root/$archive_name.tar.gz"
+          if ! [[ "$POCKET_FLUTTER_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::The Pocket Flutter SDK release digest is not pinned."
+            exit 1
+          fi
+          url="https://github.com/PocketFlutter/pocket-releases/releases/download/flutter-sdk-v0.1.50/$archive_name.tar.gz"
+          if ! curl -fsSL --retry 2 --max-time 180 "$url" -o "$archive" ||
+             ! node -e 'const fs = require("node:fs"); const crypto = require("node:crypto"); if (crypto.createHash("sha256").update(fs.readFileSync(process.argv[1])).digest("hex") !== process.env.POCKET_FLUTTER_SHA256) process.exit(1)' "$archive"; then
+            echo "::error::Pocket Flutter SDK download or verification failed."
+            exit 1
+          fi
+          vendor="$stage_root/source/vendor"
+          mkdir -p "$vendor"
+          excludes=()
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # The Apple/OHOS archive symlinks are not required on Windows.
+            excludes+=("--exclude=$archive_name/sdk/packages/pocket_archive/macos")
+            excludes+=("--exclude=$archive_name/sdk/packages/pocket_archive/native")
+          fi
+          if ! tar "${excludes[@]}" -xzf "$archive" -C "$vendor" >/dev/null 2>&1 ||
+             ! mv "$vendor/$archive_name" "$vendor/pocket"; then
+            echo "::error::Pocket Flutter SDK extraction failed."
+            exit 1
+          fi
+          rm -f "$archive"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: false
+
+      - name: Test and build the isolated source
         run: |
           cd "$RUNNER_TEMP/source"
-          if ! env -i PATH="$PATH" HOME="$HOME" CI=true npm test >/dev/null 2>&1; then
+          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # Keep the Windows loader, user profile, and VS discovery usable
+            # under Git Bash. Never forward the rest of the runner environment.
+            for name in SystemRoot SYSTEMROOT SystemDrive SYSTEMDRIVE WINDIR ComSpec COMSPEC PATHEXT OS MSYSTEM \
+                USERPROFILE HOMEDRIVE HOMEPATH APPDATA LOCALAPPDATA PROGRAMDATA \
+                ProgramFiles PROGRAMFILES 'ProgramFiles(x86)' 'PROGRAMFILES(X86)' ProgramW6432 PROGRAMW6432 TEMP TMP \
+                NUMBER_OF_PROCESSORS PROCESSOR_ARCHITECTURE; do
+              if value="$(printenv "$name")"; then
+                isolated+=("$name=$value")
+              fi
+            done
+          fi
+          private_run() {
+            "${isolated[@]}" "$@" >/dev/null 2>&1
+          }
+
+          if ! private_run npm test; then
             echo "::error::Private tests failed."
             exit 1
           fi
 
-      - name: Build Web and bundled Guest packages with pinned SDK
-        if: runner.os == 'macOS'
-        run: |
-          cd "$RUNNER_TEMP/source"
+          package_target=build:native
+          if [[ "$RUNNER_OS" == macOS ]]; then package_target=build:packages; fi
           result=0
-          env -i PATH="$PATH" HOME="$HOME" CI=true npm run build:packages >/dev/null 2>&1 || result=$?
+          private_run npm run "$package_target" || result=$?
           case "$result" in
-            0) echo "Web and native Guest packages verified." ;;
+            0) echo "Pocket Guest packages verified." ;;
             10) echo "::error::SDK download or verification failed."; exit 1 ;;
             11) echo "::error::SDK setup failed."; exit 1 ;;
             12) echo "::error::Guest compilation failed."; exit 1 ;;
@@ -111,65 +181,39 @@ jobs:
             *) echo "::error::Package build failed."; exit 1 ;;
           esac
 
-      - name: Verify Web runtime in Chromium
-        if: runner.os == 'macOS'
-        run: |
-          cd "$RUNNER_TEMP/source"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            result=0
+            private_run npm run smoke:web || result=$?
+            case "$result" in
+              0) echo "Browser smoke passed." ;;
+              20) echo "::error::Browser setup failed."; exit 1 ;;
+              21) echo "::error::Runtime did not mount."; exit 1 ;;
+              22) echo "::error::Canvas did not render."; exit 1 ;;
+              23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40)
+                echo "::error::Browser interaction failed at checkpoint $result."
+                exit 1 ;;
+              *) echo "::error::Web smoke failed."; exit 1 ;;
+            esac
+          fi
+
           result=0
-          env -i PATH="$PATH" HOME="$HOME" CI=true npm run smoke:web >/dev/null 2>&1 || result=$?
+          private_run bash scripts/ci-native.sh || result=$?
           case "$result" in
-            0) echo "Browser smoke passed." ;;
-            20) echo "::error::Browser setup failed."; exit 1 ;;
-            21) echo "::error::Runtime did not mount."; exit 1 ;;
-            22) echo "::error::Canvas did not render."; exit 1 ;;
-            23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40)
-              echo "::error::Browser interaction failed at checkpoint $result."
-              exit 1 ;;
-            *) echo "::error::Web smoke failed."; exit 1 ;;
-          esac
-
-      - name: Fetch the pinned Pocket SDK for Flutter
-        if: runner.os == 'macOS'
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: PocketFlutter/pocket-open-sdk
-          ref: e2fa9f68e2008d6df5fe0ff0808a38bb79c1ba54
-          path: pocket-sdk
-          persist-credentials: false
-          lfs: false
-          submodules: false
-
-      - name: Set up Flutter
-        if: runner.os == 'macOS'
-        uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4
-        with:
-          flutter-version: '3.35.7'
-          channel: stable
-          cache: false
-
-      - name: Verify native Flutter host
-        if: runner.os == 'macOS'
-        run: |
-          cd "$RUNNER_TEMP/source"
-          mkdir -p vendor
-          ln -s "$GITHUB_WORKSPACE/pocket-sdk" vendor/pocket
-          result=0
-          env -i PATH="$PATH" HOME="$HOME" CI=true bash scripts/ci-native.sh >/dev/null 2>&1 || result=$?
-          case "$result" in
-            0) echo "Flutter host analysis, tests, macOS debug build and runtime checks passed." ;;
+            0) echo "Flutter host analysis, tests and desktop validation passed." ;;
             50) echo "::error::Flutter dependency resolution failed."; exit 1 ;;
             51) echo "::error::Flutter host analysis failed."; exit 1 ;;
             52) echo "::error::Flutter host tests failed."; exit 1 ;;
-            53) echo "::error::macOS scaffold generation failed."; exit 1 ;;
-            54) echo "::error::macOS debug build failed."; exit 1 ;;
-            55) echo "::error::Could not start the macOS application."; exit 1 ;;
-            56) echo "::error::macOS runtime timed out."; exit 1 ;;
-            57) echo "::error::macOS runtime did not report success."; exit 1 ;;
+            53) echo "::error::Desktop scaffold generation failed."; exit 1 ;;
+            54) echo "::error::Desktop debug build failed."; exit 1 ;;
+            55) echo "::error::Could not start the desktop application."; exit 1 ;;
+            56) echo "::error::Desktop runtime timed out."; exit 1 ;;
+            57) echo "::error::Desktop runtime did not report success."; exit 1 ;;
+            58) echo "::error::Desktop release build or bundled Pocket runtime verification failed."; exit 1 ;;
             61) echo "::error::Dart import resolution failed."; exit 1 ;;
             62) echo "::error::Dart API compatibility check failed."; exit 1 ;;
             63) echo "::error::Dart analyzer reported warnings or infos."; exit 1 ;;
             70|71|72|73|74|75|76|77|78|79)
-              echo "::error::macOS runtime failed at checkpoint $result."
+              echo "::error::Desktop runtime failed at checkpoint $result."
               exit 1 ;;
             *) echo "::error::Flutter host validation failed."; exit 1 ;;
           esac
