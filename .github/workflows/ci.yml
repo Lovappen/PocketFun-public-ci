@@ -179,7 +179,7 @@ jobs:
             13) echo "::error::Web package validation failed."; exit 1 ;;
             14) echo "::error::Native Guest build or validation failed."; exit 1 ;;
             15) echo "::error::Bundled Guest catalog validation failed."; exit 1 ;;
-            81|82|83|84|85|86) echo "::error::Native Guest build or validation failed at checkpoint $result."; exit 1 ;;
+            81|82|83|84|85|86|10[0-7]|11[0-7]) echo "::error::Native Guest build or validation failed at checkpoint $result."; exit 1 ;;
             *) echo "::error::Package build failed."; exit 1 ;;
           esac
 
