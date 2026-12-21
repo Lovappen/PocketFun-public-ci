@@ -108,3 +108,18 @@ jobs:
             13) echo "::error::Web package validation failed."; exit 1 ;;
             *) echo "::error::Web build failed."; exit 1 ;;
           esac
+
+      - name: Verify Web runtime in Chromium
+        if: runner.os == 'macOS'
+        run: |
+          cd "$RUNNER_TEMP/source"
+          result=0
+          env -i PATH="$PATH" HOME="$HOME" CI=true npm run smoke:web >/dev/null 2>&1 || result=$?
+          case "$result" in
+            0) echo "Browser smoke passed." ;;
+            20) echo "::error::Browser setup failed."; exit 1 ;;
+            21) echo "::error::Runtime did not mount."; exit 1 ;;
+            22) echo "::error::Canvas did not render."; exit 1 ;;
+            23) echo "::error::Input check failed."; exit 1 ;;
+            *) echo "::error::Web smoke failed."; exit 1 ;;
+          esac

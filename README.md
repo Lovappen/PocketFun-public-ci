@@ -11,3 +11,5 @@ This public repository contains the GitHub Actions workflow for checking approve
 The workflow checks README presence and Git whitespace, exports the selected commit to a temporary directory and runs its Node 24 tests. The default macOS runner also builds and validates the Web packages. Ubuntu and Windows run repository checks and tests only.
 
 Checkout uses a read-only deploy key with strict SSH host verification and removes the temporary credentials before private code runs. Only commits reachable from main are eligible. Private tasks run with a minimal environment and suppressed output. No cache, artifact or release is published.
+
+After a successful Web build, macOS runs the private Chromium smoke suite on loopback. Browser output stays on the ephemeral runner.
