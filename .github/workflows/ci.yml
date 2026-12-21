@@ -215,6 +215,12 @@ jobs:
             146|147|148) echo "::error::Windows invalid executable image at checkpoint $result."; exit 1 ;;
             149|150|151) echo "::error::Windows fail-fast exception at checkpoint $result."; exit 1 ;;
             152|153|154) echo "::error::Windows native exception at checkpoint $result."; exit 1 ;;
+            155) echo "::error::Desktop smoke timed out before registering SystemUI."; exit 1 ;;
+            156) echo "::error::Desktop smoke timed out with a SystemUI runtime or package source failure."; exit 1 ;;
+            157) echo "::error::Desktop smoke timed out before presenting a ready SystemUI first frame."; exit 1 ;;
+            158) echo "::error::Desktop smoke timed out waiting for the SystemUI foreground session."; exit 1 ;;
+            159) echo "::error::Desktop smoke timed out waiting for Flutter lifecycle resumed."; exit 1 ;;
+            160) echo "::error::Desktop smoke timed out waiting for the SystemUI storage request."; exit 1 ;;
             55) echo "::error::Could not start the desktop application."; exit 1 ;;
             56) echo "::error::Desktop runtime timed out."; exit 1 ;;
             57) echo "::error::Desktop runtime did not report success."; exit 1 ;;
