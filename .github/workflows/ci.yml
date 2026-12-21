@@ -121,13 +121,13 @@ jobs:
           fi
           vendor="$stage_root/source/vendor"
           mkdir -p "$vendor"
-          excludes=()
+          tar_args=(-xzf "$archive" -C "$vendor")
           if [[ "$RUNNER_OS" == Windows ]]; then
             # The Apple/OHOS archive symlinks are not required on Windows.
-            excludes+=("--exclude=$archive_name/sdk/packages/pocket_archive/macos")
-            excludes+=("--exclude=$archive_name/sdk/packages/pocket_archive/native")
+            tar_args+=("--exclude=$archive_name/sdk/packages/pocket_archive/macos")
+            tar_args+=("--exclude=$archive_name/sdk/packages/pocket_archive/native")
           fi
-          if ! tar "${excludes[@]}" -xzf "$archive" -C "$vendor" >/dev/null 2>&1 ||
+          if ! tar "${tar_args[@]}" >/dev/null 2>&1 ||
              ! mv "$vendor/$archive_name" "$vendor/pocket"; then
             echo "::error::Pocket Flutter SDK extraction failed."
             exit 1
@@ -178,6 +178,7 @@ jobs:
             13) echo "::error::Web package validation failed."; exit 1 ;;
             14) echo "::error::Native Guest build or validation failed."; exit 1 ;;
             15) echo "::error::Bundled Guest catalog validation failed."; exit 1 ;;
+            81|82|83|84|85|86) echo "::error::Native Guest build or validation failed at checkpoint $result."; exit 1 ;;
             *) echo "::error::Package build failed."; exit 1 ;;
           esac
 
@@ -211,7 +212,7 @@ jobs:
             58) echo "::error::Desktop release build or bundled Pocket runtime verification failed."; exit 1 ;;
             61) echo "::error::Dart import resolution failed."; exit 1 ;;
             62) echo "::error::Dart API compatibility check failed."; exit 1 ;;
-            63) echo "::error::Dart analyzer reported warnings or infos."; exit 1 ;;
+            63|64|65|66|67|68) echo "::error::Dart analyzer reported diagnostics at checkpoint $result."; exit 1 ;;
             70|71|72|73|74|75|76|77|78|79)
               echo "::error::Desktop runtime failed at checkpoint $result."
               exit 1 ;;
