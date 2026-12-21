@@ -162,16 +162,18 @@ jobs:
             "${isolated[@]}" "$@" >/dev/null 2>&1
           }
 
-          if ! private_run npm test; then
-            echo "::error::Private tests failed."
+          report="$(mktemp)"
+          trap 'rm -f "$report"' EXIT
+          if ! "${isolated[@]}" npm test >"$report" 2>&1; then
+            # Disclose only numeric TAP positions, never test names or assertion output.
+            checkpoints="$(awk '/^not ok [0-9]+ / && $3 ~ /^[0-9]+$/ && length($3) <= 4 && ++n <= 6 {printf " %d", $3}' "$report")"
+            echo "::error::Private tests failed.$checkpoints"
             exit 1
           fi
 
           package_target=build:native
           if [[ "$RUNNER_OS" == macOS ]]; then package_target=build:packages; fi
           result=0
-          report="$(mktemp)"
-          trap 'rm -f "$report"' EXIT
           "${isolated[@]}" npm run "$package_target" >"$report" 2>&1 || result=$?
           case "$result" in
             0) echo "Pocket Guest packages verified." ;;
