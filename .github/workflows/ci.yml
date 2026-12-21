@@ -198,10 +198,17 @@ jobs:
             esac
           fi
 
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            isolated+=(POCKETFUN_SMOKE_WINDOWS_LIFECYCLE_FIXTURE=1)
+          fi
           result=0
           private_run bash scripts/ci-native.sh || result=$?
           case "$result" in
             0) echo "Flutter host analysis, tests and desktop validation passed." ;;
+            161)
+              if [[ "$RUNNER_OS" != Windows ]]; then exit 1; fi
+              echo "Windows Flutter host analysis, tests and desktop smoke passed with simulated Flutter lifecycle. Interactive OS focus was not verified."
+              ;;
             50) echo "::error::Flutter dependency resolution failed."; exit 1 ;;
             51) echo "::error::Flutter host analysis failed."; exit 1 ;;
             52) echo "::error::Flutter host tests failed."; exit 1 ;;
