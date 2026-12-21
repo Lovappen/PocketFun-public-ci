@@ -156,11 +156,20 @@ jobs:
           result=0
           env -i PATH="$PATH" HOME="$HOME" CI=true bash scripts/ci-native.sh >/dev/null 2>&1 || result=$?
           case "$result" in
-            0) echo "Flutter host analysis, tests and macOS debug build passed." ;;
+            0) echo "Flutter host analysis, tests, macOS debug build and runtime checks passed." ;;
             50) echo "::error::Flutter dependency resolution failed."; exit 1 ;;
             51) echo "::error::Flutter host analysis failed."; exit 1 ;;
             52) echo "::error::Flutter host tests failed."; exit 1 ;;
             53) echo "::error::macOS scaffold generation failed."; exit 1 ;;
             54) echo "::error::macOS debug build failed."; exit 1 ;;
+            55) echo "::error::Could not start the macOS application."; exit 1 ;;
+            56) echo "::error::macOS runtime timed out."; exit 1 ;;
+            57) echo "::error::macOS runtime did not report success."; exit 1 ;;
+            61) echo "::error::Dart import resolution failed."; exit 1 ;;
+            62) echo "::error::Dart API compatibility check failed."; exit 1 ;;
+            63) echo "::error::Dart analyzer reported warnings or infos."; exit 1 ;;
+            70|71|72|73|74|75|76|77|78|79)
+              echo "::error::macOS runtime failed at checkpoint $result."
+              exit 1 ;;
             *) echo "::error::Flutter host validation failed."; exit 1 ;;
           esac
