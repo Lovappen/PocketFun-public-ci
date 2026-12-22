@@ -209,6 +209,10 @@ jobs:
               keys.append("fullPresentMs")
               for layer in ("harbor", "radio", "wake", "barrage"):
                   keys.extend([layer + "PresentMs", layer + "ChangedSnapshots"])
+              for layer in ("Full", "Cutin", "Gradient"):
+                  keys.extend(["late" + layer + "PresentMs", "late" + layer + "OverBudgetFrames"])
+                  if layer != "Full":
+                      keys.append("late" + layer + "ChangedSnapshots")
           for key in keys:
               n = reports[0].get(key)
               if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
