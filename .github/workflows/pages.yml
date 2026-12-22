@@ -11,6 +11,10 @@ on:
         description: Compare the selected Web engine with the pinned horizontal-cache engine
         type: boolean
         default: false
+      compare_layers:
+        description: Measure isolated render layers with compare_scroll and verify_only enabled
+        type: boolean
+        default: false
       verify_only:
         description: Run browser checks without publishing a Pages bundle
         type: boolean
@@ -43,6 +47,10 @@ jobs:
           HAS_SOURCE_KEY: ${{ secrets.POCKETFUN_READ_KEY != '' }}
           HAS_SDK_KEY: ${{ secrets.POCKET_SDK_READ_KEY != '' }}
         run: |
+          if [[ "${{ inputs.compare_layers }}" == true && ( "${{ inputs.verify_only }}" != true || "${{ inputs.compare_scroll }}" != true ) ]]; then
+            echo "::error::Layer comparisons require a verification-only raster run."
+            exit 1
+          fi
           if ! [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$SDK_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Enter full lowercase commit SHAs for both repositories."
             exit 1
@@ -164,7 +172,14 @@ jobs:
           cd "$RUNNER_TEMP/pocketfun"
           # Linux desktop tools supply the bytecode compiler. Use the verified
           # WASM and browser bundle from this job for Web packaging.
-          if "${isolated[@]}" POCKET_WEB_ENGINE="$RUNNER_TEMP/web-engine/pocketjs.wasm" \
+          layer_env=()
+          layer_args=()
+          if [[ "${{ inputs.compare_layers }}" == true ]]; then
+            layer_dir="$(mktemp -d "$RUNNER_TEMP/layers.XXXXXXXX")"
+            layer_env=("WING_ABLATION_DIR=$layer_dir")
+            layer_args=("$layer_dir")
+          fi
+          if "${isolated[@]}" "${layer_env[@]}" POCKET_WEB_ENGINE="$RUNNER_TEMP/web-engine/pocketjs.wasm" \
             POCKET_WEB_RUNTIME="$RUNNER_TEMP/web-engine/pocket-web.js" \
             node scripts/build-web.mjs web cn.lovappen.voltwing >"$RUNNER_TEMP/build.log" 2>&1; then
             echo "Pocket Web package built."
@@ -178,18 +193,23 @@ jobs:
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
           if [[ "${{ inputs.compare_scroll }}" == true ]]; then
             code=0
-            "${isolated[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
+            "${isolated[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm" "${layer_args[@]}" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
             if (( code != 0 )); then
               echo "::error::Raster comparison failed at checkpoint $code."
               exit 1
             fi
-            python3 - "$RUNNER_TEMP/raster.log" <<'PYTHON'
+            python3 - "$RUNNER_TEMP/raster.log" "${{ inputs.compare_layers }}" <<'PYTHON'
           import json, math, sys
           with open(sys.argv[1]) as stream:
               reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
           if len(reports) != 1:
               raise SystemExit("Missing comparison metrics")
-          for key in ("baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"):
+          keys = ["baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"]
+          if sys.argv[2] == "true":
+              keys.append("fullPresentMs")
+              for layer in ("harbor", "radio", "wake", "barrage"):
+                  keys.extend([layer + "PresentMs", layer + "ChangedSnapshots"])
+          for key in keys:
               n = reports[0].get(key)
               if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
                   raise SystemExit("Invalid comparison metric")
