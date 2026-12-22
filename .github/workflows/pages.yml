@@ -335,6 +335,7 @@ jobs:
               raise SystemExit("Missing comparison metrics")
           keys = ["baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"]
           live_keys = []
+          slow_keys = {}
           if os.environ.get("INTACT_BASELINE"):
               counts = {"matchedSnapshots": 121, "lateMatchedSnapshots": 325, "skillMatchedSnapshots": 276, "measuredFramesPerVariant": 240, "lateMeasuredFramesPerVariant": 240, "skillMeasuredFramesPerVariant": 240}
               if any(reports[0].get(k) != v for k, v in counts.items()):
@@ -370,6 +371,15 @@ jobs:
                   keys.extend(prefix + k for k in ("MeanMs", "P50Ms", "P95Ms", "PresentMs", "PresentP95Ms", "CopyMs", "UploadMs", "DirectViewRounds", "OverBudgetFrames", "MemoryKiB"))
                   if prefix.startswith("skill"):
                       keys.extend(prefix + k for k in ("First78MeanMs", "First78P95Ms", "Last42MeanMs", "Last42P95Ms"))
+              slow_suffixes = (
+                  "SlowWebAdvance", "SlowText", "SlowWebPresent",
+                  "SlowPixelCopy", "SlowUpload", "SlowUnattributed",
+              )
+              for prefix in prefixes:
+                  group = [prefix + suffix for suffix in slow_suffixes]
+                  if any(key in reports[0] for key in group):
+                      slow_keys[prefix] = group
+                      keys.extend(group)
               live_suffixes = (
                   "MotionSamples", "ArrivalP50Ms", "ArrivalP95Ms", "DragIntervals",
                   "DragP95Ms", "DragOver25Pct", "TailIntervals", "TailP95Ms", "TailOver25Pct",
@@ -395,6 +405,11 @@ jobs:
               n = reports[0].get(key)
               if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
                   raise SystemExit("Invalid comparison metric")
+          for prefix, group in slow_keys.items():
+              values = [reports[0][key] for key in group]
+              if (any(value > 120 or value * 2 % 1 != 0 for value in values) or
+                  sum(values) > 120 or sum(values) != reports[0][prefix + "OverBudgetFrames"]):
+                  raise SystemExit("Invalid slow frame attribution")
           if sys.argv[5] == "true":
               for prefix in ("bossBaseline", "bossCandidate"):
                   if (not 0 <= reports[0][prefix + "OverBudgetFrames"] <= 120 or
