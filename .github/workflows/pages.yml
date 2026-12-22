@@ -302,6 +302,7 @@ jobs:
           if len(reports) != 1:
               raise SystemExit("Missing comparison metrics")
           keys = ["baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"]
+          live_keys = []
           if os.environ.get("INTACT_BASELINE"):
               counts = {"matchedSnapshots": 121, "lateMatchedSnapshots": 325, "skillMatchedSnapshots": 276, "measuredFramesPerVariant": 240, "lateMeasuredFramesPerVariant": 240, "skillMeasuredFramesPerVariant": 240}
               if any(reports[0].get(k) != v for k, v in counts.items()):
@@ -326,6 +327,16 @@ jobs:
                   keys.extend(prefix + k for k in ("MeanMs", "P50Ms", "P95Ms", "PresentMs", "PresentP95Ms", "CopyMs", "UploadMs", "DirectViewRounds", "OverBudgetFrames", "MemoryKiB"))
                   if prefix.startswith("skill"):
                       keys.extend(prefix + k for k in ("First78MeanMs", "First78P95Ms", "Last42MeanMs", "Last42P95Ms"))
+              live_suffixes = (
+                  "MotionSamples", "ArrivalP50Ms", "ArrivalP95Ms", "DragIntervals",
+                  "DragP95Ms", "DragOver25Pct", "TailIntervals", "TailP95Ms", "TailOver25Pct",
+              )
+              live_prefixes = ("baselineLive", "candidateLive")
+              live_keys = [prefix + suffix for prefix in live_prefixes for suffix in live_suffixes]
+              if any(key in reports[0] for key in live_keys):
+                  keys.extend(live_keys)
+              else:
+                  live_keys = []
               for title, dirname in [("baseline", "baseline-engine"), ("candidate", "web-engine")]:
                   size = os.stat(os.path.join(os.environ["RUNNER_TEMP"], dirname, "pocketjs.wasm")).st_size
                   print(f"Raster {title}WasmBytes = {size}")
@@ -341,7 +352,16 @@ jobs:
               n = reports[0].get(key)
               if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
                   raise SystemExit("Invalid comparison metric")
-              print(f"Raster {key} = {n:.3f}")
+          if live_keys:
+              for prefix in live_prefixes:
+                  motion, drag, tail = (reports[0][prefix + suffix] for suffix in ("MotionSamples", "DragIntervals", "TailIntervals"))
+                  if (any(type(n) is not int for n in (motion, drag, tail)) or
+                      motion != 24 or drag < 180 or not 60 <= tail <= drag or
+                      reports[0][prefix + "ArrivalP95Ms"] < reports[0][prefix + "ArrivalP50Ms"] or
+                      any(reports[0][prefix + suffix] > 100 for suffix in ("DragOver25Pct", "TailOver25Pct"))):
+                      raise SystemExit("Invalid live comparison metric")
+          for key in keys:
+              print(f"Raster {key} = {reports[0][key]:.3f}")
           PYTHON
           fi
           # Keep the reference outside the allowlisted Pages directory.
