@@ -280,7 +280,9 @@ jobs:
                   raise SystemExit("Invalid active engine comparison")
               keys = [*counts, "skillFirstArenaFrame", "wasmChanged", "hostChanged"]
               for prefix in ("baseline", "candidate", "lateBaseline", "lateCandidate", "skillBaseline", "skillCandidate"):
-                  keys.extend(prefix + k for k in ("MeanMs", "P50Ms", "P95Ms", "PresentMs", "PresentP95Ms", "CopyMs", "UploadMs", "OverBudgetFrames", "MemoryKiB"))
+                  if reports[0].get(prefix + "DirectViewRounds") not in (0, 1, 2):
+                      raise SystemExit("Invalid direct upload observation")
+                  keys.extend(prefix + k for k in ("MeanMs", "P50Ms", "P95Ms", "PresentMs", "PresentP95Ms", "CopyMs", "UploadMs", "DirectViewRounds", "OverBudgetFrames", "MemoryKiB"))
               for title, dirname in [("baseline", "baseline-engine"), ("candidate", "web-engine")]:
                   size = os.stat(os.path.join(os.environ["RUNNER_TEMP"], dirname, "pocketjs.wasm")).st_size
                   print(f"Raster {title}WasmBytes = {size}")
