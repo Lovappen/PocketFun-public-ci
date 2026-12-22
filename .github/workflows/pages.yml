@@ -143,7 +143,51 @@ jobs:
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
-          private_run "VoltWing Pages browser verification failed." node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site"
+          if "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" >"$RUNNER_TEMP/metrics.log" 2>&1; then
+            # Treat the browser output as untrusted. Only export fixed labels and finite numbers.
+            python3 - "$RUNNER_TEMP/metrics.log" <<'PYTHON'
+          import json, math, os, sys
+          fields = {
+              'battleFrames': 'Battle advances', 'profileSamples': 'Profile samples',
+              'observedFps': 'Advances per second', 'webPresentP95Ms': 'Present p95 (ms)',
+              'webAdvanceP95Ms': 'Advance p95 (ms)', 'totalP95Ms': 'Frame p95 (ms)',
+              'uploadP95Ms': 'Upload p95 (ms)', 'uploadSamples': 'Upload samples',
+              'inputSamples': 'Input samples', 'inputToUploadP95Ms': 'Input to upload p95 (ms)',
+          }
+          try:
+              with open(sys.argv[1]) as stream:
+                  records = [json.loads(line[12:]) for line in stream if line.startswith('POCKET_PERF ')]
+              if not records:
+                  print('No timing report in this historical preview.')
+              else:
+                  if len(records) != 1:
+                      raise ValueError()
+                  lines = ['### Pocket Web · Chromium · 390 × 650 · DPR 2', '', '| Metric | Value |', '| --- | ---: |']
+                  for field, label in fields.items():
+                      n = records[0][field]
+                      if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
+                          raise ValueError()
+                      lines.append(f'| {label} | {n:.2f} |')
+                  with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+                      for line in lines:
+                          print(line, file=summary)
+                          print(line)
+          except Exception:
+              sys.exit('Invalid numeric performance report')
+          PYTHON
+          else
+            code=$?
+            case "$code" in
+              61) stage="mount and assets" ;;
+              62) stage="hangar" ;;
+              63) stage="takeoff" ;;
+              64) stage="battle sampling" ;;
+              65) stage="drag input" ;;
+              *) stage="browser setup or verification" ;;
+            esac
+            echo "::error::VoltWing failed during $stage ($code)."
+            exit 1
+          fi
           echo "VoltWing Pages bundle passed browser verification."
 
       - name: Upload the verified public Pages bundle
@@ -167,3 +211,11 @@ jobs:
       - name: Deploy the verified VoltWing bundle
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+      - name: Confirm public preview is reachable
+        env:
+          PREVIEW_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --max-time 15 --retry 4 --retry-all-errors \
+            "${PREVIEW_URL%/}/?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/preview.html"
+          grep -Fq 'pocket-web.js' "$RUNNER_TEMP/preview.html"
