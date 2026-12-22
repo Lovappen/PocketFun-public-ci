@@ -141,7 +141,7 @@ jobs:
             exit 1
           fi
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
-          private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
+          private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0 pngjs@7.0.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
           # Keep the reference outside the allowlisted Pages directory.
           reference="$(mktemp -d "$RUNNER_TEMP/reference.XXXXXXXX")"
@@ -159,6 +159,17 @@ jobs:
               'uploadP95Ms': 'Upload p95 (ms)', 'uploadSamples': 'Upload samples',
               'inputSamples': 'Input samples', 'inputToUploadP95Ms': 'Input to upload p95 (ms)',
           }
+          navigator = {
+              'navigatorLeftDeltaPx': 'Navigator left difference (px)',
+              'navigatorTopDeltaPx': 'Navigator top difference (px)',
+              'navigatorWidthDeltaPx': 'Navigator width difference (px)',
+              'navigatorHeightDeltaPx': 'Navigator height difference (px)',
+              'navigatorBorderHeightDeltaPx': 'Navigator border height difference (px)',
+              'navigatorPortraitDelta': 'Navigator portrait difference',
+              'navigatorClipDelta': 'Navigator crop difference',
+              'pocketNavigatorMotionPct': 'Pocket navigator motion (%)',
+              'h5NavigatorMotionPct': 'H5 navigator motion (%)',
+          }
           response = {}
           for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
               for suffix, label in [('Samples', 'samples'), ('P50Ms', 'p50 (ms)'), ('P95Ms', 'p95 (ms)')]:
@@ -174,6 +185,7 @@ jobs:
                   prefix = 'POCKET_WINDOW ' if partial else 'POCKET_PERF '
                   records = [json.loads(line[len(prefix):]) for line in stream if line.startswith(prefix)]
                   if partial:
+                      fields.update({'actualX':'Fighter X', 'actualY':'Fighter Y', 'expectedX':'Target X', 'expectedY':'Target Y', 'markerPixels':'Marker pixels'})
                       fields.pop('inputSamples')
                       fields.pop('inputToUploadP95Ms')
                       print('Incomplete check. Measurements, if present, are diagnostic only.')
@@ -183,6 +195,8 @@ jobs:
                   if len(records) != 1:
                       raise ValueError()
                   lines = ['### Pocket Web · Chromium · 390 × 650 · DPR 2', '', '| Metric | Value |', '| --- | ---: |']
+                  if navigator.keys() & records[0].keys():
+                      fields.update(navigator)
                   if response.keys() & records[0].keys():
                       fields.update(response)
                   if comparison.keys() & records[0].keys():
@@ -235,6 +249,17 @@ jobs:
               88) stage="restore viewport" ;;
               89) stage="input after resize" ;;
               90) stage="fighter movement latency" ;;
+              91) stage="high-density drag" ;;
+              92) stage="navigator comparison" ;;
+              95|96|97|98) stage="fighter position across resize" ;;
+              105|106|107) stage="drag after resize" ;;
+              111) stage="fighter did not move" ;;
+              112) stage="fighter missed drag target" ;;
+              113) stage="Pocket navigator pixels" ;;
+              114) stage="H5 navigator pixels" ;;
+              115) stage="navigator geometry" ;;
+              116) stage="navigator portrait and clip" ;;
+              117) stage="navigator animation" ;;
               *) stage="browser setup or verification" ;;
             esac
             echo "::error::VoltWing failed during $stage ($code)."
