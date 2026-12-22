@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       sdk_sha:
-        description: Full lowercase commit SHA reachable from Pocket SDK main
+        description: Pocket SDK main commit or the exact SDK preview approved in the build environment
         required: true
         type: string
 
@@ -58,11 +58,11 @@ jobs:
           lfs: false
           submodules: false
 
-      - name: Fetch Pocket SDK main
+      - name: Fetch approved Pocket SDK revision
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: PocketFlutter/Pocket
-          ref: refs/heads/main
+          ref: ${{ inputs.sdk_sha == vars.POCKET_SDK_PREVIEW_SHA && inputs.sdk_sha || 'refs/heads/main' }}
           path: pocket-source
           ssh-key: ${{ secrets.POCKET_SDK_READ_KEY }}
           ssh-strict: true
@@ -72,7 +72,7 @@ jobs:
           lfs: false
           submodules: false
 
-      - name: Verify main ancestry and export the pinned sources
+      - name: Verify approved ancestry and export the pinned sources
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
           SDK_SHA: ${{ inputs.sdk_sha }}
@@ -81,7 +81,7 @@ jobs:
             local checkout="$1" sha="$2" destination="$3" label="$4"
             if ! git -C "$checkout" cat-file -e "$sha^{commit}" 2>/dev/null ||
                ! git -C "$checkout" merge-base --is-ancestor "$sha" HEAD >/dev/null 2>&1; then
-              echo "::error::$label commit must be reachable from main."
+              echo "::error::$label commit is outside the approved history."
               return 1
             fi
             if ! mkdir "$destination" ||
