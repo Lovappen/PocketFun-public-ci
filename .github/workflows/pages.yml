@@ -185,7 +185,7 @@ jobs:
                   prefix = 'POCKET_WINDOW ' if partial else 'POCKET_PERF '
                   records = [json.loads(line[len(prefix):]) for line in stream if line.startswith(prefix)]
                   if partial:
-                      fields.update({'actualX':'Fighter X', 'actualY':'Fighter Y', 'expectedX':'Target X', 'expectedY':'Target Y', 'markerPixels':'Marker pixels'})
+                      fields.update({'downX':'Start X', 'downY':'Start Y', 'moveX':'Pointer X', 'moveY':'Pointer Y', 'moves':'Pointer count', 'actualX':'Fighter X', 'actualY':'Fighter Y', 'expectedX':'Target X', 'expectedY':'Target Y', 'markerPixels':'Marker pixels'})
                       fields.pop('inputSamples')
                       fields.pop('inputToUploadP95Ms')
                       print('Incomplete check. Measurements, if present, are diagnostic only.')
