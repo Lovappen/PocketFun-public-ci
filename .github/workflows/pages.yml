@@ -522,9 +522,15 @@ jobs:
                   diagnostics['pocketDragProfile' + part + 'Overruns'] = f'Sweep slow frames led by {part}'
           for part in ['OverBudget', 'Unattributed', 'InputCount', 'InputWaitP95Ms']:
               diagnostics['pocketDragProfile' + part] = f'Sweep {part}'
-          for sample in ['Worst', 'Response']:
-              for part in ['Frame', 'TotalMs', 'WaitMs', 'WebAdvanceMs', 'TextMs', 'WebPresentMs', 'PixelCopyMs', 'UploadMs', 'OtherMs']:
-                  diagnostics['pocketDragProfile' + sample + part] = f'Sweep {sample} {part}'
+          response_stages = ['WebAdvance', 'Text', 'WebPresent', 'PixelCopy', 'Upload', 'Other']
+          response_parts = ['Frame', 'TotalMs', 'WaitMs'] + [stage + 'Ms' for stage in response_stages]
+          response_ranks = {'Worst': 'worst advance', 'Response': 'longest input response',
+                            'ResponseP50': 'P50 input response frame', 'ResponseP95': 'P95 input response frame'}
+          for sample, label in response_ranks.items():
+              for part in response_parts:
+                  diagnostics['pocketDragProfile' + sample + part] = f'Sweep {label} {part}'
+              if sample in ('ResponseP50', 'ResponseP95'):
+                  diagnostics['pocketDragProfile' + sample + 'ResponseMs'] = f'Sweep {label} wait + total (ms)'
           for part in ['Lives', 'Bomb', 'Skill']:
               diagnostics['hud' + part + 'CenterDeltaPx'] = f'HUD {part} center difference (px)'
               diagnostics['hud' + part + 'DetectionCount'] = f'HUD {part} detected views'
@@ -583,14 +589,28 @@ jobs:
                       if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= (1014000 if field == "pocketDragProfilePixels" else 1000000):
                           raise ValueError()
                       lines.append(f'| {label} | {n:.2f} |')
-                  for sample in ['Worst', 'Response']:
+                  reports = records[0]
+                  ranked = ['pocketDragProfileResponseP50', 'pocketDragProfileResponseP95']
+                  parts = response_parts + ['ResponseMs']
+                  if any(prefix + part in reports for prefix in ranked for part in parts):
+                      count = reports.get('pocketDragProfileInputCount')
+                      samples = reports.get('pocketDragProfileSamples')
+                      if type(count) is not int or type(samples) is not int or not 0 < count <= samples:
+                          raise ValueError()
+                      for prefix in ranked:
+                          if any(reports.get(prefix + part) is None for part in parts):
+                              raise ValueError()
+                          frame = reports[prefix + 'Frame']
+                          if type(frame) is not int or frame <= 0:
+                              raise ValueError()
+                  for sample, label in response_ranks.items():
                       prefix = 'pocketDragProfile' + sample
                       if prefix + 'Frame' not in records[0]:
                           continue
-                      values = {part: records[0][prefix + part + 'Ms'] for part in ['WebAdvance', 'Text', 'WebPresent', 'PixelCopy', 'Upload', 'Other', 'Wait'] if prefix + part + 'Ms' in records[0]}
-                      if values:
+                      values = {part: records[0][prefix + part + 'Ms'] for part in response_stages + ['Wait'] if prefix + part + 'Ms' in records[0]}
+                      if values and max(values.values()) > 0:
                           part = max(values, key=values.get)
-                          lines.append(f'| {sample} frame largest measured component | {part} ({values[part]:.2f} ms) |')
+                          lines.append(f'| Sweep {label} largest measured component | {part} ({values[part]:.2f} ms) |')
                   with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
                       for line in lines:
                           print(line, file=summary)
