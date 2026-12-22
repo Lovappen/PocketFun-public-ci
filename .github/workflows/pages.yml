@@ -147,9 +147,10 @@ jobs:
           reference="$(mktemp -d "$RUNNER_TEMP/reference.XXXXXXXX")"
           private_run "Reference staging failed." node --input-type=module -e \
             'import { exportVoltWing } from "./scripts/export-voltwing.mjs"; exportVoltWing(process.argv[1], false)' "$reference"
-          if "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" "$reference" >"$RUNNER_TEMP/metrics.log" 2>&1; then
+          code=0
+          "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" "$reference" >"$RUNNER_TEMP/metrics.log" 2>&1 || code=$?
             # Treat the browser output as untrusted. Only export fixed labels and finite numbers.
-            python3 - "$RUNNER_TEMP/metrics.log" <<'PYTHON'
+            python3 - "$RUNNER_TEMP/metrics.log" "$code" <<'PYTHON'
           import json, math, os, sys
           fields = {
               'battleFrames': 'Battle advances', 'profileSamples': 'Profile samples',
@@ -165,9 +166,15 @@ jobs:
                       comparison[key + mode + metric] = f'{name} {scenario} {unit}'
           try:
               with open(sys.argv[1]) as stream:
-                  records = [json.loads(line[12:]) for line in stream if line.startswith('POCKET_PERF ')]
+                  partial = sys.argv[2] != '0'
+                  prefix = 'POCKET_WINDOW ' if partial else 'POCKET_PERF '
+                  records = [json.loads(line[len(prefix):]) for line in stream if line.startswith(prefix)]
+                  if partial:
+                      fields.pop('inputSamples')
+                      fields.pop('inputToUploadP95Ms')
+                      print('Incomplete check. Measurements, if present, are diagnostic only.')
               if not records:
-                  print('No timing report in this historical preview.')
+                  print('No timing report available.')
               else:
                   if len(records) != 1:
                       raise ValueError()
@@ -175,7 +182,9 @@ jobs:
                   if comparison.keys() & records[0].keys():
                       fields.update(comparison)
                   for field, label in fields.items():
-                      n = records[0][field]
+                      n = records[0].get(field) if partial else records[0][field]
+                      if partial and n is None:
+                          continue
                       if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
                           raise ValueError()
                       lines.append(f'| {label} | {n:.2f} |')
@@ -184,10 +193,11 @@ jobs:
                           print(line, file=summary)
                           print(line)
           except Exception:
-              sys.exit('Invalid numeric performance report')
+              if sys.argv[2] == '0':
+                  sys.exit('Invalid numeric performance report')
+              print('Partial metrics unavailable.')
           PYTHON
-          else
-            code=$?
+          if [[ "$code" != 0 ]]; then
             case "$code" in
               61) stage="mount and assets" ;;
               62) stage="hangar" ;;
@@ -209,6 +219,9 @@ jobs:
               78) stage="H5 battle cadence" ;;
               79) stage="H5 drag cadence" ;;
               80) stage="validate H5 assets" ;;
+              81) stage="rolling profile count" ;;
+              82) stage="visible upload count" ;;
+              83) stage="present timing" ;;
               *) stage="browser setup or verification" ;;
             esac
             echo "::error::VoltWing failed during $stage ($code)."
