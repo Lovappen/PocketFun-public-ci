@@ -161,6 +161,28 @@ jobs:
             fi
           }
 
+          cd "$RUNNER_TEMP/pocket-sdk/sdk"
+          private_run "Pocket SDK source preparation failed." python3 scripts/prepare_upstream.py
+          if [[ -n "$INTACT_BASELINE" ]]; then
+            # Compile the same renderer's Rust tests before either Web build.
+            # Expose error categories and source coordinates, never source or test data.
+            if ! "${isolated[@]}" RUSTUP_TOOLCHAIN=1.98.1 cargo test --locked --manifest-path native/Cargo.toml -p pocket-raster --lib >"$RUNNER_TEMP/raster-tests.log" 2>&1; then
+              python3 - "$RUNNER_TEMP/raster-tests.log" <<'PYTHON'
+          import re, sys
+          text = open(sys.argv[1], errors="replace").read()
+          codes = sorted(set(re.findall(r"error\[(E[0-9]{4})\]", text)))[:4]
+          locations = sorted(set(re.findall(
+              r"(?:^|[/\\])raster[/\\]src[/\\](lib|surface|scroll_cache|tex_quad_tests|tri_spans)\.rs:([0-9]{1,5}):([0-9]{1,4})", text)))[:5]
+          stage = "compile" if codes else "assertion" if "panicked at" in text else "setup"
+          print("::error::Raster tests failed in " + stage + " " + " ".join(codes))
+          for name, line, column in locations:
+              print(f"Raster test location {name} {line} {column}")
+          PYTHON
+              exit 1
+            fi
+            echo "Raster unit tests passed"
+          fi
+
           if [[ -n "$INTACT_BASELINE" || "${{ inputs.compare_scroll }}" == true ]]; then
             cd "$RUNNER_TEMP/baseline/sdk"
             private_run "Baseline preparation failed." python3 scripts/prepare_upstream.py
@@ -169,7 +191,6 @@ jobs:
             private_run "Baseline Web build failed." env RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar bun scripts/build_web_engine.ts --outdir="$RUNNER_TEMP/baseline-engine"
           fi
           cd "$RUNNER_TEMP/pocket-sdk/sdk"
-          private_run "Pocket SDK source preparation failed." python3 scripts/prepare_upstream.py
           private_run "Pinned upstream dependency installation failed." bun install --frozen-lockfile --cwd .cache/pocketjs
           private_run "SDK dependency installation failed." npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           if ! "${isolated[@]}" RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar bun scripts/build_web_engine.ts --outdir="$RUNNER_TEMP/web-engine" >"$RUNNER_TEMP/engine.log" 2>&1; then
