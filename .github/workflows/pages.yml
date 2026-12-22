@@ -430,6 +430,12 @@ jobs:
           late_windows = ()
           compare_guest = bool(os.environ.get("GUEST_BASELINE"))
           compare_release = compare_guest and bool(os.environ.get("INTACT_BASELINE"))
+          cpu_path_keys = ("cpuTexTriFloat", "cpuTexQuad")
+          cpu_residual_keys = ("cpuResidualBlend", "cpuResidualReplay", "cpuResidualGradient", "cpuResidualOther")
+          cpu_detail_keys = (*cpu_path_keys, *cpu_residual_keys)
+          has_cpu_details = any(key in reports[0] for key in cpu_detail_keys)
+          if has_cpu_details and (sys.argv[5] != "true" or not (os.environ.get("INTACT_BASELINE") or compare_guest)):
+              raise SystemExit("CPU drawing metrics require flagship verification")
           if os.environ.get("INTACT_BASELINE") or compare_guest:
               counts = {"matchedSnapshots": 121, "lateMatchedSnapshots": 325, "skillMatchedSnapshots": 276, "measuredFramesPerVariant": 240, "lateMeasuredFramesPerVariant": 240, "skillMeasuredFramesPerVariant": 240}
               if any(reports[0].get(k) != v for k, v in counts.items()):
@@ -488,7 +494,7 @@ jobs:
                       "cpuFrames", "cpuSamples", "cpuPresent", "cpuAdvance", "cpuOther",
                       *cpu_present_keys, "cpuWasmUnknown",
                   )
-                  if any(key in reports[0] for key in cpu_keys):
+                  if has_cpu_details or any(key in reports[0] for key in cpu_keys):
                       cpu = {key: reports[0].get(key) for key in cpu_keys}
                       if (any(type(value) is not int or not 0 <= value <= 1000000 for value in cpu.values()) or
                           cpu["cpuFrames"] != 120 or cpu["cpuSamples"] <= 0 or
@@ -497,6 +503,13 @@ jobs:
                           cpu["cpuWasmUnknown"] > cpu["cpuOther"]):
                           raise SystemExit("Invalid flagship CPU metrics")
                       keys.extend(cpu_keys)
+                      if has_cpu_details:
+                          detail = {key: reports[0].get(key) for key in cpu_detail_keys}
+                          if (any(type(value) is not int or not 0 <= value <= 1000000 for value in detail.values()) or
+                              any(detail[key] > cpu["cpuPresent"] for key in cpu_path_keys) or
+                              sum(detail[key] for key in cpu_residual_keys) != cpu["cpuResidual"]):
+                              raise SystemExit("Invalid flagship CPU drawing metrics")
+                          keys.extend(cpu_detail_keys)
               advance_keys = [prefix + "AdvanceMs" for prefix in prefixes]
               keys.extend(key for key in advance_keys if compare_guest or key in reports[0])
               for prefix in prefixes:
