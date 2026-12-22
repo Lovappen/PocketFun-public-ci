@@ -193,6 +193,12 @@ jobs:
         id: verify
         env:
           INTACT_BASELINE: ${{ inputs.intact_baseline }}
+          VERIFY_FLAGSHIP: ${{ inputs.verify_flagship && 'true' || 'false' }}
+          COMPARE_SCROLL: ${{ inputs.compare_scroll && 'true' || 'false' }}
+          COMPARE_HOST: ${{ inputs.compare_host && 'true' || 'false' }}
+          PIN_WASM: ${{ inputs.pin_wasm && 'true' || 'false' }}
+          COMPARE_LAYERS: ${{ inputs.compare_layers && 'true' || 'false' }}
+          VERIFY_ONLY: ${{ inputs.verify_only && 'true' || 'false' }}
         run: |
           isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
           private_run() {
@@ -209,7 +215,7 @@ jobs:
             failure=$(sed -nE '/^WING_FLAGSHIP_FAILURE [1-9][0-9]{0,2} [0-4] (0|[1-9][0-9]{0,4})$/ {p;q;}' "$1")
             if [[ -n "$failure" ]]; then echo "::error::$failure"; fi
           }
-          if [[ "${{ inputs.verify_flagship }}" == true ]]; then
+          if [[ "$VERIFY_FLAGSHIP" == true ]]; then
             if ! (cd "$RUNNER_TEMP/pocketfun" && "${isolated[@]}" node scripts/wing-flagship-route.mjs) >"$RUNNER_TEMP/flagship-route.log" 2>&1; then
               report_flagship_failure "$RUNNER_TEMP/flagship-route.log"
               echo "::error::Flagship route preflight failed."
@@ -239,7 +245,7 @@ jobs:
             echo "Raster unit tests passed"
           fi
 
-          if [[ -n "$INTACT_BASELINE" || "${{ inputs.compare_scroll }}" == true ]]; then
+          if [[ -n "$INTACT_BASELINE" || "$COMPARE_SCROLL" == true ]]; then
             cd "$RUNNER_TEMP/baseline/sdk"
             private_run "Baseline preparation failed." python3 scripts/prepare_upstream.py
             private_run "Baseline dependencies failed." bun install --frozen-lockfile --cwd .cache/pocketjs
@@ -273,15 +279,15 @@ jobs:
           layer_args=()
           if [[ -n "$INTACT_BASELINE" ]]; then
             layer_args=(--intact)
-            if [[ "${{ inputs.compare_host }}" == true ]]; then
+            if [[ "$COMPARE_HOST" == true ]]; then
               layer_args+=(--compare-host)
-              if [[ "${{ inputs.pin_wasm }}" == true ]]; then
+              if [[ "$PIN_WASM" == true ]]; then
                 # Keep both built host scripts. Use one byte-identical engine
                 # even when rebuilding the same Rust sources changes metadata.
                 cp "$RUNNER_TEMP/web-engine/pocketjs.wasm" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm"
               fi
             fi
-          elif [[ "${{ inputs.compare_layers }}" == true ]]; then
+          elif [[ "$COMPARE_LAYERS" == true ]]; then
             layer_dir="$(mktemp -d "$RUNNER_TEMP/layers.XXXXXXXX")"
             layer_env=("RUNNER_TEMP=$RUNNER_TEMP" "WING_ABLATION_DIR=$layer_dir")
             layer_args=("$layer_dir")
@@ -298,10 +304,10 @@ jobs:
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0 pngjs@7.0.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
-          if [[ -n "$INTACT_BASELINE" || "${{ inputs.compare_scroll }}" == true ]]; then
+          if [[ -n "$INTACT_BASELINE" || "$COMPARE_SCROLL" == true ]]; then
             code=0
             flagship_env=()
-            if [[ "${{ inputs.verify_flagship }}" == true ]]; then flagship_env=(WING_FLAGSHIP=1); fi
+            if [[ "$VERIFY_FLAGSHIP" == true ]]; then flagship_env=(WING_FLAGSHIP=1); fi
             "${isolated[@]}" "${flagship_env[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm" "${layer_args[@]}" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
             if (( code != 0 )); then
               # Only bounded, fixed-format diagnostics may leave the private browser log.
@@ -315,13 +321,13 @@ jobs:
                 audio=$(sed -nE 's/^WING_RASTER_AUDIO_STATE ([0-9]{1,2})$/\1/p' "$RUNNER_TEMP/raster.log" | head -1)
                 if [[ -n "$audio" ]]; then echo "::error::Skill audio state $audio."; fi
               fi
-              if [[ "${{ inputs.verify_flagship }}" == true ]]; then
+              if [[ "$VERIFY_FLAGSHIP" == true ]]; then
                 report_flagship_failure "$RUNNER_TEMP/raster.log"
               fi
               echo "::error::Raster comparison failed at checkpoint $code."
               exit 1
             fi
-            python3 - "$RUNNER_TEMP/raster.log" "${{ inputs.compare_layers }}" "${{ inputs.compare_host }}" "${{ inputs.pin_wasm }}" "${{ inputs.verify_flagship }}" <<'PYTHON'
+            python3 - "$RUNNER_TEMP/raster.log" "$COMPARE_LAYERS" "$COMPARE_HOST" "$PIN_WASM" "$VERIFY_FLAGSHIP" <<'PYTHON'
           import json, math, os, sys
           with open(sys.argv[1]) as stream:
               reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
@@ -587,7 +593,7 @@ jobs:
             echo "::error::Public Pages package changed during verification."
             exit 1
           fi
-          if [[ "${{ inputs.verify_only }}" != true ]]; then
+          if [[ "$VERIFY_ONLY" != true ]]; then
             printf 'pages_digest=%s\n' "$pages_digest" >> "$GITHUB_OUTPUT"
           fi
           echo "VoltWing Pages bundle passed browser verification."
