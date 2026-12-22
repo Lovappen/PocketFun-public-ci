@@ -35,6 +35,10 @@ on:
         description: Verify the stage-four flagship in a verification-only full-content comparison
         type: boolean
         default: false
+      verify_rebuild:
+        description: Check repeat Web engine builds after a verification-only flagship WASM comparison
+        type: boolean
+        default: false
       sdk_sha:
         description: Pocket SDK main commit or the exact SDK preview approved in the build environment
         required: true
@@ -88,6 +92,13 @@ jobs:
           HAS_SOURCE_KEY: ${{ secrets.POCKETFUN_READ_KEY != '' }}
           HAS_SDK_KEY: ${{ secrets.POCKET_SDK_READ_KEY != '' }}
         run: |
+          if [[ "${{ inputs.verify_rebuild }}" == true && ( "${{ inputs.verify_only }}" != true ||
+                "${{ inputs.verify_flagship }}" != true || -z "$INTACT_BASELINE" || -n "$GUEST_BASELINE" ||
+                "${{ inputs.compare_host }}" == true || "${{ inputs.pin_wasm }}" == true ||
+                "${{ inputs.compare_scroll }}" == true || "${{ inputs.compare_layers }}" == true ) ]]; then
+            echo "::error::Repeat engine builds require a verification-only flagship WASM comparison."
+            exit 1
+          fi
           if [[ -n "$GUEST_BASELINE" ]]; then
             if ! [[ "$GUEST_BASELINE" =~ ^[0-9a-f]{40}$ ]] ||
                [[ "$GUEST_BASELINE" == "$SOURCE_SHA" || "${{ inputs.verify_only }}" != true ||
@@ -851,15 +862,102 @@ jobs:
           fi
           echo "VoltWing Pages bundle passed browser verification."
 
+      - name: Compare repeat Web engine builds
+        if: ${{ inputs.verify_rebuild && inputs.verify_only && inputs.verify_flagship }}
+        run: |
+          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
+          scratch="$(mktemp -d "$RUNNER_TEMP/web-rebuild.XXXXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          rebuild() {
+            (cd "$1" && "${isolated[@]}" RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar \
+              bun scripts/build_web_engine.ts --outdir="$2") >"$scratch/build.log" 2>&1
+          }
+          if ! rebuild "$RUNNER_TEMP/baseline/sdk" "$scratch/baseline" ||
+             ! rebuild "$RUNNER_TEMP/pocket-sdk/sdk" "$scratch/candidate"; then
+            echo "::error::Repeat Web engine build failed."
+            exit 1
+          fi
+
+          "${isolated[@]}" node - "$RUNNER_TEMP" "$scratch" 2>/dev/null <<'NODE'
+          const { readFileSync, statSync } = require('node:fs');
+          const { join } = require('node:path');
+          const [root, scratch] = process.argv.slice(2);
+          const groups = ['code', 'data', 'name', 'otherStandard', 'otherCustom'];
+
+          function readModule(dir) {
+            const path = join(dir, 'pocketjs.wasm');
+            const size = statSync(path).size;
+            if (size < 8 || size > 32 * 1024 * 1024) throw new Error();
+            const bytes = readFileSync(path);
+            if (!bytes.subarray(0, 8).equals(Buffer.from([0, 97, 115, 109, 1, 0, 0, 0])) ||
+                !WebAssembly.validate(bytes)) throw new Error();
+            let cursor = 8;
+            const sections = Object.fromEntries(groups.map(key => [key, []]));
+            const decodeName = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+            function u32(end) {
+              let value = 0;
+              for (let shift = 0; shift <= 28 && cursor < end; shift += 7) {
+                const byte = bytes[cursor++];
+                if (shift === 28 && byte > 15) break;
+                value += (byte & 127) * 2 ** shift;
+                if (byte < 128) return value;
+              }
+              throw new Error();
+            }
+            while (cursor < bytes.length) {
+              const start = cursor;
+              const id = bytes[cursor++];
+              const size = u32(bytes.length);
+              const end = cursor + size;
+              if (end > bytes.length) throw new Error();
+              let key = id === 10 ? 'code' : id === 11 ? 'data' : 'otherStandard';
+              if (id === 0) {
+                const nameLength = u32(end);
+                if (nameLength > end - cursor) throw new Error();
+                key = decodeName.decode(bytes.subarray(cursor, cursor + nameLength)) === 'name' ? 'name' : 'otherCustom';
+              }
+              sections[key].push(bytes.subarray(start, end));
+              cursor = end;
+            }
+            return { bytes, sections };
+          }
+
+          try {
+            const reports = [];
+            for (const [side, original] of [['baseline', 'baseline-engine'], ['candidate', 'web-engine']]) {
+              const first = join(root, original), repeat = join(scratch, side);
+              const a = readModule(first), b = readModule(repeat);
+              for (const file of ['pocket-web.js', 'pocket-render-worker.js']) {
+                const host = readFileSync(join(first, file));
+                if (!host.length || !host.equals(readFileSync(join(repeat, file)))) {
+                  console.log('::error::Repeat browser host build differs.');
+                  process.exit(1);
+                }
+              }
+              reports.push(`Rebuild ${side} wasm ${a.bytes.length} ${b.bytes.length} ${Number(a.bytes.equals(b.bytes))}`);
+              for (const key of groups) {
+                const x = a.sections[key], y = b.sections[key];
+                const size = pieces => pieces.reduce((sum, section) => sum + section.length, 0);
+                const equal = x.length === y.length && x.every((section, i) => section.equals(y[i]));
+                reports.push(`Rebuild ${side} ${key} ${size(x)} ${size(y)} ${Number(equal)}`);
+              }
+            }
+            console.log(reports.join('\n'));
+          } catch {
+            console.log('::error::Invalid or unavailable repeat Web engine output.');
+            process.exitCode = 1;
+          }
+          NODE
+
       - name: Upload the verified public Pages bundle
-        if: ${{ !inputs.verify_only && !inputs.verify_flagship }}
+        if: ${{ !inputs.verify_only && !inputs.verify_flagship && !inputs.verify_rebuild }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: ${{ runner.temp }}/voltwing-site
           retention-days: 1
 
   deploy:
-    if: inputs.verify_only == false && inputs.verify_flagship == false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: inputs.verify_only == false && inputs.verify_flagship == false && inputs.verify_rebuild == false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
