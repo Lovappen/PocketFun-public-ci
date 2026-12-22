@@ -7,6 +7,14 @@ on:
         description: Full lowercase commit SHA reachable from PocketFun main
         required: true
         type: string
+      compare_scroll:
+        description: Compare the selected Web engine with the pinned pre-cache engine
+        type: boolean
+        default: false
+      verify_only:
+        description: Run browser checks without publishing a Pages bundle
+        type: boolean
+        default: false
       sdk_sha:
         description: Pocket SDK main commit or the exact SDK preview approved in the build environment
         required: true
@@ -92,6 +100,9 @@ jobs:
           }
           export_source pocketfun-source "$SOURCE_SHA" "$RUNNER_TEMP/pocketfun" "PocketFun"
           export_source pocket-source "$SDK_SHA" "$RUNNER_TEMP/pocket-sdk" "Pocket SDK"
+          if [[ "${{ inputs.compare_scroll }}" == true ]]; then
+            export_source pocket-source 2ec901a3d690cb6456c6f986abab71241fb8d7d1 "$RUNNER_TEMP/baseline" "Baseline"
+          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -122,11 +133,33 @@ jobs:
             fi
           }
 
+          if [[ "${{ inputs.compare_scroll }}" == true ]]; then
+            cd "$RUNNER_TEMP/baseline/sdk"
+            private_run "Baseline preparation failed." python3 scripts/prepare_upstream.py
+            private_run "Baseline dependencies failed." bun install --frozen-lockfile --cwd .cache/pocketjs
+            private_run "Baseline SDK dependencies failed." npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+            private_run "Baseline Web build failed." env RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar bun scripts/build_web_engine.ts --outdir="$RUNNER_TEMP/baseline-engine"
+          fi
           cd "$RUNNER_TEMP/pocket-sdk/sdk"
           private_run "Pocket SDK source preparation failed." python3 scripts/prepare_upstream.py
           private_run "Pinned upstream dependency installation failed." bun install --frozen-lockfile --cwd .cache/pocketjs
           private_run "SDK dependency installation failed." npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-          private_run "Pocket Web engine build failed." env RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar bun scripts/build_web_engine.ts --outdir="$RUNNER_TEMP/web-engine"
+          if ! "${isolated[@]}" RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar bun scripts/build_web_engine.ts --outdir="$RUNNER_TEMP/web-engine" >"$RUNNER_TEMP/engine.log" 2>&1; then
+            python3 - "$RUNNER_TEMP/engine.log" <<'PYTHON'
+          import re, sys
+          text = open(sys.argv[1], errors="replace").read()
+          codes = sorted(set(re.findall(r"error\[(E[0-9]{4})\]", text)))[:3]
+          phase = next((label for label, pattern in [
+              ("rust", r"error\[E[0-9]{4}\]|could not compile"),
+              ("patch", "failed to apply|cannot apply|patch failed|patch context|patch mismatch|patch does not"),
+              ("link", "wasm-ld: error|linking with"),
+              ("network", "failed to download|failed to get|timed out|fetch failed"),
+              ("contract", "missing export|ABI mismatch|assertion failed"),
+          ] if re.search(pattern, text, re.I)), "unspecified")
+          print("::error::Pocket Web engine build failed in " + phase + " " + " ".join(codes))
+          PYTHON
+            exit 1
+          fi
 
           cd "$RUNNER_TEMP/pocketfun"
           # Linux desktop tools supply the bytecode compiler. Use the verified
@@ -143,6 +176,26 @@ jobs:
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0 pngjs@7.0.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
+          if [[ "${{ inputs.compare_scroll }}" == true ]]; then
+            code=0
+            "${isolated[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
+            if (( code != 0 )); then
+              echo "::error::Raster comparison failed at checkpoint $code."
+              exit 1
+            fi
+            python3 - "$RUNNER_TEMP/raster.log" <<'PYTHON'
+          import json, math, sys
+          with open(sys.argv[1]) as stream:
+              reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
+          if len(reports) != 1:
+              raise SystemExit("Missing comparison metrics")
+          for key in ("baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"):
+              n = reports[0].get(key)
+              if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
+                  raise SystemExit("Invalid comparison metric")
+              print(f"Raster {key} = {n:.3f}")
+          PYTHON
+          fi
           # Keep the reference outside the allowlisted Pages directory.
           reference="$(mktemp -d "$RUNNER_TEMP/reference.XXXXXXXX")"
           private_run "Reference staging failed." node --input-type=module -e \
@@ -174,7 +227,19 @@ jobs:
           for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
               for suffix, label in [('Samples', 'samples'), ('P50Ms', 'p50 (ms)'), ('P95Ms', 'p95 (ms)')]:
                   response[key + 'InputMove' + suffix] = f'{name} input to fighter draw {label}'
-          diagnostics = {}
+          diagnostics = {
+              'pocketDragProfileAdvances': 'Sweep advances',
+              'pocketDragProfileSamples': 'Sweep samples',
+              'pocketDragProfilePixels': 'Sweep pixels',
+          }
+          for part in ['WebAdvance', 'Text', 'WebPresent', 'PixelCopy', 'Upload', 'Other', 'Total']:
+              for suffix, label in [('MeanMs', 'mean'), ('P95Ms', 'p95')]:
+                  diagnostics['pocketDragProfile' + part + suffix] = f'Sweep {part} {label} (ms)'
+          for part in ['OverBudget', 'InputCount', 'InputWaitP95Ms']:
+              diagnostics['pocketDragProfile' + part] = f'Sweep {part}'
+          for sample in ['Worst', 'Response']:
+              for part in ['Frame', 'TotalMs', 'WaitMs', 'WebAdvanceMs', 'TextMs', 'WebPresentMs', 'PixelCopyMs', 'UploadMs', 'OtherMs']:
+                  diagnostics['pocketDragProfile' + sample + part] = f'Sweep {sample} {part}'
           for part in ['Lives', 'Bomb', 'Skill']:
               diagnostics['hud' + part + 'CenterDeltaPx'] = f'HUD {part} center difference (px)'
               diagnostics['hud' + part + 'DetectionCount'] = f'HUD {part} detected views'
@@ -215,9 +280,17 @@ jobs:
                       n = records[0].get(field) if partial else records[0][field]
                       if partial and n is None:
                           continue
-                      if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
+                      if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= (1014000 if field == "pocketDragProfilePixels" else 1000000):
                           raise ValueError()
                       lines.append(f'| {label} | {n:.2f} |')
+                  for sample in ['Worst', 'Response']:
+                      prefix = 'pocketDragProfile' + sample
+                      if prefix + 'Frame' not in records[0]:
+                          continue
+                      values = {part: records[0][prefix + part + 'Ms'] for part in ['WebAdvance', 'Text', 'WebPresent', 'PixelCopy', 'Upload', 'Other', 'Wait'] if prefix + part + 'Ms' in records[0]}
+                      if values:
+                          part = max(values, key=values.get)
+                          lines.append(f'| {sample} frame largest measured component | {part} ({values[part]:.2f} ms) |')
                   with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
                       for line in lines:
                           print(line, file=summary)
@@ -278,13 +351,14 @@ jobs:
           echo "VoltWing Pages bundle passed browser verification."
 
       - name: Upload the verified public Pages bundle
+        if: ${{ !inputs.verify_only }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: ${{ runner.temp }}/voltwing-site
           retention-days: 1
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: inputs.verify_only == false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
