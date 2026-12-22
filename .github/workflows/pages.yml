@@ -250,6 +250,8 @@ jobs:
               diagnostics['pocketDpr1InputMove' + suffix] = f'Pocket DPR1 input to fighter draw {label}'
           comparison = {}
           for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
+              for suffix, label in [('Samples', 'samples'), ('OnsetP50Ms', 'onset p50 (ms)'), ('ArrivalP50Ms', 'arrival p50 (ms)'), ('ArrivalP95Ms', 'arrival p95 (ms)'), ('TravelP50Ms', 'travel p50 (ms)')]:
+                  diagnostics[key + 'Motion' + suffix] = f'{name} 96px motion {label}'
               for mode, scenario in [('', 'battle'), ('Drag', 'drag')]:
                   for metric, unit in [('Fps', 'FPS'), ('P50Ms', 'interval p50 (ms)'), ('P95Ms', 'interval p95 (ms)'), ('SlowPct', 'over 25 ms (%)')]:
                       comparison[key + mode + metric] = f'{name} {scenario} {unit}'
