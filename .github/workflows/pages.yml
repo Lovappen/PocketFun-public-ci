@@ -39,6 +39,10 @@ on:
         description: Pocket SDK main commit or the exact SDK preview approved in the build environment
         required: true
         type: string
+      guest_baseline:
+        description: Optional PocketFun ancestor SHA for verification-only Guest replay with one SDK
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -80,10 +84,20 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
           SDK_SHA: ${{ inputs.sdk_sha }}
           INTACT_BASELINE: ${{ inputs.intact_baseline }}
+          GUEST_BASELINE: ${{ inputs.guest_baseline }}
           HAS_SOURCE_KEY: ${{ secrets.POCKETFUN_READ_KEY != '' }}
           HAS_SDK_KEY: ${{ secrets.POCKET_SDK_READ_KEY != '' }}
         run: |
-          if [[ "${{ inputs.verify_flagship }}" == true && ( "${{ inputs.verify_only }}" != true || -z "$INTACT_BASELINE" ) ]]; then
+          if [[ -n "$GUEST_BASELINE" ]]; then
+            if ! [[ "$GUEST_BASELINE" =~ ^[0-9a-f]{40}$ ]] ||
+               [[ "$GUEST_BASELINE" == "$SOURCE_SHA" || "${{ inputs.verify_only }}" != true ||
+                  -n "$INTACT_BASELINE" || "${{ inputs.compare_host }}" == true || "${{ inputs.pin_wasm }}" == true ||
+                  "${{ inputs.compare_scroll }}" == true || "${{ inputs.compare_layers }}" == true ]]; then
+              echo "::error::Guest comparison requires a distinct 40-character lowercase baseline SHA and verification-only mode without other comparisons."
+              exit 1
+            fi
+          fi
+          if [[ "${{ inputs.verify_flagship }}" == true && ( "${{ inputs.verify_only }}" != true || ( -z "$INTACT_BASELINE" && -z "$GUEST_BASELINE" ) ) ]]; then
             echo "::error::Flagship verification requires verification-only mode and a full-content baseline."
             exit 1
           fi
@@ -146,6 +160,7 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
           SDK_SHA: ${{ inputs.sdk_sha }}
           INTACT_BASELINE: ${{ inputs.intact_baseline }}
+          GUEST_BASELINE: ${{ inputs.guest_baseline }}
         run: |
           export_source() {
             local checkout="$1" sha="$2" destination="$3" label="$4"
@@ -162,6 +177,13 @@ jobs:
           }
           export_source pocketfun-source "$SOURCE_SHA" "$RUNNER_TEMP/pocketfun" "PocketFun"
           export_source pocket-source "$SDK_SHA" "$RUNNER_TEMP/pocket-sdk" "Pocket SDK"
+          if [[ -n "$GUEST_BASELINE" ]]; then
+            if ! git -C pocketfun-source merge-base --is-ancestor "$GUEST_BASELINE" "$SOURCE_SHA" >/dev/null 2>&1; then
+              echo "::error::Guest baseline must be an ancestor of the selected PocketFun commit."
+              exit 1
+            fi
+            export_source pocketfun-source "$GUEST_BASELINE" "$RUNNER_TEMP/pocketfun-guest-baseline" "Guest baseline"
+          fi
           if [[ -n "$INTACT_BASELINE" ]]; then
             if ! git -C pocket-source merge-base --is-ancestor "$INTACT_BASELINE" "$SDK_SHA" >/dev/null 2>&1; then
               echo "::error::Baseline must be an ancestor of the selected SDK."
@@ -193,6 +215,7 @@ jobs:
         id: verify
         env:
           INTACT_BASELINE: ${{ inputs.intact_baseline }}
+          GUEST_BASELINE: ${{ inputs.guest_baseline }}
           VERIFY_FLAGSHIP: ${{ inputs.verify_flagship && 'true' || 'false' }}
           COMPARE_SCROLL: ${{ inputs.compare_scroll && 'true' || 'false' }}
           COMPARE_HOST: ${{ inputs.compare_host && 'true' || 'false' }}
@@ -277,7 +300,11 @@ jobs:
           # WASM and browser bundle from this job for Web packaging.
           layer_env=()
           layer_args=()
-          if [[ -n "$INTACT_BASELINE" ]]; then
+          baseline_wasm="$RUNNER_TEMP/baseline-engine/pocketjs.wasm"
+          if [[ -n "$GUEST_BASELINE" ]]; then
+            layer_args=(--intact --compare-guest)
+            baseline_wasm="$RUNNER_TEMP/voltwing-guest-baseline/engine/pocketjs.wasm"
+          elif [[ -n "$INTACT_BASELINE" ]]; then
             layer_args=(--intact)
             if [[ "$COMPARE_HOST" == true ]]; then
               layer_args+=(--compare-host)
@@ -302,16 +329,28 @@ jobs:
             exit 1
           fi
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
+          if [[ -n "$GUEST_BASELINE" ]]; then
+            (
+              cd "$RUNNER_TEMP/pocketfun-guest-baseline"
+              private_run "Guest baseline build failed." env \
+                POCKET_WEB_ENGINE="$RUNNER_TEMP/web-engine/pocketjs.wasm" \
+                POCKET_WEB_RUNTIME="$RUNNER_TEMP/web-engine/pocket-web.js" \
+                node scripts/build-web.mjs web cn.lovappen.voltwing
+            )
+            private_run "Guest baseline staging failed." node scripts/stage-voltwing-pages.mjs \
+              "$RUNNER_TEMP/pocketfun-guest-baseline/dist/web/cn.lovappen.voltwing" \
+              "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-guest-baseline"
+          fi
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0 pngjs@7.0.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
-          if [[ -n "$INTACT_BASELINE" || "$COMPARE_SCROLL" == true ]]; then
+          if [[ -n "$GUEST_BASELINE" || -n "$INTACT_BASELINE" || "$COMPARE_SCROLL" == true ]]; then
             code=0
             flagship_env=()
             if [[ "$VERIFY_FLAGSHIP" == true ]]; then flagship_env=(WING_FLAGSHIP=1); fi
-            "${isolated[@]}" "${flagship_env[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm" "${layer_args[@]}" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
+            "${isolated[@]}" "${flagship_env[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$baseline_wasm" "${layer_args[@]}" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
             if (( code != 0 )); then
               # Only bounded, fixed-format diagnostics may leave the private browser log.
-              if [[ -n "$INTACT_BASELINE" ]]; then
+              if [[ -n "$INTACT_BASELINE" || -n "$GUEST_BASELINE" ]]; then
                 frame=$(sed -nE 's/^WING_RASTER_DIFFERENCE ([0-9]{1,3})$/\1/p' "$RUNNER_TEMP/raster.log" | head -1)
                 if [[ -n "$frame" ]]; then echo "::error::First differing frame $frame."; fi
                 reason=$(sed -nE 's/^WING_RASTER_SKILL_ASSERTION ([1-9])$/\1/p' "$RUNNER_TEMP/raster.log" | head -1)
@@ -327,17 +366,21 @@ jobs:
               echo "::error::Raster comparison failed at checkpoint $code."
               exit 1
             fi
-            python3 - "$RUNNER_TEMP/raster.log" "$COMPARE_LAYERS" "$COMPARE_HOST" "$PIN_WASM" "$VERIFY_FLAGSHIP" <<'PYTHON'
+            python3 - "$RUNNER_TEMP/raster.log" "$COMPARE_LAYERS" "$COMPARE_HOST" "$PIN_WASM" "$VERIFY_FLAGSHIP" "$baseline_wasm" <<'PYTHON'
           import json, math, os, sys
-          with open(sys.argv[1]) as stream:
-              reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
-          if len(reports) != 1:
+          try:
+              with open(sys.argv[1]) as stream:
+                  reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
+          except (ValueError, OSError, RecursionError):
+              raise SystemExit("Invalid comparison report") from None
+          if len(reports) != 1 or type(reports[0]) is not dict:
               raise SystemExit("Missing comparison metrics")
           keys = ["baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"]
           live_keys = []
           live_motion_pairs = []
           slow_keys = {}
-          if os.environ.get("INTACT_BASELINE"):
+          compare_guest = bool(os.environ.get("GUEST_BASELINE"))
+          if os.environ.get("INTACT_BASELINE") or compare_guest:
               counts = {"matchedSnapshots": 121, "lateMatchedSnapshots": 325, "skillMatchedSnapshots": 276, "measuredFramesPerVariant": 240, "lateMeasuredFramesPerVariant": 240, "skillMeasuredFramesPerVariant": 240}
               if any(reports[0].get(k) != v for k, v in counts.items()):
                   raise SystemExit("Incomplete full-content replay")
@@ -349,12 +392,17 @@ jobs:
               if (any(type(v) is not int for v in (start, end, kind)) or
                   not (1 <= start <= 324 and start < end <= 370 and 1 <= kind <= 5)):
                   raise SystemExit("Missing half-screen cut-in and recovery")
-              if (reports[0].get("hostChanged") != int(sys.argv[3] == "true") or
-                  reports[0].get("wasmChanged") not in (0, 1) or
-                  (sys.argv[4] == "true" and reports[0].get("wasmChanged") != 0) or
-                  not (reports[0]["wasmChanged"] or reports[0]["hostChanged"])):
-                  raise SystemExit("Invalid active engine comparison")
               keys = [*counts, *strip_keys, "skillFirstArenaFrame", "wasmChanged", "hostChanged"]
+              if compare_guest:
+                  changes = ("wasmChanged", "hostChanged", "guestChanged")
+                  if any(type(reports[0].get(k)) is not int or reports[0][k] != v for k, v in zip(changes, (0, 0, 1))):
+                      raise SystemExit("Invalid active Guest comparison")
+                  keys.append("guestChanged")
+              elif (reports[0].get("hostChanged") != int(sys.argv[3] == "true") or
+                    reports[0].get("wasmChanged") not in (0, 1) or
+                    (sys.argv[4] == "true" and reports[0].get("wasmChanged") != 0) or
+                    not (reports[0]["wasmChanged"] or reports[0]["hostChanged"])):
+                  raise SystemExit("Invalid active engine comparison")
               prefixes = ("baseline", "candidate", "lateBaseline", "lateCandidate", "skillBaseline", "skillCandidate")
               if sys.argv[5] == "true":
                   boss_counts = {"bossMatchedSnapshots": 121, "bossMeasuredFramesPerVariant": 240, "bossStage": 4}
@@ -366,6 +414,8 @@ jobs:
                       raise SystemExit("Invalid flagship firing window")
                   keys.extend([*boss_counts, "bossStartTick", "bossReleaseTick"])
                   prefixes += ("bossBaseline", "bossCandidate")
+              advance_keys = [prefix + "AdvanceMs" for prefix in prefixes]
+              keys.extend(key for key in advance_keys if compare_guest or key in reports[0])
               for prefix in prefixes:
                   if reports[0].get(prefix + "DirectViewRounds") not in (0, 1, 2):
                       raise SystemExit("Invalid direct upload observation")
@@ -387,7 +437,7 @@ jobs:
               )
               live_prefixes = ("baselineLive", "candidateLive")
               live_keys = [prefix + suffix for prefix in live_prefixes for suffix in live_suffixes]
-              if sys.argv[5] == "true" or any(key in reports[0] for key in live_keys):
+              if compare_guest or sys.argv[5] == "true" or any(key in reports[0] for key in live_keys):
                   keys.extend(live_keys)
               else:
                   live_keys = []
@@ -422,8 +472,12 @@ jobs:
                           keys.append(skipped)
                       elif skipped in reports[0]:
                           raise SystemExit("Live refresh count without samples")
-              for title, dirname in [("baseline", "baseline-engine"), ("candidate", "web-engine")]:
-                  size = os.stat(os.path.join(os.environ["RUNNER_TEMP"], dirname, "pocketjs.wasm")).st_size
+              candidate_wasm = os.path.join(os.environ["RUNNER_TEMP"], "web-engine", "pocketjs.wasm")
+              for title, wasm_path in (("baseline", sys.argv[6]), ("candidate", candidate_wasm)):
+                  try:
+                      size = os.stat(wasm_path).st_size
+                  except OSError:
+                      raise SystemExit("Missing comparison engine") from None
                   print(f"Raster {title}WasmBytes = {size}")
           elif sys.argv[2] == "true":
               keys.extend(["fullPresentMs", "lateBaselinePresentMs", "lateBaselineOverBudgetFrames", "lateMatchedSnapshots", "lateBaselineP95Ms", "lateFullP95Ms"])
@@ -435,7 +489,7 @@ jobs:
                       keys.append("late" + layer + "ChangedSnapshots")
           for key in keys:
               n = reports[0].get(key)
-              if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
+              if type(n) not in (int, float) or not 0 <= n <= 1000000 or not math.isfinite(n):
                   raise SystemExit("Invalid comparison metric")
           if any(reports[0][p50] > reports[0][p95] for p50, p95 in live_motion_pairs):
               raise SystemExit("Invalid live motion quantile order")
