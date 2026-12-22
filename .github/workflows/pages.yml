@@ -1,0 +1,159 @@
+name: Deploy VoltWing Web demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full lowercase commit SHA reachable from PocketFun main
+        required: true
+        type: string
+      sdk_sha:
+        description: Pocket SDK main commit or the exact SDK preview approved in the build environment
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: voltwing-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: pocket-sdk-read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Validate exact commit inputs and read credentials
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          SDK_SHA: ${{ inputs.sdk_sha }}
+          HAS_SOURCE_KEY: ${{ secrets.POCKETFUN_READ_KEY != '' }}
+          HAS_SDK_KEY: ${{ secrets.POCKET_SDK_READ_KEY != '' }}
+        run: |
+          if ! [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$SDK_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Enter full lowercase commit SHAs for both repositories."
+            exit 1
+          fi
+          if [[ "$HAS_SOURCE_KEY" != true || "$HAS_SDK_KEY" != true ]]; then
+            echo "::error::Configure both read-only repository deploy keys."
+            exit 1
+          fi
+
+      - name: Fetch PocketFun main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Lovappen/PocketFun
+          ref: refs/heads/main
+          path: pocketfun-source
+          ssh-key: ${{ secrets.POCKETFUN_READ_KEY }}
+          ssh-strict: true
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+          lfs: false
+          submodules: false
+
+      - name: Fetch approved Pocket SDK revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: PocketFlutter/Pocket
+          ref: ${{ inputs.sdk_sha == vars.POCKET_SDK_PREVIEW_SHA && inputs.sdk_sha || 'refs/heads/main' }}
+          path: pocket-source
+          ssh-key: ${{ secrets.POCKET_SDK_READ_KEY }}
+          ssh-strict: true
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 0
+          lfs: false
+          submodules: false
+
+      - name: Verify approved ancestry and export the pinned sources
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          SDK_SHA: ${{ inputs.sdk_sha }}
+        run: |
+          export_source() {
+            local checkout="$1" sha="$2" destination="$3" label="$4"
+            if ! git -C "$checkout" cat-file -e "$sha^{commit}" 2>/dev/null ||
+               ! git -C "$checkout" merge-base --is-ancestor "$sha" HEAD >/dev/null 2>&1; then
+              echo "::error::$label commit is outside the approved history."
+              return 1
+            fi
+            if ! mkdir "$destination" ||
+               ! git -C "$checkout" archive "$sha" 2>/dev/null | tar -xf - -C "$destination" 2>/dev/null; then
+              echo "::error::$label source export failed."
+              return 1
+            fi
+          }
+          export_source pocketfun-source "$SOURCE_SHA" "$RUNNER_TEMP/pocketfun" "PocketFun"
+          export_source pocket-source "$SDK_SHA" "$RUNNER_TEMP/pocket-sdk" "Pocket SDK"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.9
+
+      - name: Set up the WASM build toolchain
+        run: |
+          rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq llvm lld patch
+
+      - name: Build, stage and verify VoltWing
+        run: |
+          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
+          private_run() {
+            local failure="$1"
+            shift
+            if ! "${isolated[@]}" "$@" >/dev/null 2>&1; then
+              echo "::error::$failure"
+              return 1
+            fi
+          }
+
+          cd "$RUNNER_TEMP/pocket-sdk/sdk"
+          private_run "Pocket SDK source preparation failed." python3 scripts/prepare_upstream.py
+          private_run "Pinned upstream dependency installation failed." bun install --frozen-lockfile --cwd .cache/pocketjs
+          private_run "SDK dependency installation failed." npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          private_run "Pocket Web engine build failed." env RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar bun scripts/build_web_engine.ts --outdir="$RUNNER_TEMP/web-engine"
+
+          cd "$RUNNER_TEMP/pocketfun"
+          private_run "VoltWing package build failed." node scripts/build-web.mjs web cn.lovappen.voltwing
+          private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
+          private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
+          private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
+          private_run "VoltWing Pages browser verification failed." node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site"
+          echo "VoltWing Pages bundle passed browser verification."
+
+      - name: Upload the verified public Pages bundle
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: ${{ runner.temp }}/voltwing-site
+          retention-days: 1
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the verified VoltWing bundle
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

@@ -21,3 +21,7 @@ On Windows, the non-interactive runner can supply one Flutter lifecycle transiti
 Checkout uses a read-only deploy key with strict SSH host verification and removes the temporary credentials before private code runs. Only commits reachable from main are eligible. Private tasks run with a minimal environment and suppressed output. No cache, artifact or release is published.
 
 The Flutter SDK and Pocket dependency are pinned in the workflow. Generated projects and build output stay on the ephemeral runner.
+
+## Volt Wing Pages preview
+
+Run **Deploy VoltWing Web demo** on main with the full PocketFun and Pocket SDK commit hashes. PocketFun must belong to main. Pocket SDK must belong to main or match the exact, independently reviewed POCKET_SDK_PREVIEW_SHA set by a maintainer on the restricted build environment. The main-only `pocket-sdk-read` environment provides the separate read-only SDK checkout key. The build verifies the Pocket-only site in Chromium under the project subpath. Deployment uses a one-day Pages artifact containing only the playable package and its runtime assets. The public site remains live until replaced or disabled. Regular checks do not publish previews.
