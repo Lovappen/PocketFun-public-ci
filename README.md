@@ -26,4 +26,14 @@ The Flutter SDK and Pocket dependency are pinned in the workflow. Generated proj
 
 Run **Deploy VoltWing Web demo** on main with the full PocketFun and Pocket SDK commit hashes. PocketFun must belong to main. Pocket SDK must belong to main or match the exact, independently reviewed POCKET_SDK_PREVIEW_SHA set by a maintainer on the restricted build environment. The main-only `pocket-sdk-read` environment provides the separate read-only SDK checkout key. The build verifies the Pocket-only site in Chromium under the project subpath. Deployment uses a one-day Pages artifact containing only the playable package and its runtime assets. The public site remains live until replaced or disabled. Regular checks do not publish previews.
 
-For a full-content renderer comparison, set `intact_baseline` to the full SHA of an earlier commit in the selected SDK history. Keep both legacy comparison options off. Use `verify_only=true` for experiments. The check reuses the same guest, assets and browser host, compares the 121-frame opening and 325-frame sweep, and measures separate A/B/B/A rounds without reading back the timed frames. A third 276-frame trace checks a full-screen skill, playback of a real voice cue and control recovery. A mismatch reports the first differing frame within its trace. The public report contains numeric timings, counts, engine byte sizes and WebAssembly memory sizes only. A frame mismatch blocks deployment.
+For full-content replay, set `intact_baseline` to the full SHA of an earlier commit in the selected SDK history. Keep both legacy comparison options off. Use `verify_only=true` for experiments. All modes use the same guest, assets, inputs and backing dimensions.
+
+| Comparison | `compare_host` | `pin_wasm` | What changes |
+| --- | --- | --- | --- |
+| Raster and engine | false | false | Only the WASM binary |
+| Browser host | true | true | Only the browser scripts, using the same candidate WASM |
+| Complete SDK | true | false | Each browser host runs its own WASM |
+
+The check compares a 121-frame opening, a 325-frame sweep with a half-screen event and a 276-frame full-screen skill trace with voice playback and control recovery. A mismatch reports the first differing frame within its trace and blocks deployment. Separate A/B/B/A rounds measure fixed windows without reading back timed frames. Timing, memory capacity and diagnostic counts are public. Browser logs and pixel data stay on the runner.
+
+The workflow verifies the exact 13-file allowlist before and after the normal Chromium check. A deployment also fetches those files from the Pages URL and compares the package digest to the tested copy. `Pages integrity = 1` indicates a match.

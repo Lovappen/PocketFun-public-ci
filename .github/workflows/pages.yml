@@ -349,7 +349,7 @@ jobs:
           private_run "Reference staging failed." node --input-type=module -e \
             'import { exportVoltWing } from "./scripts/export-voltwing.mjs"; exportVoltWing(process.argv[1], false)' "$reference"
           fingerprint_pages() (
-            cd "$RUNNER_TEMP/voltwing-site"
+            cd -P "$RUNNER_TEMP/voltwing-site" || exit 1
             mapfile -t paths <<< "$PAGES_FILES"
             [[ ${#paths[@]} == 13 ]] || exit 1
             find . -mindepth 1 ! -type d -printf '%P\0' | LC_ALL=C sort -z |
