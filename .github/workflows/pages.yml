@@ -233,6 +233,47 @@ jobs:
             fi
           }
 
+          arrival_validation="$(cat <<'PYTHON'
+          import math
+
+          ARRIVAL_PARTS = {
+              "EventToDispatch": "event to capture", "DispatchToOnsetRaf": "capture to onset rAF",
+              "OnsetRafToPresent": "onset rAF to draw marker", "Travel": "onset to arrival",
+          }
+
+          def arrival_breakdown(report, prefix, sample_suffix):
+              ranks = ("P50", "P95")
+              fields = [prefix + "Arrival" + rank + part + "Ms" for rank in ranks for part in ARRIVAL_PARTS]
+              if not any(field in report for field in fields):
+                  return []
+              if any(type(report.get(prefix + suffix)) is not int or report[prefix + suffix] != 24
+                     for suffix in (sample_suffix, "DispatchSamples", "OnsetRafSamples")):
+                  raise ValueError("Missing matched arrival coverage")
+
+              def number(field):
+                  value = report.get(field)
+                  if type(value) not in (int, float) or not 0 <= value <= 1000000 or not math.isfinite(value):
+                      raise ValueError("Invalid matched arrival metric")
+                  return value
+
+              timing = []
+              for rank in ranks:
+                  arrival = number(prefix + "Arrival" + rank + "Ms")
+                  onset = number(prefix + "Onset" + rank + "Ms")
+                  travel = number(prefix + "Travel" + rank + "Ms")
+                  parts = [number(prefix + "Arrival" + rank + part + "Ms") for part in ARRIVAL_PARTS]
+                  # The selected parts are one sample. Marginal onset and travel
+                  # quantiles must be bounded by arrival at the same rank.
+                  if (not math.isclose(sum(parts), arrival, rel_tol=0, abs_tol=1e-9) or
+                      max(onset, travel) > arrival + 1e-9):
+                      raise ValueError("Invalid matched arrival timing")
+                  timing.append((arrival, onset, travel))
+              if any(p50 > p95 for p50, p95 in zip(*timing)):
+                  raise ValueError("Invalid matched arrival quantile order")
+              return fields
+          PYTHON
+          )"
+
           report_flagship_failure() {
             local failure
             failure=$(sed -nE '/^WING_FLAGSHIP_FAILURE [1-9][0-9]{0,2} [0-4] (0|[1-9][0-9]{0,4})$/ {p;q;}' "$1")
@@ -366,8 +407,8 @@ jobs:
               echo "::error::Raster comparison failed at checkpoint $code."
               exit 1
             fi
-            python3 - "$RUNNER_TEMP/raster.log" "$COMPARE_LAYERS" "$COMPARE_HOST" "$PIN_WASM" "$VERIFY_FLAGSHIP" "$baseline_wasm" <<'PYTHON'
-          import json, math, os, sys
+            { printf '%s\n\n' "$arrival_validation"; cat <<'PYTHON'
+          import json, os, sys
           try:
               with open(sys.argv[1]) as stream:
                   reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
@@ -468,6 +509,11 @@ jobs:
                   "DragP95Ms", "DragOver25Pct", "TailIntervals", "TailP95Ms", "TailOver25Pct",
               )
               live_prefixes = ("baselineLive", "candidateLive")
+              try:
+                  for prefix in live_prefixes:
+                      keys.extend(arrival_breakdown(reports[0], prefix, "MotionSamples"))
+              except ValueError:
+                  raise SystemExit("Invalid matched live arrival metrics") from None
               live_keys = [prefix + suffix for prefix in live_prefixes for suffix in live_suffixes]
               if compare_guest or sys.argv[5] == "true" or any(key in reports[0] for key in live_keys):
                   keys.extend(live_keys)
@@ -555,6 +601,7 @@ jobs:
           for key in keys:
               print(f"Raster {key} = {reports[0][key]:.3f}")
           PYTHON
+            } | python3 - "$RUNNER_TEMP/raster.log" "$COMPARE_LAYERS" "$COMPARE_HOST" "$PIN_WASM" "$VERIFY_FLAGSHIP" "$baseline_wasm"
           fi
           # Keep the reference outside the allowlisted Pages directory.
           reference="$(mktemp -d "$RUNNER_TEMP/reference.XXXXXXXX")"
@@ -578,8 +625,8 @@ jobs:
           code=0
           "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" "$reference" >"$RUNNER_TEMP/metrics.log" 2>&1 || code=$?
             # Treat the browser output as untrusted. Only export fixed labels and finite numbers.
-            python3 - "$RUNNER_TEMP/metrics.log" "$code" <<'PYTHON'
-          import json, math, os, sys
+            { printf '%s\n\n' "$arrival_validation"; cat <<'PYTHON'
+          import json, os, sys
           fields = {
               'battleFrames': 'Battle advances', 'profileSamples': 'Profile samples',
               'observedFps': 'Advances per second', 'webPresentP95Ms': 'Present p95 (ms)',
@@ -642,6 +689,9 @@ jobs:
               for part, label in [('EventToDispatch', 'event to capture'), ('DispatchToOnsetRaf', 'capture to onset rAF'), ('OnsetRafToPresent', 'onset rAF to draw marker')]:
                   for suffix, quantile in [('P50Ms', 'p50'), ('P95Ms', 'p95')]:
                       diagnostics[key + 'Motion' + part + suffix] = f'{name} 96px motion {label} {quantile} (ms)'
+              for rank in ('P50', 'P95'):
+                  for part, label in ARRIVAL_PARTS.items():
+                      diagnostics[key + 'MotionArrival' + rank + part + 'Ms'] = f'{name} 96px {rank} arrival sample, {label} (ms)'
               for mode, scenario in [('', 'battle'), ('Drag', 'drag')]:
                   for metric, unit in [('Fps', 'FPS'), ('P50Ms', 'interval p50 (ms)'), ('P95Ms', 'interval p95 (ms)'), ('SlowPct', 'over 25 ms (%)')]:
                       comparison[key + mode + metric] = f'{name} {scenario} {unit}'
@@ -661,6 +711,7 @@ jobs:
                   if len(records) != 1:
                       raise ValueError()
                   for key in ("pocketMotion", "h5Motion"):
+                      arrival_breakdown(records[0], key, "Samples")
                       for suffix in ("DispatchSamples", "OnsetRafSamples"):
                           field = key + suffix
                           if field in records[0]:
@@ -714,6 +765,7 @@ jobs:
                   sys.exit('Invalid numeric performance report')
               print('Partial metrics unavailable.')
           PYTHON
+            } | python3 - "$RUNNER_TEMP/metrics.log" "$code"
           if [[ "$code" != 0 ]]; then
             case "$code" in
               61) stage="mount and assets" ;;
