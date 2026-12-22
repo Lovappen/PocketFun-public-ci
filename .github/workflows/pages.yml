@@ -335,6 +335,7 @@ jobs:
               raise SystemExit("Missing comparison metrics")
           keys = ["baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"]
           live_keys = []
+          live_motion_pairs = []
           slow_keys = {}
           if os.environ.get("INTACT_BASELINE"):
               counts = {"matchedSnapshots": 121, "lateMatchedSnapshots": 325, "skillMatchedSnapshots": 276, "measuredFramesPerVariant": 240, "lateMeasuredFramesPerVariant": 240, "skillMeasuredFramesPerVariant": 240}
@@ -390,6 +391,37 @@ jobs:
                   keys.extend(live_keys)
               else:
                   live_keys = []
+              motion_stages = ("Onset", "Travel", "EventToDispatch", "DispatchToOnsetRaf", "OnsetRafToPresent")
+              motion_suffixes = ("DispatchSamples", "OnsetRafSamples", "OnsetSkippedRafP95") + tuple(
+                  stage + quantile for stage in motion_stages for quantile in ("P50Ms", "P95Ms"))
+              if any(prefix + suffix in reports[0] for prefix in live_prefixes for suffix in motion_suffixes):
+                  if not live_keys:
+                      raise SystemExit("Missing live comparison metrics")
+                  for prefix in live_prefixes:
+                      dispatch = reports[0].get(prefix + "DispatchSamples")
+                      onset = reports[0].get(prefix + "OnsetRafSamples")
+                      if any(type(n) is not int or not 0 <= n <= 24 for n in (dispatch, onset)):
+                          raise SystemExit("Invalid live motion coverage")
+                      keys.extend(prefix + suffix for suffix in ("DispatchSamples", "OnsetRafSamples"))
+                      expected = {"Onset", "Travel"}
+                      if dispatch:
+                          expected.add("EventToDispatch")
+                      if onset:
+                          expected.update(("DispatchToOnsetRaf", "OnsetRafToPresent"))
+                      for stage in motion_stages:
+                          pair = [prefix + stage + quantile for quantile in ("P50Ms", "P95Ms")]
+                          if stage in expected:
+                              keys.extend(pair)
+                              live_motion_pairs.append(pair)
+                          elif any(key in reports[0] for key in pair):
+                              raise SystemExit("Live motion quantiles without samples")
+                      skipped = prefix + "OnsetSkippedRafP95"
+                      if onset:
+                          if type(reports[0].get(skipped)) is not int:
+                              raise SystemExit("Invalid live refresh count")
+                          keys.append(skipped)
+                      elif skipped in reports[0]:
+                          raise SystemExit("Live refresh count without samples")
               for title, dirname in [("baseline", "baseline-engine"), ("candidate", "web-engine")]:
                   size = os.stat(os.path.join(os.environ["RUNNER_TEMP"], dirname, "pocketjs.wasm")).st_size
                   print(f"Raster {title}WasmBytes = {size}")
@@ -405,6 +437,8 @@ jobs:
               n = reports[0].get(key)
               if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
                   raise SystemExit("Invalid comparison metric")
+          if any(reports[0][p50] > reports[0][p95] for p50, p95 in live_motion_pairs):
+              raise SystemExit("Invalid live motion quantile order")
           for prefix, group in slow_keys.items():
               values = [reports[0][key] for key in group]
               if (any(value > 120 or value * 2 % 1 != 0 for value in values) or
@@ -501,8 +535,13 @@ jobs:
               diagnostics['pocketDpr1InputMove' + suffix] = f'Pocket DPR1 input to fighter draw {label}'
           comparison = {}
           for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
-              for suffix, label in [('Samples', 'samples'), ('OnsetP50Ms', 'onset p50 (ms)'), ('ArrivalP50Ms', 'arrival p50 (ms)'), ('ArrivalP95Ms', 'arrival p95 (ms)'), ('TravelP50Ms', 'travel p50 (ms)')]:
+              for suffix, label in [('Samples', 'samples'), ('OnsetP50Ms', 'onset p50 (ms)'), ('OnsetP95Ms', 'onset p95 (ms)'), ('ArrivalP50Ms', 'arrival p50 (ms)'), ('ArrivalP95Ms', 'arrival p95 (ms)'), ('TravelP50Ms', 'travel p50 (ms)'), ('TravelP95Ms', 'travel p95 (ms)')]:
                   diagnostics[key + 'Motion' + suffix] = f'{name} 96px motion {label}'
+              for suffix, label in [('DispatchSamples', 'valid event timestamps'), ('OnsetRafSamples', 'matched onset rAF samples'), ('OnsetSkippedRafP95', 'intervening refreshes before onset p95')]:
+                  diagnostics[key + 'Motion' + suffix] = f'{name} 96px motion {label}'
+              for part, label in [('EventToDispatch', 'event to capture'), ('DispatchToOnsetRaf', 'capture to onset rAF'), ('OnsetRafToPresent', 'onset rAF to draw marker')]:
+                  for suffix, quantile in [('P50Ms', 'p50'), ('P95Ms', 'p95')]:
+                      diagnostics[key + 'Motion' + part + suffix] = f'{name} 96px motion {label} {quantile} (ms)'
               for mode, scenario in [('', 'battle'), ('Drag', 'drag')]:
                   for metric, unit in [('Fps', 'FPS'), ('P50Ms', 'interval p50 (ms)'), ('P95Ms', 'interval p95 (ms)'), ('SlowPct', 'over 25 ms (%)')]:
                       comparison[key + mode + metric] = f'{name} {scenario} {unit}'
@@ -521,6 +560,14 @@ jobs:
               else:
                   if len(records) != 1:
                       raise ValueError()
+                  for key in ("pocketMotion", "h5Motion"):
+                      for suffix in ("DispatchSamples", "OnsetRafSamples"):
+                          field = key + suffix
+                          if field in records[0]:
+                              covered = records[0][field]
+                              samples = records[0].get(key + "Samples")
+                              if type(covered) is not int or type(samples) is not int or not 0 <= covered <= samples <= 24:
+                                  raise ValueError()
                   lines = ['### Pocket Web · Chromium · 390 × 650 · DPR 2', '', '| Metric | Value |', '| --- | ---: |']
                   if navigator.keys() & records[0].keys():
                       fields.update(navigator)
