@@ -224,7 +224,7 @@ jobs:
             13) echo "::error::Web package validation failed."; exit 1 ;;
             14) echo "::error::Native Guest build or validation failed."; exit 1 ;;
             15) echo "::error::Bundled Guest catalog validation failed."; exit 1 ;;
-            81|82|83|84|85|86|10[0-7]|11[0-7]) echo "::error::Native Guest build or validation failed at checkpoint $result."; exit 1 ;;
+            7[1-7]|81|82|83|84|85|86|10[0-7]|11[0-9]|12[0-3]) echo "::error::Native Guest build or validation failed at checkpoint $result."; exit 1 ;;
             *)
               reason=unknown
               for category in SyntaxError TypeError ReferenceError ERR_MODULE_NOT_FOUND ERR_INVALID_ARG_TYPE EACCES ENOENT; do
