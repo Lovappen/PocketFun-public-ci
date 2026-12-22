@@ -254,6 +254,8 @@ jobs:
                 if [[ -n "$frame" ]]; then echo "::error::First differing frame $frame."; fi
                 reason=$(sed -nE 's/^WING_RASTER_SKILL_ASSERTION ([1-9])$/\1/p' "$RUNNER_TEMP/raster.log" | head -1)
                 if [[ -n "$reason" ]]; then echo "::error::Skill replay assertion $reason."; fi
+                strip=$(sed -nE 's/^WING_RASTER_HALF_ASSERTION ([1-9]|10)$/\1/p' "$RUNNER_TEMP/raster.log" | head -1)
+                if [[ -n "$strip" ]]; then echo "::error::Half-screen replay assertion $strip."; fi
                 audio=$(sed -nE 's/^WING_RASTER_AUDIO_STATE ([0-9]{1,2})$/\1/p' "$RUNNER_TEMP/raster.log" | head -1)
                 if [[ -n "$audio" ]]; then echo "::error::Skill audio state $audio."; fi
               fi
@@ -274,11 +276,16 @@ jobs:
               first_arena = reports[0].get("skillFirstArenaFrame")
               if type(first_arena) is not int or not 138 <= first_arena <= 272:
                   raise SystemExit("Missing voice-length cut-in and recovery")
+              strip_keys = ["halfStartFrame", "halfExitFrame", "halfKind"]
+              start, end, kind = [reports[0].get(k) for k in strip_keys]
+              if (any(type(v) is not int for v in (start, end, kind)) or
+                  not (1 <= start <= 324 and start < end <= 370 and 1 <= kind <= 5)):
+                  raise SystemExit("Missing half-screen cut-in and recovery")
               if (reports[0].get("hostChanged") != int(sys.argv[3] == "true") or
                   reports[0].get("wasmChanged") not in (0, 1) or
                   not (reports[0]["wasmChanged"] or reports[0]["hostChanged"])):
                   raise SystemExit("Invalid active engine comparison")
-              keys = [*counts, "skillFirstArenaFrame", "wasmChanged", "hostChanged"]
+              keys = [*counts, *strip_keys, "skillFirstArenaFrame", "wasmChanged", "hostChanged"]
               for prefix in ("baseline", "candidate", "lateBaseline", "lateCandidate", "skillBaseline", "skillCandidate"):
                   if reports[0].get(prefix + "DirectViewRounds") not in (0, 1, 2):
                       raise SystemExit("Invalid direct upload observation")
