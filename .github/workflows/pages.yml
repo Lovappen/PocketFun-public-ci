@@ -174,6 +174,15 @@ jobs:
           for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
               for suffix, label in [('Samples', 'samples'), ('P50Ms', 'p50 (ms)'), ('P95Ms', 'p95 (ms)')]:
                   response[key + 'InputMove' + suffix] = f'{name} input to fighter draw {label}'
+          diagnostics = {}
+          for part in ['Lives', 'Bomb', 'Skill']:
+              diagnostics['hud' + part + 'CenterDeltaPx'] = f'HUD {part} center difference (px)'
+              diagnostics['hud' + part + 'DetectionCount'] = f'HUD {part} detected views'
+          for key, name in [('pocket', 'Pocket'), ('h5', 'H5'), ('pocketDpr1', 'Pocket DPR1')]:
+              for suffix, label in [('FrameSamples', 'frame samples'), ('EventToFrameP50Ms', 'event to frame p50 (ms)'), ('EventToFrameP95Ms', 'event to frame p95 (ms)'), ('FrameToDrawP50Ms', 'frame to draw p50 (ms)'), ('FrameToDrawP95Ms', 'frame to draw p95 (ms)'), ('SkippedRafP95', 'intervening refreshes p95')]:
+                  diagnostics[key + 'InputMove' + suffix] = f'{name} {label}'
+          for suffix, label in [('Samples', 'samples'), ('P50Ms', 'p50 (ms)'), ('P95Ms', 'p95 (ms)')]:
+              diagnostics['pocketDpr1InputMove' + suffix] = f'Pocket DPR1 input to fighter draw {label}'
           comparison = {}
           for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
               for mode, scenario in [('', 'battle'), ('Drag', 'drag')]:
@@ -199,6 +208,7 @@ jobs:
                       fields.update(navigator)
                   if response.keys() & records[0].keys():
                       fields.update(response)
+                  fields.update({k: v for k, v in diagnostics.items() if k in records[0]})
                   if comparison.keys() & records[0].keys():
                       fields.update(comparison)
                   for field, label in fields.items():
