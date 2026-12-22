@@ -40,7 +40,7 @@ on:
         required: true
         type: string
       guest_baseline:
-        description: Optional PocketFun ancestor SHA for verification-only Guest replay with one SDK
+        description: PocketFun ancestor SHA for verify-only Guest replay, or paired releases with intact_baseline and compare_host
         type: string
         default: ''
 
@@ -91,9 +91,9 @@ jobs:
           if [[ -n "$GUEST_BASELINE" ]]; then
             if ! [[ "$GUEST_BASELINE" =~ ^[0-9a-f]{40}$ ]] ||
                [[ "$GUEST_BASELINE" == "$SOURCE_SHA" || "${{ inputs.verify_only }}" != true ||
-                  -n "$INTACT_BASELINE" || "${{ inputs.compare_host }}" == true || "${{ inputs.pin_wasm }}" == true ||
+                  ( -n "$INTACT_BASELINE" && "${{ inputs.compare_host }}" != true ) || "${{ inputs.pin_wasm }}" == true ||
                   "${{ inputs.compare_scroll }}" == true || "${{ inputs.compare_layers }}" == true ]]; then
-              echo "::error::Guest comparison requires a distinct 40-character lowercase baseline SHA and verification-only mode without other comparisons."
+              echo "::error::Guest replay requires a distinct lowercase baseline SHA, verify_only, and no pin_wasm or legacy comparisons. Paired releases also require compare_host."
               exit 1
             fi
           fi
@@ -343,7 +343,14 @@ jobs:
           layer_args=()
           baseline_wasm="$RUNNER_TEMP/baseline-engine/pocketjs.wasm"
           if [[ -n "$GUEST_BASELINE" ]]; then
+            guest_engine="$RUNNER_TEMP/web-engine"
+            guest_stager="$RUNNER_TEMP/pocketfun/scripts/stage-voltwing-pages.mjs"
             layer_args=(--intact --compare-guest)
+            if [[ -n "$INTACT_BASELINE" ]]; then
+              guest_engine="$RUNNER_TEMP/baseline-engine"
+              guest_stager="$RUNNER_TEMP/pocketfun-guest-baseline/scripts/stage-voltwing-pages.mjs"
+              layer_args=(--intact --compare-release)
+            fi
             baseline_wasm="$RUNNER_TEMP/voltwing-guest-baseline/engine/pocketjs.wasm"
           elif [[ -n "$INTACT_BASELINE" ]]; then
             layer_args=(--intact)
@@ -374,13 +381,13 @@ jobs:
             (
               cd "$RUNNER_TEMP/pocketfun-guest-baseline"
               private_run "Guest baseline build failed." env \
-                POCKET_WEB_ENGINE="$RUNNER_TEMP/web-engine/pocketjs.wasm" \
-                POCKET_WEB_RUNTIME="$RUNNER_TEMP/web-engine/pocket-web.js" \
+                POCKET_WEB_ENGINE="$guest_engine/pocketjs.wasm" \
+                POCKET_WEB_RUNTIME="$guest_engine/pocket-web.js" \
                 node scripts/build-web.mjs web cn.lovappen.voltwing
             )
-            private_run "Guest baseline staging failed." node scripts/stage-voltwing-pages.mjs \
+            private_run "Guest baseline staging failed." node "$guest_stager" \
               "$RUNNER_TEMP/pocketfun-guest-baseline/dist/web/cn.lovappen.voltwing" \
-              "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-guest-baseline"
+              "$guest_engine" "$RUNNER_TEMP/voltwing-guest-baseline"
           fi
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0 pngjs@7.0.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
@@ -422,6 +429,7 @@ jobs:
           slow_keys = {}
           late_windows = ()
           compare_guest = bool(os.environ.get("GUEST_BASELINE"))
+          compare_release = compare_guest and bool(os.environ.get("INTACT_BASELINE"))
           if os.environ.get("INTACT_BASELINE") or compare_guest:
               counts = {"matchedSnapshots": 121, "lateMatchedSnapshots": 325, "skillMatchedSnapshots": 276, "measuredFramesPerVariant": 240, "lateMeasuredFramesPerVariant": 240, "skillMeasuredFramesPerVariant": 240}
               if any(reports[0].get(k) != v for k, v in counts.items()):
@@ -450,8 +458,10 @@ jobs:
                       raise SystemExit("Invalid late half-screen timing coverage")
                   keys.extend((*window_counts, *window_metrics))
               if compare_guest:
-                  changes = ("wasmChanged", "hostChanged", "guestChanged")
-                  if any(type(reports[0].get(k)) is not int or reports[0][k] != v for k, v in zip(changes, (0, 0, 1))):
+                  wasm, host, guest = (reports[0].get(k) for k in ("wasmChanged", "hostChanged", "guestChanged"))
+                  if (any(type(v) is not int for v in (wasm, host, guest)) or
+                      guest != 1 or host != int(compare_release) or
+                      wasm not in ((0, 1) if compare_release else (0,))):
                       raise SystemExit("Invalid active Guest comparison")
                   keys.append("guestChanged")
               elif (reports[0].get("hostChanged") != int(sys.argv[3] == "true") or
@@ -598,6 +608,8 @@ jobs:
                       reports[0][prefix + "ArrivalP95Ms"] < reports[0][prefix + "ArrivalP50Ms"] or
                       any(reports[0][prefix + suffix] > 100 for suffix in ("DragOver25Pct", "TailOver25Pct"))):
                       raise SystemExit("Invalid live comparison metric")
+          if compare_release:
+              print("Raster comparison covers both releases as a whole. Timings may reflect multiple changed components.")
           for key in keys:
               print(f"Raster {key} = {reports[0][key]:.3f}")
           PYTHON
