@@ -143,7 +143,11 @@ jobs:
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
-          if "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" >"$RUNNER_TEMP/metrics.log" 2>&1; then
+          # Keep the reference outside the allowlisted Pages directory.
+          reference="$(mktemp -d "$RUNNER_TEMP/reference.XXXXXXXX")"
+          private_run "Reference staging failed." node --input-type=module -e \
+            'import { exportVoltWing } from "./scripts/export-voltwing.mjs"; exportVoltWing(process.argv[1], false)' "$reference"
+          if "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" "$reference" >"$RUNNER_TEMP/metrics.log" 2>&1; then
             # Treat the browser output as untrusted. Only export fixed labels and finite numbers.
             python3 - "$RUNNER_TEMP/metrics.log" <<'PYTHON'
           import json, math, os, sys
@@ -154,6 +158,11 @@ jobs:
               'uploadP95Ms': 'Upload p95 (ms)', 'uploadSamples': 'Upload samples',
               'inputSamples': 'Input samples', 'inputToUploadP95Ms': 'Input to upload p95 (ms)',
           }
+          comparison = {}
+          for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
+              for mode, scenario in [('', 'battle'), ('Drag', 'drag')]:
+                  for metric, unit in [('Fps', 'FPS'), ('P50Ms', 'interval p50 (ms)'), ('P95Ms', 'interval p95 (ms)'), ('SlowPct', 'over 25 ms (%)')]:
+                      comparison[key + mode + metric] = f'{name} {scenario} {unit}'
           try:
               with open(sys.argv[1]) as stream:
                   records = [json.loads(line[12:]) for line in stream if line.startswith('POCKET_PERF ')]
@@ -163,6 +172,8 @@ jobs:
                   if len(records) != 1:
                       raise ValueError()
                   lines = ['### Pocket Web · Chromium · 390 × 650 · DPR 2', '', '| Metric | Value |', '| --- | ---: |']
+                  if comparison.keys() & records[0].keys():
+                      fields.update(comparison)
                   for field, label in fields.items():
                       n = records[0][field]
                       if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
@@ -183,6 +194,21 @@ jobs:
               63) stage="takeoff" ;;
               64) stage="battle sampling" ;;
               65) stage="drag input" ;;
+              66) stage="reference comparison" ;;
+              67) stage="read profile capacity" ;;
+              68) stage="wait for rolling window" ;;
+              69) stage="read frame profile" ;;
+              70) stage="validate frame count" ;;
+              71) stage="validate stage values" ;;
+              72) stage="sample Pocket cadence" ;;
+              73) stage="verify drag position" ;;
+              74) stage="record drag response" ;;
+              75) stage="Pocket drag cadence" ;;
+              76) stage="H5 load" ;;
+              77) stage="H5 size" ;;
+              78) stage="H5 battle cadence" ;;
+              79) stage="H5 drag cadence" ;;
+              80) stage="validate H5 assets" ;;
               *) stage="browser setup or verification" ;;
             esac
             echo "::error::VoltWing failed during $stage ($code)."
