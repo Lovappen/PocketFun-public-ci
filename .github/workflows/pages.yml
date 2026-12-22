@@ -129,7 +129,17 @@ jobs:
           private_run "Pocket Web engine build failed." env RUSTUP_TOOLCHAIN=1.98.1 POCKET_WECHAT_LLVM_AR=/usr/bin/llvm-ar bun scripts/build_web_engine.ts --outdir="$RUNNER_TEMP/web-engine"
 
           cd "$RUNNER_TEMP/pocketfun"
-          private_run "VoltWing package build failed." node scripts/build-web.mjs web cn.lovappen.voltwing
+          # Linux desktop tools supply the bytecode compiler. Use the verified
+          # WASM and browser bundle from this job for Web packaging.
+          if "${isolated[@]}" POCKET_WEB_ENGINE="$RUNNER_TEMP/web-engine/pocketjs.wasm" \
+            POCKET_WEB_RUNTIME="$RUNNER_TEMP/web-engine/pocket-web.js" \
+            node scripts/build-web.mjs web cn.lovappen.voltwing >"$RUNNER_TEMP/build.log" 2>&1; then
+            echo "Pocket Web package built."
+          else
+            result=$?
+            echo "::error::Pocket Web package build failed at checkpoint $result."
+            exit 1
+          fi
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
