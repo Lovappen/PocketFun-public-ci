@@ -176,7 +176,7 @@ jobs:
           layer_args=()
           if [[ "${{ inputs.compare_layers }}" == true ]]; then
             layer_dir="$(mktemp -d "$RUNNER_TEMP/layers.XXXXXXXX")"
-            layer_env=("WING_ABLATION_DIR=$layer_dir")
+            layer_env=("RUNNER_TEMP=$RUNNER_TEMP" "WING_ABLATION_DIR=$layer_dir")
             layer_args=("$layer_dir")
           fi
           if "${isolated[@]}" "${layer_env[@]}" POCKET_WEB_ENGINE="$RUNNER_TEMP/web-engine/pocketjs.wasm" \
