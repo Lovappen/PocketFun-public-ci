@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       compare_scroll:
-        description: Compare the selected Web engine with the pinned horizontal-cache engine
+        description: Compare the selected Web engine with the pinned paired-pixel engine
         type: boolean
         default: false
       compare_layers:
@@ -109,7 +109,7 @@ jobs:
           export_source pocketfun-source "$SOURCE_SHA" "$RUNNER_TEMP/pocketfun" "PocketFun"
           export_source pocket-source "$SDK_SHA" "$RUNNER_TEMP/pocket-sdk" "Pocket SDK"
           if [[ "${{ inputs.compare_scroll }}" == true ]]; then
-            export_source pocket-source 13cc1139231b4049a68eb36ae4ef23ec68229180 "$RUNNER_TEMP/baseline" "Baseline"
+            export_source pocket-source 72a29a686958db7e33efe74e866af2ef02e06f4a "$RUNNER_TEMP/baseline" "Baseline"
           fi
 
       - name: Set up Node.js
@@ -206,7 +206,7 @@ jobs:
               raise SystemExit("Missing comparison metrics")
           keys = ["baselineMeanMs", "baselineP95Ms", "candidateMeanMs", "candidateP95Ms", "matchedSnapshots", "measuredFramesPerVariant"]
           if sys.argv[2] == "true":
-              keys.append("fullPresentMs")
+              keys.extend(["fullPresentMs", "lateBaselinePresentMs", "lateBaselineOverBudgetFrames", "lateMatchedSnapshots", "lateBaselineP95Ms", "lateFullP95Ms"])
               for layer in ("harbor", "radio", "wake", "barrage"):
                   keys.extend([layer + "PresentMs", layer + "ChangedSnapshots"])
               for layer in ("Full", "Cutin", "Gradient"):
