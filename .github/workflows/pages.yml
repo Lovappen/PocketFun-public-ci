@@ -15,6 +15,10 @@ on:
         description: Pair each WASM with its own browser host during full-content replay
         type: boolean
         default: false
+      pin_wasm:
+        description: Use the identical candidate WASM with both hosts for a host-only comparison
+        type: boolean
+        default: false
       compare_scroll:
         description: Compare the selected Web engine with the pinned paired-pixel engine
         type: boolean
@@ -56,6 +60,10 @@ jobs:
           HAS_SOURCE_KEY: ${{ secrets.POCKETFUN_READ_KEY != '' }}
           HAS_SDK_KEY: ${{ secrets.POCKET_SDK_READ_KEY != '' }}
         run: |
+          if [[ "${{ inputs.pin_wasm }}" == true && "${{ inputs.compare_host }}" != true ]]; then
+            echo "::error::A fixed WASM comparison requires two browser hosts."
+            exit 1
+          fi
           if [[ -n "$INTACT_BASELINE" ]]; then
             if ! [[ "$INTACT_BASELINE" =~ ^[0-9a-f]{40}$ ]] || [[ "$INTACT_BASELINE" == "$SDK_SHA" || "${{ inputs.compare_scroll }}" == true || "${{ inputs.compare_layers }}" == true ]]; then
               echo "::error::Provide a distinct 40-character baseline SHA without legacy comparison options."
@@ -226,6 +234,11 @@ jobs:
             layer_args=(--intact)
             if [[ "${{ inputs.compare_host }}" == true ]]; then
               layer_args+=(--compare-host)
+              if [[ "${{ inputs.pin_wasm }}" == true ]]; then
+                # Keep both built host scripts. Use one byte-identical engine
+                # even when rebuilding the same Rust sources changes metadata.
+                cp "$RUNNER_TEMP/web-engine/pocketjs.wasm" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm"
+              fi
             fi
           elif [[ "${{ inputs.compare_layers }}" == true ]]; then
             layer_dir="$(mktemp -d "$RUNNER_TEMP/layers.XXXXXXXX")"
@@ -262,7 +275,7 @@ jobs:
               echo "::error::Raster comparison failed at checkpoint $code."
               exit 1
             fi
-            python3 - "$RUNNER_TEMP/raster.log" "${{ inputs.compare_layers }}" "${{ inputs.compare_host }}" <<'PYTHON'
+            python3 - "$RUNNER_TEMP/raster.log" "${{ inputs.compare_layers }}" "${{ inputs.compare_host }}" "${{ inputs.pin_wasm }}" <<'PYTHON'
           import json, math, os, sys
           with open(sys.argv[1]) as stream:
               reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
@@ -283,6 +296,7 @@ jobs:
                   raise SystemExit("Missing half-screen cut-in and recovery")
               if (reports[0].get("hostChanged") != int(sys.argv[3] == "true") or
                   reports[0].get("wasmChanged") not in (0, 1) or
+                  (sys.argv[4] == "true" and reports[0].get("wasmChanged") != 0) or
                   not (reports[0]["wasmChanged"] or reports[0]["hostChanged"])):
                   raise SystemExit("Invalid active engine comparison")
               keys = [*counts, *strip_keys, "skillFirstArenaFrame", "wasmChanged", "hostChanged"]
@@ -290,6 +304,8 @@ jobs:
                   if reports[0].get(prefix + "DirectViewRounds") not in (0, 1, 2):
                       raise SystemExit("Invalid direct upload observation")
                   keys.extend(prefix + k for k in ("MeanMs", "P50Ms", "P95Ms", "PresentMs", "PresentP95Ms", "CopyMs", "UploadMs", "DirectViewRounds", "OverBudgetFrames", "MemoryKiB"))
+                  if prefix.startswith("skill"):
+                      keys.extend(prefix + k for k in ("First78MeanMs", "First78P95Ms", "Last42MeanMs", "Last42P95Ms"))
               for title, dirname in [("baseline", "baseline-engine"), ("candidate", "web-engine")]:
                   size = os.stat(os.path.join(os.environ["RUNNER_TEMP"], dirname, "pocketjs.wasm")).st_size
                   print(f"Raster {title}WasmBytes = {size}")
