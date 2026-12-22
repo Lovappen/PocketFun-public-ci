@@ -159,6 +159,10 @@ jobs:
               'uploadP95Ms': 'Upload p95 (ms)', 'uploadSamples': 'Upload samples',
               'inputSamples': 'Input samples', 'inputToUploadP95Ms': 'Input to upload p95 (ms)',
           }
+          response = {}
+          for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
+              for suffix, label in [('Samples', 'samples'), ('P50Ms', 'p50 (ms)'), ('P95Ms', 'p95 (ms)')]:
+                  response[key + 'InputMove' + suffix] = f'{name} input to fighter draw {label}'
           comparison = {}
           for key, name in [('pocket', 'Pocket'), ('h5', 'H5')]:
               for mode, scenario in [('', 'battle'), ('Drag', 'drag')]:
@@ -179,6 +183,8 @@ jobs:
                   if len(records) != 1:
                       raise ValueError()
                   lines = ['### Pocket Web · Chromium · 390 × 650 · DPR 2', '', '| Metric | Value |', '| --- | ---: |']
+                  if response.keys() & records[0].keys():
+                      fields.update(response)
                   if comparison.keys() & records[0].keys():
                       fields.update(comparison)
                   for field, label in fields.items():
@@ -222,6 +228,13 @@ jobs:
               81) stage="rolling profile count" ;;
               82) stage="visible upload count" ;;
               83) stage="present timing" ;;
+              84) stage="resize baseline" ;;
+              85) stage="landscape resize" ;;
+              86) stage="desktop resize" ;;
+              87) stage="narrow resize" ;;
+              88) stage="restore viewport" ;;
+              89) stage="input after resize" ;;
+              90) stage="fighter movement latency" ;;
               *) stage="browser setup or verification" ;;
             esac
             echo "::error::VoltWing failed during $stage ($code)."
