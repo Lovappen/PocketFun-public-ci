@@ -379,6 +379,7 @@ jobs:
           live_keys = []
           live_motion_pairs = []
           slow_keys = {}
+          late_windows = ()
           compare_guest = bool(os.environ.get("GUEST_BASELINE"))
           if os.environ.get("INTACT_BASELINE") or compare_guest:
               counts = {"matchedSnapshots": 121, "lateMatchedSnapshots": 325, "skillMatchedSnapshots": 276, "measuredFramesPerVariant": 240, "lateMeasuredFramesPerVariant": 240, "skillMeasuredFramesPerVariant": 240}
@@ -393,6 +394,20 @@ jobs:
                   not (1 <= start <= 324 and start < end <= 370 and 1 <= kind <= 5)):
                   raise SystemExit("Missing half-screen cut-in and recovery")
               keys = [*counts, *strip_keys, "skillFirstArenaFrame", "wasmChanged", "hostChanged"]
+              window_counts = ("lateHalfFramesPerVariant", "lateOutsideFramesPerVariant")
+              window_metrics = tuple(
+                  prefix + window + metric
+                  for prefix in ("lateBaseline", "lateCandidate")
+                  for window in ("Half", "Outside")
+                  for metric in ("MeanMs", "P95Ms")
+              )
+              if any(key in reports[0] for key in (*window_counts, *window_metrics)):
+                  late_windows = tuple(reports[0].get(key) for key in window_counts)
+                  half_frames = 2 * max(0, min(325, end) - max(205, start))
+                  if (any(type(n) is not int or n <= 0 for n in late_windows) or
+                      late_windows != (half_frames, 240 - half_frames)):
+                      raise SystemExit("Invalid late half-screen timing coverage")
+                  keys.extend((*window_counts, *window_metrics))
               if compare_guest:
                   changes = ("wasmChanged", "hostChanged", "guestChanged")
                   if any(type(reports[0].get(k)) is not int or reports[0][k] != v for k, v in zip(changes, (0, 0, 1))):
@@ -508,6 +523,14 @@ jobs:
               n = reports[0].get(key)
               if type(n) not in (int, float) or not 0 <= n <= 1000000 or not math.isfinite(n):
                   raise SystemExit("Invalid comparison metric")
+          if late_windows:
+              for prefix in ("lateBaseline", "lateCandidate"):
+                  pooled = sum(
+                      count * reports[0][prefix + window + "MeanMs"]
+                      for count, window in zip(late_windows, ("Half", "Outside"))
+                  ) / 240
+                  if not math.isclose(pooled, reports[0][prefix + "MeanMs"], rel_tol=1e-12, abs_tol=1e-9):
+                      raise SystemExit("Invalid late half-screen timing mean")
           if any(reports[0][p50] > reports[0][p95] for p50, p95 in live_motion_pairs):
               raise SystemExit("Invalid live motion quantile order")
           for prefix, group in slow_keys.items():
