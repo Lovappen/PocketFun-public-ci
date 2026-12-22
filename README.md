@@ -38,4 +38,6 @@ To compare Guest bytecode, set `guest_baseline` to the full lowercase SHA of a d
 
 The check compares a 121-frame opening, a 325-frame sweep with a half-screen event and a 276-frame full-screen skill trace with voice playback and control recovery. A mismatch reports the first differing frame within its trace and blocks deployment. Separate A/B/B/A rounds measure fixed windows without reading back timed frames. Timing, memory capacity and diagnostic counts are public. Browser logs and pixel data stay on the runner.
 
+Newer verification runs with `verify_flagship=true` may report optional `cpu*` sample counts. A separate browser page profiles the candidate's final 120 sustained-sweep advances and checks the first and last images against the replay. The sample counts cover this sweep window and are independent of flagship combat and the timed comparison. They break sampled CPU stacks down by advance, present, and other work, with a further breakdown inside present. Keep unknown samples in their reported buckets and treat an absent group as unavailable. The raw CPU profile stays on the ephemeral runner.
+
 The workflow verifies the exact 13-file allowlist before and after the normal Chromium check. A deployment also fetches those files from the Pages URL and compares the package digest to the tested copy. `Pages integrity = 1` indicates a match.

@@ -414,6 +414,23 @@ jobs:
                       raise SystemExit("Invalid flagship firing window")
                   keys.extend([*boss_counts, "bossStartTick", "bossReleaseTick"])
                   prefixes += ("bossBaseline", "bossCandidate")
+                  cpu_present_keys = (
+                      "cpuScroll", "cpuMesh", "cpuTriangle", "cpuTexture",
+                      "cpuFill", "cpuText", "cpuResidual",
+                  )
+                  cpu_keys = (
+                      "cpuFrames", "cpuSamples", "cpuPresent", "cpuAdvance", "cpuOther",
+                      *cpu_present_keys, "cpuWasmUnknown",
+                  )
+                  if any(key in reports[0] for key in cpu_keys):
+                      cpu = {key: reports[0].get(key) for key in cpu_keys}
+                      if (any(type(value) is not int or not 0 <= value <= 1000000 for value in cpu.values()) or
+                          cpu["cpuFrames"] != 120 or cpu["cpuSamples"] <= 0 or
+                          cpu["cpuPresent"] + cpu["cpuAdvance"] + cpu["cpuOther"] != cpu["cpuSamples"] or
+                          sum(cpu[key] for key in cpu_present_keys) != cpu["cpuPresent"] or
+                          cpu["cpuWasmUnknown"] > cpu["cpuOther"]):
+                          raise SystemExit("Invalid flagship CPU metrics")
+                      keys.extend(cpu_keys)
               advance_keys = [prefix + "AdvanceMs" for prefix in prefixes]
               keys.extend(key for key in advance_keys if compare_guest or key in reports[0])
               for prefix in prefixes:
