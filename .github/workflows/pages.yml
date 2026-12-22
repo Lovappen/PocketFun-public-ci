@@ -31,6 +31,10 @@ on:
         description: Run browser checks without publishing a Pages bundle
         type: boolean
         default: false
+      verify_flagship:
+        description: Verify the stage-four flagship in a verification-only full-content comparison
+        type: boolean
+        default: false
       sdk_sha:
         description: Pocket SDK main commit or the exact SDK preview approved in the build environment
         required: true
@@ -63,7 +67,7 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.verify_flagship && 105 || 45 }}
     environment: pocket-sdk-read
     outputs:
       pages_digest: ${{ steps.verify.outputs.pages_digest }}
@@ -79,6 +83,10 @@ jobs:
           HAS_SOURCE_KEY: ${{ secrets.POCKETFUN_READ_KEY != '' }}
           HAS_SDK_KEY: ${{ secrets.POCKET_SDK_READ_KEY != '' }}
         run: |
+          if [[ "${{ inputs.verify_flagship }}" == true && ( "${{ inputs.verify_only }}" != true || -z "$INTACT_BASELINE" ) ]]; then
+            echo "::error::Flagship verification requires verification-only mode and a full-content baseline."
+            exit 1
+          fi
           if [[ "${{ inputs.pin_wasm }}" == true && "${{ inputs.compare_host }}" != true ]]; then
             echo "::error::A fixed WASM comparison requires two browser hosts."
             exit 1
@@ -196,6 +204,19 @@ jobs:
             fi
           }
 
+          report_flagship_failure() {
+            local failure
+            failure=$(sed -nE '/^WING_FLAGSHIP_FAILURE [1-9][0-9]{0,2} [0-4] (0|[1-9][0-9]{0,4})$/ {p;q;}' "$1")
+            if [[ -n "$failure" ]]; then echo "::error::$failure"; fi
+          }
+          if [[ "${{ inputs.verify_flagship }}" == true ]]; then
+            if ! (cd "$RUNNER_TEMP/pocketfun" && "${isolated[@]}" node scripts/wing-flagship-route.mjs) >"$RUNNER_TEMP/flagship-route.log" 2>&1; then
+              report_flagship_failure "$RUNNER_TEMP/flagship-route.log"
+              echo "::error::Flagship route preflight failed."
+              exit 1
+            fi
+          fi
+
           cd "$RUNNER_TEMP/pocket-sdk/sdk"
           private_run "Pocket SDK source preparation failed." python3 scripts/prepare_upstream.py
           if [[ -n "$INTACT_BASELINE" ]]; then
@@ -279,7 +300,9 @@ jobs:
           private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
           if [[ -n "$INTACT_BASELINE" || "${{ inputs.compare_scroll }}" == true ]]; then
             code=0
-            "${isolated[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm" "${layer_args[@]}" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
+            flagship_env=()
+            if [[ "${{ inputs.verify_flagship }}" == true ]]; then flagship_env=(WING_FLAGSHIP=1); fi
+            "${isolated[@]}" "${flagship_env[@]}" node scripts/wing-raster-ab.mjs "$RUNNER_TEMP/voltwing-site" "$RUNNER_TEMP/baseline-engine/pocketjs.wasm" "${layer_args[@]}" >"$RUNNER_TEMP/raster.log" 2>&1 || code=$?
             if (( code != 0 )); then
               # Only bounded, fixed-format diagnostics may leave the private browser log.
               if [[ -n "$INTACT_BASELINE" ]]; then
@@ -292,10 +315,13 @@ jobs:
                 audio=$(sed -nE 's/^WING_RASTER_AUDIO_STATE ([0-9]{1,2})$/\1/p' "$RUNNER_TEMP/raster.log" | head -1)
                 if [[ -n "$audio" ]]; then echo "::error::Skill audio state $audio."; fi
               fi
+              if [[ "${{ inputs.verify_flagship }}" == true ]]; then
+                report_flagship_failure "$RUNNER_TEMP/raster.log"
+              fi
               echo "::error::Raster comparison failed at checkpoint $code."
               exit 1
             fi
-            python3 - "$RUNNER_TEMP/raster.log" "${{ inputs.compare_layers }}" "${{ inputs.compare_host }}" "${{ inputs.pin_wasm }}" <<'PYTHON'
+            python3 - "$RUNNER_TEMP/raster.log" "${{ inputs.compare_layers }}" "${{ inputs.compare_host }}" "${{ inputs.pin_wasm }}" "${{ inputs.verify_flagship }}" <<'PYTHON'
           import json, math, os, sys
           with open(sys.argv[1]) as stream:
               reports = [json.loads(line.split(" ", 1)[1]) for line in stream if line.startswith("WING_RASTER_AB ")]
@@ -321,7 +347,18 @@ jobs:
                   not (reports[0]["wasmChanged"] or reports[0]["hostChanged"])):
                   raise SystemExit("Invalid active engine comparison")
               keys = [*counts, *strip_keys, "skillFirstArenaFrame", "wasmChanged", "hostChanged"]
-              for prefix in ("baseline", "candidate", "lateBaseline", "lateCandidate", "skillBaseline", "skillCandidate"):
+              prefixes = ("baseline", "candidate", "lateBaseline", "lateCandidate", "skillBaseline", "skillCandidate")
+              if sys.argv[5] == "true":
+                  boss_counts = {"bossMatchedSnapshots": 121, "bossMeasuredFramesPerVariant": 240, "bossStage": 4}
+                  if any(type(reports[0].get(k)) is not int or reports[0][k] != v for k, v in boss_counts.items()):
+                      raise SystemExit("Incomplete flagship replay")
+                  boss_start, boss_release = (reports[0].get(k) for k in ("bossStartTick", "bossReleaseTick"))
+                  if (type(boss_start) is not int or type(boss_release) is not int or
+                      not (3600 <= boss_start < boss_release <= boss_start + 45)):
+                      raise SystemExit("Invalid flagship firing window")
+                  keys.extend([*boss_counts, "bossStartTick", "bossReleaseTick"])
+                  prefixes += ("bossBaseline", "bossCandidate")
+              for prefix in prefixes:
                   if reports[0].get(prefix + "DirectViewRounds") not in (0, 1, 2):
                       raise SystemExit("Invalid direct upload observation")
                   keys.extend(prefix + k for k in ("MeanMs", "P50Ms", "P95Ms", "PresentMs", "PresentP95Ms", "CopyMs", "UploadMs", "DirectViewRounds", "OverBudgetFrames", "MemoryKiB"))
@@ -333,7 +370,7 @@ jobs:
               )
               live_prefixes = ("baselineLive", "candidateLive")
               live_keys = [prefix + suffix for prefix in live_prefixes for suffix in live_suffixes]
-              if any(key in reports[0] for key in live_keys):
+              if sys.argv[5] == "true" or any(key in reports[0] for key in live_keys):
                   keys.extend(live_keys)
               else:
                   live_keys = []
@@ -352,6 +389,12 @@ jobs:
               n = reports[0].get(key)
               if type(n) not in (int, float) or not math.isfinite(n) or not 0 <= n <= 1000000:
                   raise SystemExit("Invalid comparison metric")
+          if sys.argv[5] == "true":
+              for prefix in ("bossBaseline", "bossCandidate"):
+                  if (not 0 <= reports[0][prefix + "OverBudgetFrames"] <= 120 or
+                      reports[0][prefix + "P95Ms"] < reports[0][prefix + "P50Ms"] or
+                      reports[0][prefix + "MemoryKiB"] <= 0):
+                      raise SystemExit("Invalid flagship timing metric")
           if live_keys:
               for prefix in live_prefixes:
                   motion, drag, tail = (reports[0][prefix + suffix] for suffix in ("MotionSamples", "DragIntervals", "TailIntervals"))
@@ -550,14 +593,14 @@ jobs:
           echo "VoltWing Pages bundle passed browser verification."
 
       - name: Upload the verified public Pages bundle
-        if: ${{ !inputs.verify_only }}
+        if: ${{ !inputs.verify_only && !inputs.verify_flagship }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: ${{ runner.temp }}/voltwing-site
           retention-days: 1
 
   deploy:
-    if: inputs.verify_only == false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: inputs.verify_only == false && inputs.verify_flagship == false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
