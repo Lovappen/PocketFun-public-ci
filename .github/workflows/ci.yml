@@ -165,8 +165,49 @@ jobs:
           report="$(mktemp)"
           trap 'rm -f "$report"' EXIT
           if ! "${isolated[@]}" npm test >"$report" 2>&1; then
-            # Disclose only numeric TAP positions, never test names or assertion output.
-            checkpoints="$(awk '/^not ok [0-9]+ / && $3 ~ /^[0-9]+$/ && length($3) <= 4 && ++n <= 6 {printf " %d", $3}' "$report")"
+            # Emit only TAP index, directory code (apps=1, games=2, scripts=3),
+            # and declaration line. Missing or unrecognized locations use 0/0.
+            tap_root="$(pwd -P)"
+            if [[ "$RUNNER_OS" == Windows ]]; then
+              tap_root="$(pwd -W 2>/dev/null)" || tap_root=''
+            fi
+            checkpoints="$(POCKET_TAP_ROOT="$tap_root" LC_ALL=C awk '
+              function emit() {
+                if (indexNum) printf " %d/%d/%d", indexNum, dirCode, lineNum
+                indexNum = dirCode = lineNum = 0
+              }
+              BEGIN { root = ENVIRON["POCKET_TAP_ROOT"]; gsub(/\\/, "/", root) }
+              /^[^ \t]/ {
+                emit()
+                if ($0 ~ /^not ok [0-9]+ / && $3 ~ /^[0-9]+$/ &&
+                    length($3) <= 4 && $3 > 0 && ++count <= 6) indexNum = $3
+                next
+              }
+              /^  \.\.\.[ \t\r]*$/ { emit(); next }
+              indexNum && !dirCode && root != "" && /^  location: / {
+                loc = $0
+                sub(/^  location: /, "", loc)
+                sub(/[ \t\r]+$/, "", loc)
+                if (loc ~ /^\047.*\047$/ || loc ~ /^".*"$/) loc = substr(loc, 2, length(loc) - 2)
+                if (loc ~ /["\047%]/) next
+                gsub(/\\\\/, "/", loc)
+                gsub(/\\/, "/", loc)
+                sub(/^file:\/\//, "", loc)
+                sub(/^\/[A-Za-z]:\//, substr(loc, 2, 3), loc)
+                if (root ~ /^[A-Za-z]:\//) loc = tolower(loc)
+                prefix = (root ~ /^[A-Za-z]:\// ? tolower(root) : root) "/"
+                if (index(loc, prefix) != 1) next
+                loc = substr(loc, length(prefix) + 1)
+                if (loc !~ /^(apps|games|scripts)\/[A-Za-z0-9_.\/-]+\.test\.(ts|mjs):[0-9]+:[0-9]+$/ ||
+                    loc ~ /(^|\/)\.\.?\//) next
+                n = split(loc, pieces, ":")
+                line = pieces[n - 1]
+                if (length(line) > 5 || line < 1) next
+                dirCode = (loc ~ /^apps\// ? 1 : loc ~ /^games\// ? 2 : 3)
+                lineNum = line
+              }
+              END { emit() }
+            ' "$report" 2>/dev/null)"
             echo "::error::Private tests failed.$checkpoints"
             exit 1
           fi
