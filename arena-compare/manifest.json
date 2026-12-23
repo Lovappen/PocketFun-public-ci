@@ -1,11 +1,34 @@
 {
   "title": "PocketFun 3D 互动场 · 视觉与宿主对比",
-  "updatedAt": "2026-12-23T08:18:30Z",
+  "updatedAt": "2026-12-23T09:55:00Z",
   "banner": "已上线四路优化合入版 Web 截图（codex/arena-integrated-v2 · 7936b8dd），默认对比优化前（5a911442）vs 优化后（7936b8dd）；iOS 模拟器（原生 ThreeRT）正等待诊断 CI（run 51280868391 · c18b1c57）定位退出码后补图。",
   "notes": "所有截图均来自合成测试账号在 GitHub-hosted Actions（Chromium SwiftShader 软件光栅 / iOS Simulator）中的自动化回放，仅用于校验渲染光照、材质、HUD、特效与布局一致性，不代表真机实测帧率（FPS）。",
-  "defaultLeft": "web-baseline-5a911442",
-  "defaultRight": "web-integrated-7936b8dd",
+  "defaultLeft": "web-integrated-7936b8dd",
+  "defaultRight": "web-telemetry-48d39642",
   "snapshots": [
+    {
+      "id": "web-telemetry-48d39642",
+      "label": "Web 优化版 + FPS 采集（48d39642）",
+      "commit": "48d396421dff",
+      "runId": "51297662726",
+      "host": "Web · Chromium SwiftShader (390×780)",
+      "capturedAt": "2026-12-23T09:43:42Z",
+      "summary": "首批 CI 实测指标（SwiftShader 软件渲染，非真机）；渲染内容同 7936b8dd。",
+      "metrics": {
+        "drawCalls": 18,
+        "firstFrameMs": 4545.7,
+        "fps": 10.12,
+        "frameMsP50": 100.1,
+        "frameMsP95": 183.9,
+        "host": "web-chromium-swiftshader",
+        "samples": 36,
+        "triangles": 71692
+      },
+      "frames": {
+        "scene1": "images/48d396421dff-51297662726-1-web-1.png",
+        "scene2": "images/48d396421dff-51297662726-1-web-2.png"
+      }
+    },
     {
       "id": "web-integrated-7936b8dd",
       "label": "Web 四路优化合入版（7936b8dd）",
