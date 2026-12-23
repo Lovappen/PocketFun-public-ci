@@ -1,11 +1,24 @@
 {
   "title": "PocketFun 3D 互动场 · 视觉与宿主对比",
-  "updatedAt": "2026-12-23T07:56:00Z",
-  "banner": "四路优化合入版本（codex/arena-integrated-v2 · 7936b8dd）正在 GitHub-hosted CI 生成双宿主对比截图，完成后将自动同步到当前页面。",
+  "updatedAt": "2026-12-23T08:18:30Z",
+  "banner": "已上线四路优化合入版 Web 截图（codex/arena-integrated-v2 · 7936b8dd），默认对比优化前（5a911442）vs 优化后（7936b8dd）；iOS 模拟器（原生 ThreeRT）正等待诊断 CI（run 51280868391 · c18b1c57）定位退出码后补图。",
   "notes": "所有截图均来自合成测试账号在 GitHub-hosted Actions（Chromium SwiftShader 软件光栅 / iOS Simulator）中的自动化回放，仅用于校验渲染光照、材质、HUD、特效与布局一致性，不代表真机实测帧率（FPS）。",
-  "defaultLeft": "web-early-ad79d62d",
-  "defaultRight": "web-baseline-5a911442",
+  "defaultLeft": "web-baseline-5a911442",
+  "defaultRight": "web-integrated-7936b8dd",
   "snapshots": [
+    {
+      "id": "web-integrated-7936b8dd",
+      "label": "Web 四路优化合入版（7936b8dd）",
+      "commit": "7936b8ddbde9",
+      "runId": "51280656000",
+      "host": "Web · Chromium (390×780)",
+      "capturedAt": "2026-12-23T08:14:59Z",
+      "summary": "合入四路优化（ThreeRT 原生光栅 / Web 渲染、PMREM 与懒更新 / 六角色特效对齐与池化 / 性能基准）并修复原生 VFX 释放与 Web 池化材质 dirty 标记。常规 CI（51280626940）与全量资源 CI（51280642152）已全绿。",
+      "frames": {
+        "scene1": "images/7936b8ddbde9-51280656000-1-web-1.png",
+        "scene2": "images/7936b8ddbde9-51280656000-1-web-2.png"
+      }
+    },
     {
       "id": "web-baseline-5a911442",
       "label": "Web 优化前基线（5a911442）",
@@ -13,7 +26,7 @@
       "runId": "51274913348",
       "host": "Web · Chromium (390×780)",
       "capturedAt": "2026-12-23T07:44:59Z",
-      "summary": "四路优化（ThreeRT 原生光栅 / Web 渲染与懒更新 / 特效对齐与池化 / 性能基准）合入前的最新 Web 基线截图。",
+      "summary": "四路优化合入前的最新 Web 基线截图。",
       "frames": {
         "scene1": "images/5a911442c323-51274913348-1-web-1.png",
         "scene2": "images/5a911442c323-51274913348-1-web-2.png"
