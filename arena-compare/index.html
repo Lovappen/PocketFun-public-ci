@@ -143,6 +143,124 @@
     .badge.left { background: rgba(111, 207, 151, 0.14); color: #9ce8bc; border-color: rgba(111, 207, 151, 0.35); }
     .kv { color: var(--muted); font-size: 12px; margin: 2px 0; }
     .kv code { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .metrics-strip {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .metric-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .metric-chip strong {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .metrics-empty {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .perf-compare {
+      margin-bottom: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .perf-compare-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      margin-bottom: 10px;
+    }
+    .perf-compare-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .perf-caveat {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .perf-warn {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+    .perf-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 8px;
+    }
+    .perf-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .perf-item-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .perf-item-vals {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .delta-badge {
+      align-self: flex-start;
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid transparent;
+    }
+    .delta-badge.improved {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .delta-badge.regressed {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .delta-badge.neutral {
+      background: rgba(152, 162, 184, 0.14);
+      border-color: rgba(152, 162, 184, 0.35);
+      color: var(--muted);
+    }
+    .perf-empty {
+      font-size: 12px;
+      color: var(--muted);
+    }
     .scene-block {
       margin-bottom: 24px;
       background: var(--panel);
@@ -381,6 +499,7 @@
     </section>
 
     <section class="info-cards" id="info-cards"></section>
+    <section class="perf-compare" id="perf-compare" aria-label="性能对比（左 vs 右）"></section>
     <section id="viewer"></section>
   </main>
 
@@ -410,8 +529,44 @@
       const elSwap = document.getElementById("swap-btn");
       const elGainGroup = document.getElementById("gain-group");
       const elInfoCards = document.getElementById("info-cards");
+      const elPerfCompare = document.getElementById("perf-compare");
       const elViewer = document.getElementById("viewer");
       const elNotes = document.getElementById("notes-text");
+
+      const METRIC_SPECS = [
+        { key: "fps", label: "FPS", unit: "fps", decimals: 1, higherIsBetter: true, absFloor: 0.5, pctFloor: 5 },
+        { key: "frameMsP50", label: "P50 帧耗时", unit: "ms", decimals: 1, higherIsBetter: false, absFloor: 0.5, pctFloor: 5 },
+        { key: "frameMsP95", label: "P95 帧耗时", unit: "ms", decimals: 1, higherIsBetter: false, absFloor: 0.5, pctFloor: 5 },
+        { key: "firstFrameMs", label: "首帧耗时", unit: "ms", decimals: 0, higherIsBetter: false, absFloor: 5, pctFloor: 5 },
+        { key: "drawCalls", label: "DrawCalls", unit: "", decimals: 0, higherIsBetter: false, absFloor: 1, pctFloor: 0 },
+        { key: "triangles", label: "Triangles", unit: "", decimals: 0, higherIsBetter: false, absFloor: 1, pctFloor: 0 },
+        { key: "skinMs", label: "蒙皮 skinMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
+        { key: "rasterMs", label: "光栅 rasterMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
+        { key: "uploadMs", label: "上传 uploadMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
+      ];
+
+      function isFiniteNum(v) {
+        return typeof v === "number" && Number.isFinite(v) && v >= 0;
+      }
+
+      function fmtMetricVal(value, spec) {
+        const num = spec.decimals === 0 ? Math.round(value).toLocaleString("en-US") : value.toFixed(spec.decimals);
+        return spec.unit ? `${num} ${spec.unit}` : num;
+      }
+
+      function formatResolution(metrics) {
+        if (!metrics || typeof metrics !== "object") return null;
+        if (isFiniteNum(metrics.renderWidth) && isFiniteNum(metrics.renderHeight) && metrics.renderWidth > 0 && metrics.renderHeight > 0) {
+          return `${Math.round(metrics.renderWidth)}×${Math.round(metrics.renderHeight)}`;
+        }
+        if (isFiniteNum(metrics.width) && isFiniteNum(metrics.height) && metrics.width > 0 && metrics.height > 0) {
+          return `${Math.round(metrics.width)}×${Math.round(metrics.height)}`;
+        }
+        if (typeof metrics.resolution === "string" && metrics.resolution.trim()) {
+          return metrics.resolution.trim();
+        }
+        return null;
+      }
 
       function getSnapshot(id) {
         return (state.manifest?.snapshots || []).find((s) => s.id === id) || null;
@@ -432,6 +587,58 @@
         container.querySelectorAll("button").forEach((btn) => {
           btn.classList.toggle("active", btn.getAttribute(attr) === String(value));
         });
+      }
+
+      function buildMetricsSection(metrics) {
+        if (!metrics || typeof metrics !== "object") {
+          const empty = document.createElement("div");
+          empty.className = "metrics-empty";
+          empty.textContent = "暂无导出指标";
+          return empty;
+        }
+        const chips = [];
+        for (const spec of METRIC_SPECS) {
+          if (!isFiniteNum(metrics[spec.key])) continue;
+          const chip = document.createElement("span");
+          chip.className = "metric-chip";
+          const lbl = document.createElement("span");
+          lbl.textContent = spec.label;
+          const val = document.createElement("strong");
+          val.textContent = fmtMetricVal(metrics[spec.key], spec);
+          chip.append(lbl, val);
+          chips.push(chip);
+        }
+        const resText = formatResolution(metrics);
+        if (resText) {
+          const chip = document.createElement("span");
+          chip.className = "metric-chip";
+          const lbl = document.createElement("span");
+          lbl.textContent = "渲染分辨率";
+          const val = document.createElement("strong");
+          val.textContent = resText;
+          chip.append(lbl, val);
+          chips.push(chip);
+        }
+        if (isFiniteNum(metrics.samples) && metrics.samples > 0) {
+          const chip = document.createElement("span");
+          chip.className = "metric-chip";
+          const lbl = document.createElement("span");
+          lbl.textContent = "样本帧";
+          const val = document.createElement("strong");
+          val.textContent = String(Math.round(metrics.samples));
+          chip.append(lbl, val);
+          chips.push(chip);
+        }
+        if (!chips.length) {
+          const empty = document.createElement("div");
+          empty.className = "metrics-empty";
+          empty.textContent = "暂无导出指标";
+          return empty;
+        }
+        const strip = document.createElement("div");
+        strip.className = "metrics-strip";
+        strip.append(...chips);
+        return strip;
       }
 
       function makeCard(snap, sideLabel, badgeClass) {
@@ -460,7 +667,7 @@
         desc.style.marginTop = "4px";
         desc.textContent = escapeText(snap.summary);
 
-        card.append(head, kv1, kv2, desc);
+        card.append(head, kv1, kv2, desc, buildMetricsSection(snap.metrics));
         return card;
       }
 
@@ -468,6 +675,88 @@
         elInfoCards.innerHTML = "";
         if (leftSnap) elInfoCards.appendChild(makeCard(leftSnap, "左侧", "left"));
         if (rightSnap) elInfoCards.appendChild(makeCard(rightSnap, "右侧", "right"));
+      }
+
+      function renderPerfCompare(leftSnap, rightSnap) {
+        elPerfCompare.innerHTML = "";
+        const head = document.createElement("div");
+        head.className = "perf-compare-head";
+        const titleWrap = document.createElement("div");
+        const title = document.createElement("span");
+        title.className = "perf-compare-title";
+        title.textContent = "性能对比栏（左 vs 右）";
+        titleWrap.appendChild(title);
+
+        const leftM = leftSnap?.metrics && typeof leftSnap.metrics === "object" ? leftSnap.metrics : null;
+        const rightM = rightSnap?.metrics && typeof rightSnap.metrics === "object" ? rightSnap.metrics : null;
+        if (leftM && rightM && leftM.host && rightM.host && leftM.host !== rightM.host) {
+          const warn = document.createElement("span");
+          warn.className = "perf-warn";
+          warn.textContent = "跨宿主指标仅供参考";
+          titleWrap.appendChild(warn);
+        }
+
+        const caveat = document.createElement("span");
+        caveat.className = "perf-caveat";
+        caveat.textContent = "CI SwiftShader / Simulator 同环境 A/B 对比，不代表真机实测 FPS";
+        head.append(titleWrap, caveat);
+        elPerfCompare.appendChild(head);
+
+        if (!leftM || !rightM) {
+          const empty = document.createElement("div");
+          empty.className = "perf-empty";
+          empty.textContent = "当前所选左右快照暂无可对比的导出性能指标（历史快照未包含 metrics）。";
+          elPerfCompare.appendChild(empty);
+          return;
+        }
+
+        const pairs = METRIC_SPECS.filter((spec) => isFiniteNum(leftM[spec.key]) && isFiniteNum(rightM[spec.key]));
+        if (!pairs.length) {
+          const empty = document.createElement("div");
+          empty.className = "perf-empty";
+          empty.textContent = "左右快照无共同可对比的数值指标。";
+          elPerfCompare.appendChild(empty);
+          return;
+        }
+
+        const grid = document.createElement("div");
+        grid.className = "perf-compare-grid";
+        for (const spec of pairs) {
+          const lVal = leftM[spec.key];
+          const rVal = rightM[spec.key];
+          const delta = rVal - lVal;
+          const pct = lVal > 0 ? (delta / lVal) * 100 : (rVal === 0 ? 0 : null);
+          const absDelta = Math.abs(delta);
+          const significant = absDelta >= spec.absFloor && (pct === null || Math.abs(pct) >= spec.pctFloor);
+
+          let status = "neutral";
+          let statusLabel = "持平";
+          if (significant && delta !== 0) {
+            const improved = spec.higherIsBetter ? delta > 0 : delta < 0;
+            status = improved ? "improved" : "regressed";
+            statusLabel = improved ? "提升" : "退化";
+          }
+
+          const sign = delta > 0 ? "+" : "";
+          const deltaNum = spec.decimals === 0 ? Math.round(delta).toLocaleString("en-US") : delta.toFixed(spec.decimals);
+          const deltaStr = spec.unit ? `${sign}${deltaNum} ${spec.unit}` : `${sign}${deltaNum}`;
+          const pctStr = pct === null ? "" : ` (${delta > 0 ? "+" : ""}${pct.toFixed(1)}%)`;
+
+          const item = document.createElement("div");
+          item.className = "perf-item";
+          const lbl = document.createElement("div");
+          lbl.className = "perf-item-label";
+          lbl.textContent = spec.label;
+          const vals = document.createElement("div");
+          vals.className = "perf-item-vals";
+          vals.textContent = `${fmtMetricVal(lVal, spec)} → ${fmtMetricVal(rVal, spec)}`;
+          const badge = document.createElement("span");
+          badge.className = "delta-badge " + status;
+          badge.textContent = `${statusLabel} ${deltaStr}${pctStr}`;
+          item.append(lbl, vals, badge);
+          grid.appendChild(item);
+        }
+        elPerfCompare.appendChild(grid);
       }
 
       function loadImage(src) {
@@ -717,6 +1006,7 @@
         const rightSnap = getSnapshot(state.rightId);
         elGainGroup.style.display = state.mode === "diff" ? "flex" : "none";
         renderInfoCards(leftSnap, rightSnap);
+        renderPerfCompare(leftSnap, rightSnap);
         elViewer.innerHTML = "";
         if (!leftSnap || !rightSnap) {
           elViewer.innerHTML = '<div class="error-box">未找到有效的对比快照。</div>';
