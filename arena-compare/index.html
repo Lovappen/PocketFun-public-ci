@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PocketFun 3D 互动场 · 视觉与宿主对比</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f2430;
+      --border: #2c3344;
+      --text: #e8ecf4;
+      --muted: #98a2b8;
+      --accent: #5b9cff;
+      --accent-soft: rgba(91, 156, 255, 0.16);
+      --warn-bg: rgba(245, 178, 66, 0.12);
+      --warn-border: rgba(245, 178, 66, 0.4);
+      --warn-text: #f7c976;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .header-row {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .meta-updated {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 24px 40px;
+    }
+    .banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 13px;
+    }
+    .banner.visible { display: block; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .inline-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    select, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    select { width: 100%; min-width: 0; }
+    button { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #c7ddff;
+    }
+    .info-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: #c7ddff;
+      border: 1px solid rgba(91, 156, 255, 0.35);
+    }
+    .badge.left { background: rgba(111, 207, 151, 0.14); color: #9ce8bc; border-color: rgba(111, 207, 151, 0.35); }
+    .kv { color: var(--muted); font-size: 12px; margin: 2px 0; }
+    .kv code { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .scene-block {
+      margin-bottom: 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .scene-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .diff-stats {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .sbs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .sbs-grid { grid-template-columns: 1fr; }
+    }
+    .frame-box {
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: auto;
+      padding: 8px;
+      text-align: center;
+    }
+    .frame-caption {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .frame-box img, .frame-box canvas {
+      display: block;
+      margin: 0 auto;
+      border-radius: 4px;
+      background: #000;
+    }
+    .fit-mode img, .fit-mode canvas {
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      max-height: 78vh;
+    }
+    .raw-mode img, .raw-mode canvas {
+      max-width: none;
+      max-height: none;
+    }
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-scroll {
+      max-width: 100%;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0a0c10;
+      padding: 8px;
+    }
+    .slider-stage {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      user-select: none;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .slider-stage img {
+      display: block;
+      max-height: 78vh;
+      width: auto;
+      max-width: min(100vw - 90px, 100%);
+      pointer-events: none;
+    }
+    .raw-mode .slider-stage img {
+      max-height: none;
+      max-width: none;
+    }
+    .slider-overlay {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .slider-overlay img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: auto;
+      max-width: none;
+      max-height: none;
+    }
+    .slider-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 0 10px rgba(0,0,0,0.8);
+      pointer-events: none;
+    }
+    .slider-handle::after {
+      content: "⇆";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #171a21;
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .slider-label {
+      position: absolute;
+      top: 8px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      background: rgba(15, 17, 21, 0.78);
+      color: #fff;
+      pointer-events: none;
+    }
+    .slider-label.left { left: 8px; }
+    .slider-label.right { right: 8px; }
+    .slider-range {
+      width: min(460px, 100%);
+      accent-color: var(--accent);
+    }
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .diff-grid { grid-template-columns: 1fr; }
+    }
+    footer {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px 36px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .error-box {
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 107, 107, 0.45);
+      background: rgba(255, 107, 107, 0.1);
+      color: #ffb3b3;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-row">
+      <h1 id="page-title">PocketFun 3D 互动场 · 视觉与宿主对比</h1>
+      <span class="meta-updated" id="updated-at">正在加载清单…</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" role="status"></div>
+
+    <section class="controls" aria-label="对比控制">
+      <div class="control-group">
+        <span class="control-label">左侧（参考 / 基线）</span>
+        <select id="left-select"></select>
+      </div>
+      <div class="control-group">
+        <span class="control-label">右侧（候选 / 对比）</span>
+        <select id="right-select"></select>
+      </div>
+      <div class="control-group">
+        <span class="control-label">画面与快捷操作</span>
+        <div class="inline-row">
+          <select id="scene-select" style="flex:1;min-width:140px;">
+            <option value="scene1">初始画面 Scene 1</option>
+            <option value="scene2">交互后画面 Scene 2</option>
+            <option value="all" selected>全部并列</option>
+          </select>
+          <button type="button" id="swap-btn" title="交换左右快照">⇄ 交换</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <span class="control-label">对比模式</span>
+        <div class="inline-row" id="mode-buttons">
+          <button type="button" data-mode="sbs" class="active">并排</button>
+          <button type="button" data-mode="slider">卷帘</button>
+          <button type="button" data-mode="diff">像素差异</button>
+        </div>
+      </div>
+      <div class="control-group" id="gain-group" style="display:none;">
+        <span class="control-label">差异增益</span>
+        <div class="inline-row" id="gain-buttons">
+          <button type="button" data-gain="1">1×</button>
+          <button type="button" data-gain="4" class="active">4×</button>
+          <button type="button" data-gain="8">8×</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <span class="control-label">缩放</span>
+        <div class="inline-row" id="zoom-buttons">
+          <button type="button" data-zoom="fit" class="active">适应屏幕</button>
+          <button type="button" data-zoom="raw">100% 原始像素</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-cards" id="info-cards"></section>
+    <section id="viewer"></section>
+  </main>
+
+  <footer>
+    <p id="notes-text"></p>
+    <p>本页面为独立静态对比视图，与根目录 <a href="../">《霆翼》演示</a> 相互隔离、互不影响。</p>
+  </footer>
+
+  <script>
+    (function () {
+      const state = {
+        manifest: null,
+        leftId: "",
+        rightId: "",
+        scene: "all",
+        mode: "sbs",
+        gain: 4,
+        zoom: "fit",
+      };
+
+      const elTitle = document.getElementById("page-title");
+      const elUpdated = document.getElementById("updated-at");
+      const elBanner = document.getElementById("banner");
+      const elLeft = document.getElementById("left-select");
+      const elRight = document.getElementById("right-select");
+      const elScene = document.getElementById("scene-select");
+      const elSwap = document.getElementById("swap-btn");
+      const elGainGroup = document.getElementById("gain-group");
+      const elInfoCards = document.getElementById("info-cards");
+      const elViewer = document.getElementById("viewer");
+      const elNotes = document.getElementById("notes-text");
+
+      function getSnapshot(id) {
+        return (state.manifest?.snapshots || []).find((s) => s.id === id) || null;
+      }
+
+      function escapeText(value) {
+        return String(value ?? "");
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return "未知";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        return d.toISOString().replace("T", " ").slice(0, 19) + " UTC";
+      }
+
+      function setActive(container, attr, value) {
+        container.querySelectorAll("button").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute(attr) === String(value));
+        });
+      }
+
+      function makeCard(snap, sideLabel, badgeClass) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const head = document.createElement("div");
+        head.className = "card-head";
+        const name = document.createElement("strong");
+        name.textContent = escapeText(snap.label);
+        const badge = document.createElement("span");
+        badge.className = "badge " + badgeClass;
+        badge.textContent = sideLabel;
+        head.append(name, badge);
+
+        const kv1 = document.createElement("div");
+        kv1.className = "kv";
+        kv1.innerHTML = "Commit: <code></code> · Run: <code></code>";
+        kv1.querySelectorAll("code")[0].textContent = escapeText(snap.commit);
+        kv1.querySelectorAll("code")[1].textContent = escapeText(snap.runId);
+
+        const kv2 = document.createElement("div");
+        kv2.className = "kv";
+        kv2.textContent = `宿主：${escapeText(snap.host)} · 时间：${fmtTime(snap.capturedAt)}`;
+
+        const desc = document.createElement("div");
+        desc.style.marginTop = "4px";
+        desc.textContent = escapeText(snap.summary);
+
+        card.append(head, kv1, kv2, desc);
+        return card;
+      }
+
+      function renderInfoCards(leftSnap, rightSnap) {
+        elInfoCards.innerHTML = "";
+        if (leftSnap) elInfoCards.appendChild(makeCard(leftSnap, "左侧", "left"));
+        if (rightSnap) elInfoCards.appendChild(makeCard(rightSnap, "右侧", "right"));
+      }
+
+      function loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error("无法加载图片：" + src));
+          img.src = src;
+        });
+      }
+
+      function computeDiff(imgA, imgB, canvas, gain) {
+        const w = Math.max(imgA.naturalWidth, imgB.naturalWidth);
+        const h = Math.max(imgA.naturalHeight, imgB.naturalHeight);
+        canvas.width = w;
+        canvas.height = h;
+
+        const cA = document.createElement("canvas");
+        const cB = document.createElement("canvas");
+        cA.width = cB.width = w;
+        cA.height = cB.height = h;
+        const ctxA = cA.getContext("2d", { willReadFrequently: true });
+        const ctxB = cB.getContext("2d", { willReadFrequently: true });
+        ctxA.drawImage(imgA, 0, 0);
+        ctxB.drawImage(imgB, 0, 0);
+
+        const dA = ctxA.getImageData(0, 0, w, h).data;
+        const dB = ctxB.getImageData(0, 0, w, h).data;
+        const outCtx = canvas.getContext("2d");
+        const out = outCtx.createImageData(w, h);
+        const o = out.data;
+
+        const total = w * h;
+        let diffPixels = 0;
+        let sumDelta = 0;
+        let maxChannel = 0;
+
+        for (let i = 0; i < dA.length; i += 4) {
+          const dr = Math.abs(dA[i] - dB[i]);
+          const dg = Math.abs(dA[i + 1] - dB[i + 1]);
+          const db = Math.abs(dA[i + 2] - dB[i + 2]);
+          const da = Math.abs(dA[i + 3] - dB[i + 3]);
+          const maxD = Math.max(dr, dg, db, da);
+          if (maxD > 0) {
+            diffPixels++;
+            if (maxD > maxChannel) maxChannel = maxD;
+          }
+          sumDelta += (dr + dg + db) / 3;
+          const lum = (dA[i] * 0.299 + dA[i + 1] * 0.587 + dA[i + 2] * 0.114) * 0.28;
+          if (maxD === 0) {
+            o[i] = lum;
+            o[i + 1] = lum;
+            o[i + 2] = lum;
+            o[i + 3] = 255;
+          } else {
+            const amp = Math.min(255, maxD * gain);
+            o[i] = Math.min(255, 60 + amp);
+            o[i + 1] = Math.max(0, Math.min(255, (255 - amp) * 0.65));
+            o[i + 2] = Math.min(255, amp * 0.85);
+            o[i + 3] = 255;
+          }
+        }
+        outCtx.putImageData(out, 0, 0);
+        return {
+          width: w,
+          height: h,
+          diffPct: ((diffPixels / total) * 100).toFixed(2),
+          diffPixels,
+          total,
+          meanRgb: (sumDelta / total).toFixed(2),
+          maxChannel,
+          sizeMismatch:
+            imgA.naturalWidth !== imgB.naturalWidth ||
+            imgA.naturalHeight !== imgB.naturalHeight,
+        };
+      }
+
+      function renderSceneBlock(sceneKey, sceneLabel, leftSnap, rightSnap) {
+        const block = document.createElement("article");
+        block.className = "scene-block " + (state.zoom === "raw" ? "raw-mode" : "fit-mode");
+
+        const heading = document.createElement("h2");
+        heading.className = "scene-title";
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = sceneLabel;
+        const statsSpan = document.createElement("span");
+        statsSpan.className = "diff-stats";
+        heading.append(titleSpan, statsSpan);
+        block.appendChild(heading);
+
+        const srcL = leftSnap.frames[sceneKey];
+        const srcR = rightSnap.frames[sceneKey];
+        if (!srcL || !srcR) {
+          const msg = document.createElement("div");
+          msg.className = "kv";
+          msg.textContent = "该场景缺少对比图。";
+          block.appendChild(msg);
+          return block;
+        }
+
+        if (state.mode === "sbs") {
+          const grid = document.createElement("div");
+          grid.className = "sbs-grid";
+          [
+            ["左侧", leftSnap.label, srcL],
+            ["右侧", rightSnap.label, srcR],
+          ].forEach(([side, label, src]) => {
+            const box = document.createElement("div");
+            box.className = "frame-box";
+            const cap = document.createElement("div");
+            cap.className = "frame-caption";
+            cap.textContent = `${side} · ${label}`;
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = `${sceneLabel} ${side} ${label}`;
+            box.append(cap, img);
+            grid.appendChild(box);
+          });
+          block.appendChild(grid);
+        } else if (state.mode === "slider") {
+          const wrap = document.createElement("div");
+          wrap.className = "slider-wrap";
+          const scroll = document.createElement("div");
+          scroll.className = "slider-scroll";
+          const stage = document.createElement("div");
+          stage.className = "slider-stage";
+
+          const imgRight = document.createElement("img");
+          imgRight.src = srcR;
+          imgRight.alt = rightSnap.label;
+
+          const overlay = document.createElement("div");
+          overlay.className = "slider-overlay";
+          overlay.style.width = "50%";
+          const imgLeft = document.createElement("img");
+          imgLeft.src = srcL;
+          imgLeft.alt = leftSnap.label;
+          overlay.appendChild(imgLeft);
+
+          const handle = document.createElement("div");
+          handle.className = "slider-handle";
+          handle.style.left = "50%";
+
+          const lblL = document.createElement("div");
+          lblL.className = "slider-label left";
+          lblL.textContent = "左：" + leftSnap.commit.slice(0, 8);
+          const lblR = document.createElement("div");
+          lblR.className = "slider-label right";
+          lblR.textContent = "右：" + rightSnap.commit.slice(0, 8);
+
+          stage.append(imgRight, overlay, handle, lblL, lblR);
+          scroll.appendChild(stage);
+
+          const range = document.createElement("input");
+          range.type = "range";
+          range.min = "0";
+          range.max = "100";
+          range.value = "50";
+          range.className = "slider-range";
+          range.setAttribute("aria-label", sceneLabel + " 卷帘位置");
+
+          function applyPct(pct) {
+            const clamped = Math.max(0, Math.min(100, pct));
+            overlay.style.width = clamped + "%";
+            handle.style.left = clamped + "%";
+            range.value = String(Math.round(clamped));
+          }
+
+          function syncLeftSize() {
+            if (imgRight.clientWidth > 0 && imgRight.clientHeight > 0) {
+              imgLeft.style.width = imgRight.clientWidth + "px";
+              imgLeft.style.height = imgRight.clientHeight + "px";
+            }
+          }
+          imgRight.addEventListener("load", syncLeftSize);
+          window.addEventListener("resize", syncLeftSize);
+
+          range.addEventListener("input", () => applyPct(Number(range.value)));
+          let dragging = false;
+          function updateFromEvent(ev) {
+            const rect = stage.getBoundingClientRect();
+            if (!rect.width) return;
+            applyPct(((ev.clientX - rect.left) / rect.width) * 100);
+          }
+          stage.addEventListener("pointerdown", (ev) => {
+            dragging = true;
+            stage.setPointerCapture(ev.pointerId);
+            updateFromEvent(ev);
+          });
+          stage.addEventListener("pointermove", (ev) => {
+            if (dragging) updateFromEvent(ev);
+          });
+          stage.addEventListener("pointerup", () => { dragging = false; });
+          stage.addEventListener("pointercancel", () => { dragging = false; });
+
+          wrap.append(scroll, range);
+          block.appendChild(wrap);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = "diff-grid";
+
+          const makeImgBox = (title, src) => {
+            const box = document.createElement("div");
+            box.className = "frame-box";
+            const cap = document.createElement("div");
+            cap.className = "frame-caption";
+            cap.textContent = title;
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = title;
+            box.append(cap, img);
+            return box;
+          };
+
+          const diffBox = document.createElement("div");
+          diffBox.className = "frame-box";
+          const diffCap = document.createElement("div");
+          diffCap.className = "frame-caption";
+          diffCap.textContent = `差异热力图（${state.gain}× 增益）`;
+          const canvas = document.createElement("canvas");
+          diffBox.append(diffCap, canvas);
+
+          grid.append(
+            makeImgBox("左侧 · " + leftSnap.label, srcL),
+            makeImgBox("右侧 · " + rightSnap.label, srcR),
+            diffBox
+          );
+          block.appendChild(grid);
+
+          statsSpan.textContent = "正在计算像素差异…";
+          Promise.all([loadImage(srcL), loadImage(srcR)])
+            .then(([imgA, imgB]) => {
+              const s = computeDiff(imgA, imgB, canvas, state.gain);
+              const warn = s.sizeMismatch ? " [尺寸不同]" : "";
+              statsSpan.textContent = `差异像素 ${s.diffPct}% (${s.diffPixels}/${s.total}) · 平均 RGB 差 ${s.meanRgb} · 最大通道差 ${s.maxChannel}${warn}`;
+            })
+            .catch((err) => {
+              statsSpan.textContent = err.message;
+            });
+        }
+
+        return block;
+      }
+
+      function render() {
+        const leftSnap = getSnapshot(state.leftId);
+        const rightSnap = getSnapshot(state.rightId);
+        elGainGroup.style.display = state.mode === "diff" ? "flex" : "none";
+        renderInfoCards(leftSnap, rightSnap);
+        elViewer.innerHTML = "";
+        if (!leftSnap || !rightSnap) {
+          elViewer.innerHTML = '<div class="error-box">未找到有效的对比快照。</div>';
+          return;
+        }
+        const scenes = [];
+        if (state.scene === "scene1" || state.scene === "all") {
+          scenes.push(["scene1", "初始画面 · Scene 1"]);
+        }
+        if (state.scene === "scene2" || state.scene === "all") {
+          scenes.push(["scene2", "交互后画面 · Scene 2"]);
+        }
+        scenes.forEach(([key, label]) => {
+          elViewer.appendChild(renderSceneBlock(key, label, leftSnap, rightSnap));
+        });
+      }
+
+      function populateSelect(sel, snapshots, selectedId) {
+        sel.innerHTML = "";
+        snapshots.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `${s.label} (${s.host})`;
+          opt.selected = s.id === selectedId;
+          sel.appendChild(opt);
+        });
+      }
+
+      elLeft.addEventListener("change", () => { state.leftId = elLeft.value; render(); });
+      elRight.addEventListener("change", () => { state.rightId = elRight.value; render(); });
+      elScene.addEventListener("change", () => { state.scene = elScene.value; render(); });
+      elSwap.addEventListener("click", () => {
+        const tmp = state.leftId;
+        state.leftId = state.rightId;
+        state.rightId = tmp;
+        elLeft.value = state.leftId;
+        elRight.value = state.rightId;
+        render();
+      });
+      document.getElementById("mode-buttons").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-mode]");
+        if (!btn) return;
+        state.mode = btn.getAttribute("data-mode");
+        setActive(ev.currentTarget, "data-mode", state.mode);
+        render();
+      });
+      document.getElementById("gain-buttons").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-gain]");
+        if (!btn) return;
+        state.gain = Number(btn.getAttribute("data-gain"));
+        setActive(ev.currentTarget, "data-gain", state.gain);
+        render();
+      });
+      document.getElementById("zoom-buttons").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-zoom]");
+        if (!btn) return;
+        state.zoom = btn.getAttribute("data-zoom");
+        setActive(ev.currentTarget, "data-zoom", state.zoom);
+        render();
+      });
+
+      fetch("./manifest.json?ts=" + Date.now())
+        .then((res) => {
+          if (!res.ok) throw new Error("manifest.json HTTP " + res.status);
+          return res.json();
+        })
+        .then((manifest) => {
+          state.manifest = manifest;
+          elTitle.textContent = manifest.title || elTitle.textContent;
+          document.title = elTitle.textContent;
+          elUpdated.textContent = "清单更新于 " + fmtTime(manifest.updatedAt);
+          elNotes.textContent = manifest.notes || "";
+          if (manifest.banner) {
+            elBanner.textContent = manifest.banner;
+            elBanner.classList.add("visible");
+          }
+          const snaps = manifest.snapshots || [];
+          state.leftId = manifest.defaultLeft || (snaps[1]?.id || snaps[0]?.id || "");
+          state.rightId = manifest.defaultRight || (snaps[0]?.id || "");
+          populateSelect(elLeft, snaps, state.leftId);
+          populateSelect(elRight, snaps, state.rightId);
+          render();
+        })
+        .catch((err) => {
+          elUpdated.textContent = "加载失败";
+          elViewer.innerHTML = "";
+          const box = document.createElement("div");
+          box.className = "error-box";
+          box.textContent = "无法加载对比清单：" + err.message;
+          elViewer.appendChild(box);
+        });
+    })();
+  </script>
+</body>
+</html>

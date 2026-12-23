@@ -1,0 +1,205 @@
+name: Deploy Arena Comparison Pages
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  BASE_URL: https://lovappen.github.io/PocketFun-public-ci
+  VOLTWING_FILES: |-
+    app.pak
+    app.qjbc
+    assets/audio/cutin-freya-freeze.mp3
+    assets/audio/cutin-freya-hole.mp3
+    assets/audio/cutin-freya-skill.mp3
+    assets/audio/cutin-meta-freeze.mp3
+    assets/audio/cutin-meta-hole.mp3
+    assets/audio/cutin-meta-skill.mp3
+    engine/pocketjs.wasm
+    index.html
+    pocket-render-worker.js
+    pocket-web.js
+    pocket.config.json
+
+concurrency:
+  group: voltwing-pages
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      voltwing_digest: ${{ steps.fetch_voltwing.outputs.voltwing_digest }}
+    steps:
+      - name: Checkout PocketFun-public-ci main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/main
+          fetch-depth: 1
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Preserve live VoltWing root bundle
+        id: fetch_voltwing
+        run: |
+          set -euo pipefail
+          site_dir="$RUNNER_TEMP/pages-site"
+          mkdir -p "$site_dir"
+          mapfile -t paths <<< "$VOLTWING_FILES"
+          [[ ${#paths[@]} == 13 ]]
+          for file in "${paths[@]}"; do
+            mkdir -p -- "$site_dir/$(dirname -- "$file")"
+            request_path="$file"
+            if [[ "$file" == index.html ]]; then request_path=; fi
+            url="$BASE_URL/$request_path?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT"
+            status="$(curl --disable --proto '=https' --max-redirs 0 \
+              --connect-timeout 10 --max-time 30 --max-filesize 268435456 --fail --silent \
+              --header 'Accept-Encoding: identity' --header 'Cache-Control: no-cache' \
+              --output "$site_dir/$file" --write-out '%{http_code}' "$url")"
+            if [[ "$status" != 200 || ! -s "$site_dir/$file" ]]; then
+              echo "::error::Failed to preserve live VoltWing file: $file (HTTP $status)"
+              exit 1
+            fi
+          done
+          digest="$(cd "$site_dir" && sha256sum -- "${paths[@]}" | sha256sum | cut -d ' ' -f 1)"
+          if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Invalid VoltWing bundle digest."
+            exit 1
+          fi
+          echo "voltwing_digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Preserved all 13 VoltWing files (digest $digest)."
+
+      - name: Stage and validate arena-compare subpath
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/pages-site/arena-compare"
+          mkdir -p "$dest/images"
+          cp -- arena-compare/index.html "$dest/index.html"
+          cp -- arena-compare/manifest.json "$dest/manifest.json"
+          shopt -s nullglob
+          pngs=(arena-compare/images/*.png)
+          [[ ${#pngs[@]} -gt 0 ]] || { echo "::error::No PNG screenshots found in arena-compare/images/"; exit 1; }
+          for src in "${pngs[@]}"; do
+            [[ -f "$src" && ! -L "$src" && -s "$src" ]] || { echo "::error::Invalid screenshot file: $src"; exit 1; }
+            cp -- "$src" "$dest/images/$(basename -- "$src")"
+          done
+          python3 - "$dest" <<'PY'
+          import json, os, re, sys
+
+          root = os.path.realpath(sys.argv[1])
+          manifest_path = os.path.join(root, "manifest.json")
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              data = json.load(f)
+          assert isinstance(data, dict), "manifest must be an object"
+          snaps = data.get("snapshots")
+          assert isinstance(snaps, list) and len(snaps) > 0, "manifest.snapshots must be non-empty"
+          safe_re = re.compile(r"^images/[A-Za-z0-9._-]+\.png$")
+          checked = set()
+          for snap in snaps:
+              assert isinstance(snap, dict)
+              frames = snap.get("frames")
+              assert isinstance(frames, dict) and len(frames) > 0
+              for rel in frames.values():
+                  assert isinstance(rel, str) and safe_re.match(rel), f"Unsafe image path: {rel}"
+                  full = os.path.realpath(os.path.join(root, rel))
+                  assert full.startswith(root + os.sep + "images" + os.sep), f"Path escapes images/: {rel}"
+                  assert os.path.isfile(full) and not os.path.islink(full), f"Missing PNG: {rel}"
+                  with open(full, "rb") as img:
+                      hdr = img.read(8)
+                  assert hdr == b"\x89PNG\r\n\x1a\n", f"Invalid PNG header: {rel}"
+                  checked.add(rel)
+          assert os.path.isfile(os.path.join(root, "index.html")) and os.path.getsize(os.path.join(root, "index.html")) > 0
+          print(f"Validated manifest.json and {len(checked)} PNG screenshot(s).")
+          PY
+
+      - name: Upload combined Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: ${{ runner.temp }}/pages-site
+          retention-days: 1
+
+  deploy:
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy combined Pages site
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+
+      - name: Verify VoltWing and arena-compare integrity
+        timeout-minutes: 10
+        env:
+          PREVIEW_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_VOLTWING_DIGEST: ${{ needs.stage.outputs.voltwing_digest }}
+        run: |
+          set -euo pipefail
+          base="${PREVIEW_URL%/}"
+          if [[ "$base" != "$BASE_URL" || ! "$EXPECTED_VOLTWING_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected Pages URL or missing VoltWing digest."
+            exit 1
+          fi
+          mapfile -t paths <<< "$VOLTWING_FILES"
+          [[ ${#paths[@]} == 13 ]]
+          dl="$RUNNER_TEMP/verify-pages"
+          mkdir -p "$dl"
+          for attempt in 1 2 3; do
+            rm -rf "$dl"/*
+            voltwing_ok=true
+            for file in "${paths[@]}"; do
+              mkdir -p -- "$dl/$(dirname -- "$file")"
+              request_path="$file"
+              if [[ "$file" == index.html ]]; then request_path=; fi
+              url="$base/$request_path?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT&probe=$attempt"
+              if ! status="$(curl --disable --proto '=https' --max-redirs 0 \
+                  --connect-timeout 10 --max-time 20 --max-filesize 268435456 --fail --silent \
+                  --header 'Accept-Encoding: identity' --header 'Cache-Control: no-cache' \
+                  --output "$dl/$file" --write-out '%{http_code}' "$url")" || [[ "$status" != 200 ]]; then
+                voltwing_ok=false
+                break
+              fi
+            done
+            compare_ok=false
+            if [[ "$voltwing_ok" == true ]]; then
+              actual_digest="$(cd "$dl" && sha256sum -- "${paths[@]}" | sha256sum | cut -d ' ' -f 1)"
+              if [[ "$actual_digest" == "$EXPECTED_VOLTWING_DIGEST" ]]; then
+                echo "VoltWing integrity = 1"
+                mkdir -p "$dl/arena-compare"
+                q="?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT&probe=$attempt"
+                s_idx="$(curl --disable --proto '=https' --max-redirs 0 --connect-timeout 10 --max-time 20 --fail --silent \
+                  --header 'Cache-Control: no-cache' --output "$dl/arena-compare/index.html" --write-out '%{http_code}' "$base/arena-compare/$q" || echo 000)"
+                s_man="$(curl --disable --proto '=https' --max-redirs 0 --connect-timeout 10 --max-time 20 --fail --silent \
+                  --header 'Cache-Control: no-cache' --output "$dl/arena-compare/manifest.json" --write-out '%{http_code}' "$base/arena-compare/manifest.json$q" || echo 000)"
+                if [[ "$s_idx" == 200 && -s "$dl/arena-compare/index.html" && "$s_man" == 200 && -s "$dl/arena-compare/manifest.json" ]]; then
+                  mapfile -t imgs < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("\n".join(sorted({p for s in d["snapshots"] for p in s["frames"].values()})))' "$dl/arena-compare/manifest.json")
+                  compare_ok=true
+                  for img in "${imgs[@]}"; do
+                    mkdir -p -- "$dl/arena-compare/$(dirname -- "$img")"
+                    s_img="$(curl --disable --proto '=https' --max-redirs 0 --connect-timeout 10 --max-time 20 --fail --silent \
+                      --header 'Cache-Control: no-cache' --output "$dl/arena-compare/$img" --write-out '%{http_code}' "$base/arena-compare/$img$q" || echo 000)"
+                    if [[ "$s_img" != 200 || ! -s "$dl/arena-compare/$img" ]]; then
+                      compare_ok=false
+                      break
+                    fi
+                  done
+                fi
+              fi
+            fi
+            if [[ "$voltwing_ok" == true && "$compare_ok" == true ]]; then
+              echo "Arena compare integrity = 1"
+              exit 0
+            fi
+            if (( attempt < 3 )); then sleep "$(( attempt * 4 ))"; fi
+          done
+          echo "::error::Post-deploy Pages integrity check failed."
+          exit 1

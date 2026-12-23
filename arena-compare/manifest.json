@@ -1,0 +1,36 @@
+{
+  "title": "PocketFun 3D 互动场 · 视觉与宿主对比",
+  "updatedAt": "2026-12-23T07:56:00Z",
+  "banner": "四路优化合入版本（codex/arena-integrated-v2 · 7936b8dd）正在 GitHub-hosted CI 生成双宿主对比截图，完成后将自动同步到当前页面。",
+  "notes": "所有截图均来自合成测试账号在 GitHub-hosted Actions（Chromium SwiftShader 软件光栅 / iOS Simulator）中的自动化回放，仅用于校验渲染光照、材质、HUD、特效与布局一致性，不代表真机实测帧率（FPS）。",
+  "defaultLeft": "web-early-ad79d62d",
+  "defaultRight": "web-baseline-5a911442",
+  "snapshots": [
+    {
+      "id": "web-baseline-5a911442",
+      "label": "Web 优化前基线（5a911442）",
+      "commit": "5a911442c323",
+      "runId": "51274913348",
+      "host": "Web · Chromium (390×780)",
+      "capturedAt": "2026-12-23T07:44:59Z",
+      "summary": "四路优化（ThreeRT 原生光栅 / Web 渲染与懒更新 / 特效对齐与池化 / 性能基准）合入前的最新 Web 基线截图。",
+      "frames": {
+        "scene1": "images/5a911442c323-51274913348-1-web-1.png",
+        "scene2": "images/5a911442c323-51274913348-1-web-2.png"
+      }
+    },
+    {
+      "id": "web-early-ad79d62d",
+      "label": "Web 早期基线（ad79d62d）",
+      "commit": "ad79d62d110b",
+      "runId": "51225146945",
+      "host": "Web · Chromium (390×780)",
+      "capturedAt": "2026-12-23T02:11:22Z",
+      "summary": "早期移植阶段 Web 截图，用于直观观察后续天空盒色调与场景对齐变化。",
+      "frames": {
+        "scene1": "images/ad79d62d110b-51225146945-1-web-1.png",
+        "scene2": "images/ad79d62d110b-51225146945-1-web-2.png"
+      }
+    }
+  ]
+}
