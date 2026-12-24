@@ -1,11 +1,47 @@
 {
   "title": "PocketFun 3D 互动场 · 视觉与宿主对比",
-  "updatedAt": "2026-12-23T09:55:00Z",
-  "banner": "已上线四路优化合入版 Web 截图（codex/arena-integrated-v2 · 7936b8dd），默认对比优化前（5a911442）vs 优化后（7936b8dd）；iOS 模拟器（原生 ThreeRT）正等待诊断 CI（run 51280868391 · c18b1c57）定位退出码后补图。",
+  "updatedAt": "2026-12-24T09:26:00Z",
+  "banner": "已上线 Wave 4A 首次双宿主实图（3cbaecaa · Run 51523760990），默认对比同提交 Web（Chromium SwiftShader）vs iOS 模拟器（原生 ThreeRT）；可在顶部下拉切换历史 Web 快照对比 FPS 指标。",
   "notes": "所有截图均来自合成测试账号在 GitHub-hosted Actions（Chromium SwiftShader 软件光栅 / iOS Simulator）中的自动化回放，仅用于校验渲染光照、材质、HUD、特效与布局一致性，不代表真机实测帧率（FPS）。",
-  "defaultLeft": "web-integrated-7936b8dd",
-  "defaultRight": "web-telemetry-48d39642",
+  "defaultLeft": "web-3cbaecaa",
+  "defaultRight": "ios-sim-3cbaecaa",
   "snapshots": [
+    {
+      "id": "ios-sim-3cbaecaa",
+      "label": "iOS 模拟器原生 ThreeRT（3cbaecaa · Wave 4A）",
+      "commit": "3cbaecaaafbb",
+      "runId": "51523760990",
+      "host": "iOS Simulator · Native ThreeRT (390×780)",
+      "capturedAt": "2026-12-24T08:18:37Z",
+      "summary": "Wave 4A 首次产出 iOS Simulator（原生 ThreeRT）3D 互动场双帧实图，与同提交 Web 截图直接双宿主对比。",
+      "frames": {
+        "scene1": "images/3cbaecaaafbb-51523760990-1-ios-1.png",
+        "scene2": "images/3cbaecaaafbb-51523760990-1-ios-2.png"
+      }
+    },
+    {
+      "id": "web-3cbaecaa",
+      "label": "Web 优化版 + FPS 采集（3cbaecaa · Wave 4A）",
+      "commit": "3cbaecaaafbb",
+      "runId": "51523760990",
+      "host": "Web · Chromium SwiftShader (390×780)",
+      "capturedAt": "2026-12-24T08:18:41Z",
+      "summary": "Wave 4A 同提交（3cbaecaa）Web Chromium SwiftShader 渲染实图与 FPS 指标（软件光栅，非真机），用于与 iOS 模拟器原生 ThreeRT 双宿主对照。",
+      "metrics": {
+        "drawCalls": 19,
+        "firstFrameMs": 4295.7,
+        "fps": 4.25,
+        "frameMsP50": 217.2,
+        "frameMsP95": 400.7,
+        "host": "web-chromium-swiftshader",
+        "samples": 36,
+        "triangles": 71694
+      },
+      "frames": {
+        "scene1": "images/3cbaecaaafbb-51523760990-1-web-1.png",
+        "scene2": "images/3cbaecaaafbb-51523760990-1-web-2.png"
+      }
+    },
     {
       "id": "web-telemetry-48d39642",
       "label": "Web 优化版 + FPS 采集（48d39642）",

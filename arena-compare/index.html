@@ -900,12 +900,17 @@
           handle.className = "slider-handle";
           handle.style.left = "50%";
 
+          const sliderTag = (snap) => {
+            const hostPrefix = snap.host ? snap.host.split("·")[0].trim() : "";
+            const sha = (snap.commit || snap.id || "").slice(0, 8);
+            return hostPrefix ? `${hostPrefix} · ${sha}` : sha;
+          };
           const lblL = document.createElement("div");
           lblL.className = "slider-label left";
-          lblL.textContent = "左：" + leftSnap.commit.slice(0, 8);
+          lblL.textContent = "左：" + sliderTag(leftSnap);
           const lblR = document.createElement("div");
           lblR.className = "slider-label right";
-          lblR.textContent = "右：" + rightSnap.commit.slice(0, 8);
+          lblR.textContent = "右：" + sliderTag(rightSnap);
 
           stage.append(imgRight, overlay, handle, lblL, lblR);
           scroll.appendChild(stage);
