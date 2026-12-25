@@ -886,17 +886,21 @@ function main() {
   const mergedSnapshots = [...newSnapshots, ...remaining];
   const platformsCatalog = buildPlatformsCatalog(mergedSnapshots);
   const sha8 = target.sha12.slice(0, 8);
-  const readyNames = readyPlatforms.map(p => PLATFORM_SPECS[p].name).join(" / ");
-  const pendingSummary = pendingPlatforms.length
-    ? `；暂未采集平台（${pendingPlatforms.map(p => `${PLATFORM_SPECS[p].name}：${PLATFORM_SPECS[p].defaultStatusLabel}`).join("、")}）已标记占位`
+  const allReadyPlatforms = platformsCatalog.filter(p => p.status === "ready");
+  const allPendingPlatforms = platformsCatalog.filter(p => p.status !== "ready");
+  const readyNames = allReadyPlatforms.map(p => p.name).join(" / ");
+  const pendingSummary = allPendingPlatforms.length
+    ? `；待接入/待采集平台（${allPendingPlatforms.map(p => `${p.name}：${p.statusLabel}`).join("、")}）已标记占位`
     : "";
 
   const leftCandidate =
-    newSnapshots.find(s => s.platform === "web") ??
+    mergedSnapshots.find(s => inferSnapshotPlatform(s) === "web") ??
     newSnapshots[0] ??
     mergedSnapshots[0];
   const rightCandidate =
-    newSnapshots.find(s => s.id !== leftCandidate?.id && s.gpuAccelerated) ??
+    mergedSnapshots.find(s => s.id !== leftCandidate?.id && inferSnapshotPlatform(s) === "ios" && inferStructuredFields(s).gpuAccelerated) ??
+    mergedSnapshots.find(s => s.id !== leftCandidate?.id && inferSnapshotPlatform(s) === "macos" && inferStructuredFields(s).gpuAccelerated) ??
+    mergedSnapshots.find(s => s.id !== leftCandidate?.id && inferStructuredFields(s).gpuAccelerated) ??
     newSnapshots.find(s => s.id !== leftCandidate?.id) ??
     mergedSnapshots.find(s => s.id !== leftCandidate?.id) ??
     leftCandidate;
@@ -904,7 +908,7 @@ function main() {
   manifest.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   manifest.latestCommit = target.sha12;
   manifest.latestRunId = target.runId;
-  manifest.banner = `已同步 ${readyNames} 实图与白名单指标（${sha8} · Run ${target.runId}）${pendingSummary}。`;
+  manifest.banner = `已同步 ${readyNames} 实图与白名单指标（最新提交 ${sha8} · Run ${target.runId}）${pendingSummary}。`;
   if (leftCandidate) manifest.defaultLeft = leftCandidate.id;
   if (rightCandidate) manifest.defaultRight = rightCandidate.id;
   manifest.platforms = platformsCatalog;
