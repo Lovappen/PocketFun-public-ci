@@ -228,9 +228,10 @@ async function main() {
   const port = await listen(server);
   const origin = `http://${HOST}:${port}`;
 
+  const launchArgs = process.platform === "linux" ? ["--use-gl=angle", "--use-angle=swiftshader"] : [];
   const browser = await chromium.launch({
     timeout: PAGE_TIMEOUT,
-    args: ["--use-gl=angle", "--use-angle=swiftshader"],
+    ...(launchArgs.length ? { args: launchArgs } : {}),
   });
 
   const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
