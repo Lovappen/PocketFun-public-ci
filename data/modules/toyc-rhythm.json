@@ -6,22 +6,24 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.toyc",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将 ToyC / ToyC2 音乐节拍控制与曲库联动玩法迁移为独立 Pocket 包。",
+  "status": "in_progress",
+  "progress": 25,
+  "summary": "独立 Pocket 游戏包已在分支 feat/game-toyc-rhythm 提交推送并进入独立审查阶段（R1），尚未合入 main；合入后将接入游戏目录与 UI 自动探索实图。",
   "description": "覆盖男女版曲库浏览、音频实时包络分析/预置节拍脚本回放、设备律动联动及奖励曲目解锁。",
   "latestCommit": null,
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "分支独立审查中", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "曲库加载、时间轴节拍解析与音频波形驱动适配", "status": "not_started", "scope": "Audio / Script", "evidence": "底座已具备音频波形与脚本播放器能力，待构建游戏包。" },
-    { "title": "播放交互 UI、设备节拍同步与暂停/切后台安全停机", "status": "not_started", "scope": "UI / BLE", "evidence": "待实现并接入自动化截屏与真机验证。" }
+    { "title": "曲库加载、时间轴节拍解析、独立包实现与 R1 独立审查", "status": "in_progress", "scope": "Audio / Script", "evidence": "独立包已在分支 feat/game-toyc-rhythm 提交推送，当前处于独立审查阶段，尚未合入 main。" },
+    { "title": "播放交互 UI、设备节拍同步与暂停/切后台安全停机", "status": "not_started", "scope": "UI / BLE", "evidence": "待审查通过合入 main 后接入目录、自动化截屏与真机验证。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "独立包分支 feat/game-toyc-rhythm 处于独立审查阶段，尚未合入 main"
+  ],
   "snapshots": []
 }

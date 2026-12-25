@@ -6,23 +6,25 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.story",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将分支互动剧情、角色互动视频（部位字典联动）与独立剧情包体验接入 PocketFun 宇宙入口。",
+  "status": "in_progress",
+  "progress": 25,
+  "summary": "独立 Pocket 游戏包已在分支 feat/game-interactive-story 提交推送并进入独立审查阶段（R1），尚未合入 main；合入后将接入游戏目录与 UI 自动探索实图。",
   "description": "整合分支选择演出、全屏视频预加载与缓存管理、互动部位触发反馈及章节进度持久化。",
   "latestCommit": null,
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "分支独立审查中", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "分支剧情状态机、资源包下载缓存与断点续播", "status": "not_started", "scope": "Story Engine", "evidence": "待将剧情包契约接入 PocketFun 主包目录。" },
-    { "title": "互动视频部位字典联动与全屏手势交互 UI", "status": "not_started", "scope": "UI / Video", "evidence": "待接入服务端部位字典并完成自动截屏。" },
-    { "title": "进度归档、双宿主兼容与弱网降级验收", "status": "not_started", "scope": "QA", "evidence": "待完成后补验。" }
+    { "title": "分支剧情状态机、资源包契约独立实现与 R1 独立审查", "status": "in_progress", "scope": "Story Engine", "evidence": "独立包已在分支 feat/game-interactive-story 提交推送，当前处于独立审查阶段，尚未合入 main。" },
+    { "title": "互动视频部位字典联动与全屏手势交互 UI 截屏验收", "status": "not_started", "scope": "UI / Video", "evidence": "待审查通过合入 main 后接入宇宙目录与自动探索截屏。" },
+    { "title": "进度归档、双宿主兼容与弱网降级验收", "status": "not_started", "scope": "QA", "evidence": "待合入主线并完成目录联调后补验。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "独立包分支 feat/game-interactive-story 处于独立审查阶段，尚未合入 main"
+  ],
   "snapshots": []
 }

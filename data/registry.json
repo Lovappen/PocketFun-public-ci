@@ -79,7 +79,7 @@
       "route": "games/metaroom/",
       "packageId": "cn.lovappen.metaroom",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "scepter-garden",
@@ -90,7 +90,7 @@
       "route": "games/scepter-garden/",
       "packageId": "cn.lovappen.garden",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "supply-depot",
@@ -101,7 +101,7 @@
       "route": "games/supply-depot/",
       "packageId": "cn.lovappen.supplydepot",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "game-jump",
@@ -112,7 +112,7 @@
       "route": "games/game-jump/",
       "packageId": "cn.lovappen.jump",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "game-parkour",
@@ -123,7 +123,7 @@
       "route": "games/game-parkour/",
       "packageId": "cn.lovappen.parkour",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "toyc-rhythm",
@@ -134,7 +134,7 @@
       "route": "games/toyc-rhythm/",
       "packageId": "cn.lovappen.toyc",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "pose-gacha",
@@ -145,7 +145,7 @@
       "route": "games/pose-gacha/",
       "packageId": "cn.lovappen.posegacha",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "foreplay-wheel",
@@ -156,7 +156,7 @@
       "route": "games/foreplay-wheel/",
       "packageId": "cn.lovappen.foreplaywheel",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "ncj-control",
@@ -167,7 +167,7 @@
       "route": "games/ncj-control/",
       "packageId": "cn.lovappen.ncj",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "interactive-story",
@@ -178,7 +178,7 @@
       "route": "games/interactive-story/",
       "packageId": "cn.lovappen.story",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "app-shell",
@@ -288,7 +288,7 @@
       "route": "modules/meta-fire-spark/",
       "packageId": "cn.lovappen.pocketfun.firespark",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "remote-interaction",
@@ -321,7 +321,7 @@
       "route": "modules/cosmetic-mall/",
       "packageId": "cn.lovappen.pocketfun.mall",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "character-summon",
@@ -332,7 +332,7 @@
       "route": "modules/character-summon/",
       "packageId": "cn.lovappen.pocketfun.angels",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "meta-archive",
@@ -343,7 +343,7 @@
       "route": "modules/meta-archive/",
       "packageId": "cn.lovappen.pocketfun.archive",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "power-rank",
@@ -354,7 +354,7 @@
       "route": "modules/power-rank/",
       "packageId": "cn.lovappen.pocketfun.rank",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "intelligence-agency",
@@ -365,7 +365,7 @@
       "route": "modules/intelligence-agency/",
       "packageId": "cn.lovappen.pocketfun.intel",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "message-center",
@@ -376,7 +376,7 @@
       "route": "modules/message-center/",
       "packageId": "cn.lovappen.pocketfun.messages",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "commerce-wallet",
@@ -387,7 +387,7 @@
       "route": "modules/commerce-wallet/",
       "packageId": "cn.lovappen.pocketfun.commerce",
       "hasUi": true,
-      "defaultStatus": "not_started"
+      "defaultStatus": "in_progress"
     },
     {
       "id": "syncdo",

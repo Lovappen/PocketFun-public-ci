@@ -6,22 +6,25 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.foreplaywheel",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将升温轮盘互动玩法（自定义选项、转盘动效与设备联动）迁移为独立 Pocket 包。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "独立 Pocket 游戏包已完成实现、单元测试与独立审查，PR #298 已合入 main（474a1c21）；待接入宇宙游戏目录与 UI 自动探索实图。",
   "description": "轻量双人/单人互动转盘小游戏，支持规则自定义、轮盘旋转动效、结果提示及设备反馈。",
-  "latestCommit": null,
+  "latestCommit": "474a1c21",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已合入主线·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "轮盘配置、旋转动效与自定义规则 UI 实现", "status": "not_started", "scope": "Gameplay / UI", "evidence": "待启动开发并接入自动探索截图。" },
-    { "title": "设备支持检测与多端交互验收", "status": "not_started", "scope": "Multi-Platform", "evidence": "待完成后补验。" }
+    { "title": "独立游戏包、轮盘配置与自定义规则单元测试", "status": "passed", "scope": "Gameplay / Package", "evidence": "PR #298 已合入 main（474a1c21），单测与独立审查通过。" },
+    { "title": "旋转动效与交互 UI 接入游戏目录及自动探索截图", "status": "in_progress", "scope": "Gameplay / UI", "evidence": "独立包界面与状态机已入仓，待接入宇宙目录并采集实图。" },
+    { "title": "设备支持检测与多端交互验收", "status": "not_started", "scope": "Multi-Platform", "evidence": "待接入目录后补验移动真机与设备反馈。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集"
+  ],
   "snapshots": []
 }
