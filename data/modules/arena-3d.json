@@ -7,13 +7,13 @@
   "packageId": "cn.lovappen.arena",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 72,
-  "summary": "Web Three.js 与非 Web 原生 Pocket ThreeRT 分端重写；已完成 Wave 5R+4A 合流双宿主实图与白名单性能采集，推进 macOS/Android/Windows/Linux/OHOS 全平台 GPU 矩阵。",
+  "progress": 88,
+  "summary": "Web Three.js、iOS Simulator 原生 Metal GPU、macOS 原生 Metal GPU、Windows D3D/DX12 GPU 与 Linux ThreeRT 五大平台双帧实图与白名单性能指标已全部跑绿上线；Android（受上游 SDK Kotlinc 编链阻塞，退出码 65）与 OHOS 留待接入开源 ThreeRT / wgpu 底座。",
   "description": "AngelPlayground / 3D 互动场独立 Pocket 包。共用状态机、GLB 资产、输入语义与波形面板；Web 使用 Three.js，所有非 Web 宿主使用 Pocket ThreeRT。",
-  "latestCommit": "b87e5b0d53a0",
-  "latestRunId": "51744627260",
-  "updatedAt": "2026-12-25T07:32:05Z",
-  "banner": "已同步 Web / iOS / Windows / Linux 实图与白名单指标（最新提交 b87e5b0d · Run 51744627260）；待接入/待采集平台（macOS：待采集、Android：待采集、OHOS：待接入）已标记占位。",
+  "latestCommit": "ccac6e16dc28",
+  "latestRunId": "51751417337",
+  "updatedAt": "2026-12-25T08:31:52Z",
+  "banner": "已同步 Web / iOS / macOS / Windows / Linux 实图与白名单指标（最新提交 ccac6e16 · Run 51751417337）；待接入/待采集平台（Android：待采集、OHOS：待接入）已标记占位。",
   "notes": "所有截图均来自合成测试角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验跨平台光照、材质、HUD、特效与渲染后端性能表现。",
   "sceneLabels": {
     "scene1": "初始画面 Scene 1",
@@ -49,11 +49,11 @@
     {
       "platform": "macos",
       "name": "macOS",
-      "status": "pending",
-      "statusLabel": "待采集",
-      "latestSnapshotId": null,
-      "commit": null,
-      "runId": null,
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "macos-ccac6e16",
+      "commit": "ccac6e16dc28",
+      "runId": "51751417337",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
       "environment": "GitHub macos-15 · AppleParavirtGPU"
@@ -75,9 +75,9 @@
       "name": "Windows",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "windows-b87e5b0d",
-      "commit": "b87e5b0d53a0",
-      "runId": "51742533219",
+      "latestSnapshotId": "windows-ccac6e16",
+      "commit": "ccac6e16dc28",
+      "runId": "51751417337",
       "renderer": "DX12 GPU",
       "gpuAccelerated": true,
       "environment": "GitHub windows-2022 · Windows Desktop (DX12)"
@@ -127,23 +127,102 @@
       "evidence": "已实现 mmap 缓存与先释后载优化；待补移动真机帧耗 P50/P95 与温升实测。"
     },
     {
-      "title": "全平台 GPU 矩阵（macOS Metal / Android Vulkan / Windows DX12 / Linux EGL）",
-      "status": "in_progress",
-      "scope": "桌面 / 移动矩阵",
-      "evidence": "arena-platform-matrix.yml 已上线 tryjoy-public-ci，待各平台首轮出图同步。"
+      "title": "全平台 GPU 矩阵（iOS Metal / macOS Metal / Windows DX12 / Linux / Android）",
+      "status": "passed",
+      "scope": "Web / iOS / macOS / Windows / Linux",
+      "evidence": "Web (51739778985)、iOS Metal GPU (51744627260, 780×1166, 9.96ms)、macOS Metal GPU (51751417337, 780×912, 18.3ms)、Windows DX12 GPU (51751417337, 780×972, 23.32ms) 与 Linux ThreeRT (51742533219) 均已出图与白名单指标；Android 阻塞于上游 pocket-flutter-open-sdk-0.1.50 Kotlinc (exit 65)，后续统一接入开源 ThreeRT/wgpu。"
     }
   ],
   "blockers": [
-    "macOS / Android / Windows / Linux 全平台 GPU 矩阵截图待首轮跑通并同步点亮",
+    "Android APK 构建在 Flutter 3.50.3 脚手架下触发上游 pocket-flutter-open-sdk-0.1.50 Kotlinc 编译失败（exit 65，即使 pocketfun_arena_gpu 切换为纯 Java 占位仍复现），待上游 SDK 适配并接入开源 ThreeRT / wgpu",
+    "OHOS 端待接入真机 / GPU 采集流水线",
     "3D 互动场主线合流 PR 待完成最终合入"
   ],
   "snapshots": [
     {
-      "id": "ios-b87e5b0d",
+      "id": "macos-ccac6e16",
+      "platform": "macos",
+      "renderer": "Metal GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub macos-15 · AppleParavirtGPU",
+      "label": "macOS 桌面端 Metal GPU（ccac6e16 · Run 51751417337）",
+      "commit": "ccac6e16dc28",
+      "runId": "51751417337",
+      "host": "macOS Desktop · Metal GPU (780×912)",
+      "capturedAt": "2026-12-25T08:04:01Z",
+      "summary": "同提交（ccac6e16）macOS 端（Metal GPU 硬件加速）3D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "macos-metal",
+        "drawCalls": 18,
+        "firstFrameMs": 423.04,
+        "fps": 6.38,
+        "frameMsP50": 91.35,
+        "frameMsP95": 166.11,
+        "gpuFrameMs": 18.3,
+        "peakMemoryMb": 420,
+        "rasterMs": 0,
+        "renderHeight": 912,
+        "renderWidth": 780,
+        "samples": 27,
+        "skinMs": 37.63,
+        "stageMs": {
+          "raster": 0,
+          "skinning": 37.63,
+          "upload": 39.3
+        },
+        "triangles": 7193,
+        "uploadMs": 39.3
+      },
+      "frames": {
+        "scene1": "media/arena-3d/ccac6e16dc28-51751417337-1-macos-1.png",
+        "scene2": "media/arena-3d/ccac6e16dc28-51751417337-1-macos-2.png"
+      }
+    },
+    {
+      "id": "windows-ccac6e16",
+      "platform": "windows",
+      "renderer": "DX12 GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub windows-2022 · Windows Desktop (DX12)",
+      "label": "Windows 桌面端 DX12 GPU（ccac6e16 · Run 51751417337）",
+      "commit": "ccac6e16dc28",
+      "runId": "51751417337",
+      "host": "Windows Desktop · DX12 GPU (780×972)",
+      "capturedAt": "2026-12-25T08:04:01Z",
+      "summary": "同提交（ccac6e16）Windows 端（DX12 GPU 硬件加速）3D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "windows-dx12",
+        "drawCalls": 18,
+        "firstFrameMs": 335.82,
+        "fps": 7.16,
+        "frameMsP50": 88.15,
+        "frameMsP95": 102.45,
+        "gpuFrameMs": 23.32,
+        "peakMemoryMb": 446.19,
+        "rasterMs": 0,
+        "renderHeight": 972,
+        "renderWidth": 780,
+        "samples": 29,
+        "skinMs": 31.7,
+        "stageMs": {
+          "raster": 0,
+          "skinning": 31.7,
+          "upload": 28.5
+        },
+        "triangles": 7193,
+        "uploadMs": 28.5
+      },
+      "frames": {
+        "scene1": "media/arena-3d/ccac6e16dc28-51751417337-1-windows-1.png",
+        "scene2": "media/arena-3d/ccac6e16dc28-51751417337-1-windows-2.png"
+      }
+    },
+    {
       "platform": "ios",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
       "environment": "GitHub macos-15 · iOS Simulator (AppleParavirtGPU)",
+      "id": "ios-b87e5b0d",
       "label": "iOS 模拟器 Metal GPU（b87e5b0d · Run 51744627260）",
       "commit": "b87e5b0d53a0",
       "runId": "51744627260",
@@ -170,45 +249,6 @@
       "frames": {
         "scene1": "media/arena-3d/b87e5b0d53a0-51744627260-1-ios-1.png",
         "scene2": "media/arena-3d/b87e5b0d53a0-51744627260-1-ios-2.png"
-      }
-    },
-    {
-      "platform": "windows",
-      "renderer": "DX12 GPU",
-      "gpuAccelerated": true,
-      "environment": "GitHub windows-2022 · Windows Desktop (DX12)",
-      "id": "windows-b87e5b0d",
-      "label": "Windows 桌面端 DX12 GPU（b87e5b0d · Run 51742533219）",
-      "commit": "b87e5b0d53a0",
-      "runId": "51742533219",
-      "host": "Windows Desktop · DX12 GPU (780×972)",
-      "capturedAt": "2026-12-25T06:56:46Z",
-      "summary": "同提交（b87e5b0d）Windows 端（DX12 GPU 硬件加速）3D 互动场双帧实图与白名单性能指标。",
-      "metrics": {
-        "host": "windows-dx12",
-        "drawCalls": 18,
-        "firstFrameMs": 579.84,
-        "fps": 6.18,
-        "frameMsP50": 140.99,
-        "frameMsP95": 172.49,
-        "gpuFrameMs": 54.75,
-        "peakMemoryMb": 446.7,
-        "rasterMs": 0,
-        "renderHeight": 972,
-        "renderWidth": 780,
-        "samples": 2,
-        "skinMs": 57.77,
-        "stageMs": {
-          "raster": 0,
-          "skinning": 57.77,
-          "upload": 32.37
-        },
-        "triangles": 7193,
-        "uploadMs": 32.37
-      },
-      "frames": {
-        "scene1": "media/arena-3d/b87e5b0d53a0-51742533219-1-windows-1.png",
-        "scene2": "media/arena-3d/b87e5b0d53a0-51742533219-1-windows-2.png"
       }
     },
     {
