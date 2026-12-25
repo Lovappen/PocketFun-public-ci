@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "in_progress",
   "progress": 85,
-  "summary": "已完成 Wave 0–4 全量交付、无损性能与动态画质 API、零泄露 CI 门禁，并通过 arena2d-platform-matrix.yml 点亮 Web / iOS / macOS / Windows / Linux 5 端双帧实图与白名单指标采集。",
+  "summary": "已完成 Wave 0–4 全量交付、无损性能与动态画质 API、零泄露 CI 门禁，并通过 arena2d-platform-matrix.yml 点亮 Web / iOS / macOS / Windows / Linux 5 端双帧实图与白名单指标采集；PR #314（Flutter 3.50 material_ui 迁移）与 PR #317（arena_device_test expectSync 修复）后，Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯。",
   "description": "2D 互动场独立 Pocket 包，采用与 3D 互动场对齐的跨端资产预算、QuickJS 红线检查与视觉门禁流水线。",
-  "latestCommit": "637f49cdcaac",
-  "latestRunId": "51795532815",
-  "updatedAt": "2026-12-25T14:27:47Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
     {
       "platform": "web",

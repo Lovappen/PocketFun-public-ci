@@ -7,28 +7,85 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 74,
-  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03 协议与 6 平台 BLE 合规测试套件，并经 PR #302（163efa64）接线元力榜、秘密花园与远程互动二级页入口；待下一轮自动探索实图与真机 GATT 停机时延验收。",
+  "progress": 80,
+  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03 协议与 6 平台 BLE 合规测试套件，并经 PR #302（163efa64）接线元力榜、秘密花园与远程互动二级页入口；待下一轮自动探索实图与真机 GATT 停机时延验收；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯。",
   "description": "国内元力 FUN「设备」Tab 及跨端蓝牙 GATT 会话管理，包含扫描、连接、主设备多槽位切换、自动重连安全空闲策略、急停与固件 OTA。",
-  "latestCommit": "163efa64",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "sceneLabels": {
     "devices_offline": "设备页（访客 / 未登录态）",
     "devices_authed": "设备页（已登录 / 模拟设备态）"
   },
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "UI 可探索", "renderer": "Pocket WASM", "environment": "Web 只读 / 模拟蓝牙状态" },
-    { "platform": "ios", "name": "iOS", "status": "in_progress", "statusLabel": "协议单测通过", "renderer": "pocketfun_ble", "environment": "待真机 BLE 断连/停机实测" },
-    { "platform": "android", "name": "Android", "status": "in_progress", "statusLabel": "协议单测通过", "renderer": "pocketfun_ble", "environment": "待真机 BLE 断连/停机实测" },
-    { "platform": "macos", "name": "macOS", "status": "in_progress", "statusLabel": "DK-META2 兼容中", "renderer": "pocketfun_ble", "environment": "桌面独占租约待真机核验" },
-    { "platform": "windows", "name": "Windows", "status": "pending", "statusLabel": "待真机", "renderer": "pocketfun_ble", "environment": "Windows GATT 待真机验收" },
-    { "platform": "ohos", "name": "OHOS", "status": "in_progress", "statusLabel": "包校验通过", "renderer": "pocketfun_ble_ohos", "environment": "待鸿蒙真机实测" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·34/34 实图覆盖",
+      "renderer": "Pocket WASM",
+      "environment": "Web 只读 / 模拟蓝牙状态"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "in_progress",
+      "statusLabel": "协议单测通过",
+      "renderer": "pocketfun_ble",
+      "environment": "待真机 BLE 断连/停机实测"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "in_progress",
+      "statusLabel": "协议单测通过",
+      "renderer": "pocketfun_ble",
+      "environment": "待真机 BLE 断连/停机实测"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "in_progress",
+      "statusLabel": "DK-META2 兼容中",
+      "renderer": "pocketfun_ble",
+      "environment": "桌面独占租约待真机核验"
+    },
+    {
+      "platform": "windows",
+      "name": "Windows",
+      "status": "pending",
+      "statusLabel": "待真机",
+      "renderer": "pocketfun_ble",
+      "environment": "Windows GATT 待真机验收"
+    },
+    {
+      "platform": "ohos",
+      "name": "OHOS",
+      "status": "in_progress",
+      "statusLabel": "包校验通过",
+      "renderer": "pocketfun_ble_ohos",
+      "environment": "待鸿蒙真机实测"
+    }
   ],
   "checklist": [
-    { "title": "U0–U4 合规门禁横幅、多设备槽位与急停控制 UI", "status": "passed", "scope": "Guest UI", "evidence": "主包设备页已接入合规评估与多槽位管理，含自动化单测。" },
-    { "title": "6 平台 BLE 协议一致性、故障注入、租约门禁与写入限流（Wave 32）", "status": "passed", "scope": "BLE Core", "evidence": "PR #274 / #280 等已合入 main，覆盖 DK03 帧/认证/OTA/限流。" },
-    { "title": "真机 BLE 识别、锁屏切后台、断连恢复与失联设备侧安全停机", "status": "not_started", "scope": "Real Hardware", "evidence": "需真机与固件实测并记录停机时延证据。" }
+    {
+      "title": "U0–U4 合规门禁横幅、多设备槽位与急停控制 UI",
+      "status": "passed",
+      "scope": "Guest UI",
+      "evidence": "主包设备页已接入合规评估与多槽位管理，含自动化单测。"
+    },
+    {
+      "title": "6 平台 BLE 协议一致性、故障注入、租约门禁与写入限流（Wave 32）",
+      "status": "passed",
+      "scope": "BLE Core",
+      "evidence": "PR #274 / #280 等已合入 main，覆盖 DK03 帧/认证/OTA/限流。"
+    },
+    {
+      "title": "真机 BLE 识别、锁屏切后台、断连恢复与失联设备侧安全停机",
+      "status": "not_started",
+      "scope": "Real Hardware",
+      "evidence": "需真机与固件实测并记录停机时延证据。"
+    }
   ],
   "blockers": [
     "真机多设备抢占（PocketFun 与旧客户端并存）与断连停机时延待真机补验"

@@ -7,26 +7,69 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 78,
-  "summary": "已承载全部独立游戏入口与 AI 陪伴聊天二级页总装接线（PR #302 / 163efa64）；PR #309（97c39a3e）已将全部 9 款新独立游戏正式注册至 pocket.system.json 与宇宙 Tab 可启动目录，PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏与宇宙 Tab 真实 Web 截图采集与发布；待二级业务页深度探索与真机全目录联调。",
+  "progress": 82,
+  "summary": "已承载全部独立游戏入口与 AI 陪伴聊天二级页总装接线（PR #302 / 163efa64）；PR #309（97c39a3e）已将全部 9 款新独立游戏正式注册至 pocket.system.json 与宇宙 Tab 可启动目录，PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏与宇宙 Tab 真实 Web 截图采集与发布；待二级业务页深度探索与真机全目录联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯。",
   "description": "「宇宙」Tab 汇总独立游戏包、远程互动与 AI 陪伴聊天入口，通过 platform.apps.open 按白名单安全拉起已注册游戏包。",
-  "latestCommit": "938cbd67",
-  "latestRunId": "51830253686",
-  "updatedAt": "2026-12-25T19:10:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "sceneLabels": {
     "universe_offline": "宇宙页（游戏目录卡片）",
     "universe_authed": "宇宙页（已登录 / 收藏态）"
   },
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "双平台 CI 全绿·11 款游戏已采", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "macos", "name": "macOS", "status": "ready", "statusLabel": "Surface 切入/返回通过", "renderer": "Pocket Flutter", "environment": "GitHub macos-latest" },
-    { "platform": "windows", "name": "Windows", "status": "ready", "statusLabel": "全量 12 包 CI 绿跑", "renderer": "Pocket Flutter", "environment": "GitHub windows-2022" },
-    { "platform": "linux", "name": "Linux", "status": "ready", "statusLabel": "全量 12 包 CI 绿跑", "renderer": "Pocket Flutter", "environment": "GitHub ubuntu-latest" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·34/34 实图覆盖",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "ready",
+      "statusLabel": "Surface 切入/返回通过",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub macos-latest"
+    },
+    {
+      "platform": "windows",
+      "name": "Windows",
+      "status": "ready",
+      "statusLabel": "全量 12 包 CI 绿跑",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub windows-2022"
+    },
+    {
+      "platform": "linux",
+      "name": "Linux",
+      "status": "ready",
+      "statusLabel": "全量 12 包 CI 绿跑",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub ubuntu-latest"
+    }
   ],
   "checklist": [
-    { "title": "全量独立游戏正式注册 pocket.system.json / 宇宙目录、双平台 12 包 CI 与全部 11 款 Web 实图采集", "status": "passed", "scope": "Guest UI / Catalog", "evidence": "PR #309（97c39a3e）完成全部 9 款新独立游戏目录注册；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包 100% 绿跑；Run 51830253686 完成全部 11 款独立游戏 Web 实图采集发布。" },
-    { "title": "桌面多 Guest Surface 挂载、焦点获取与返回 SystemUI", "status": "passed", "scope": "Desktop Host", "evidence": "macOS / Windows / Ubuntu 三平台桌面宿主冒烟验证通过。" },
-    { "title": "AI 陪伴聊天二级页自动探索实图补采与真机全目录联调验收", "status": "in_progress", "scope": "Remote / AI Chat", "evidence": "PR #302（163efa64）已完成 AI 陪伴接线，待二级入口坐标解析修复后补采二级页实图并完成真机联调。" }
+    {
+      "title": "全量独立游戏正式注册 pocket.system.json / 宇宙目录、双平台 12 包 CI 与全部 11 款 Web 实图采集",
+      "status": "passed",
+      "scope": "Guest UI / Catalog",
+      "evidence": "PR #309（97c39a3e）完成全部 9 款新独立游戏目录注册；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包 100% 绿跑；Run 51830253686 完成全部 11 款独立游戏 Web 实图采集发布。"
+    },
+    {
+      "title": "桌面多 Guest Surface 挂载、焦点获取与返回 SystemUI",
+      "status": "passed",
+      "scope": "Desktop Host",
+      "evidence": "macOS / Windows / Ubuntu 三平台桌面宿主冒烟验证通过。"
+    },
+    {
+      "title": "AI 陪伴聊天二级页自动探索实图补采与真机全目录联调验收",
+      "status": "in_progress",
+      "scope": "Remote / AI Chat",
+      "evidence": "PR #302（163efa64）已完成 AI 陪伴接线，待二级入口坐标解析修复后补采二级页实图并完成真机联调。"
+    }
   ],
   "blockers": [
     "待完成二级业务页（AI 陪伴等）自动探索补采与真机全目录深度交互验收"

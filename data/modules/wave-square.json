@@ -7,21 +7,57 @@
   "packageId": "cn.lovappen.pocketfun.wavesquare",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 68,
-  "summary": "社区波形流、分类筛选、波形试玩与 FunApp 紫罗兰视图已通过 PR #291 合入并接入广场 Tab 二级路由（SecondaryRouteHost），且 PR #302（163efa64）已打通全业务 5 Tab 导航；待自动探索采集二级页 UI 实图与真机停机联调。",
+  "progress": 74,
+  "summary": "社区波形流、分类筛选、波形试玩与 FunApp 紫罗兰视图已通过 PR #291 合入并接入广场 Tab 二级路由（SecondaryRouteHost），且 PR #302（163efa64）已打通全业务 5 Tab 导航；待自动探索采集二级页 UI 实图与真机停机联调；Run 51844153712 已采集并发布实时二级页面截图（wave_square_feed），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯。",
   "description": "承接广场核心 UGC 波形生态，支持 TSD 波形在线试玩、按设备型号能力过滤、创作者主页与发布管理。",
-  "latestCommit": "163efa64",
-  "latestRunId": "51772072315",
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已接线总装·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待验证", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待验证", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·二级页实图已采",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待验证",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待验证",
+      "renderer": "Pocket Flutter",
+      "environment": "Android 真机"
+    }
   ],
   "checklist": [
-    { "title": "波形广场列表、详情、试玩播放与广场 Tab 二级路由接线", "status": "passed", "scope": "Guest UI", "evidence": "PR #291（6ca8be05）合入视图并挂载至 SecondaryRouteHost，Explore Run 51772072315 与 Ubuntu/Windows CI 全绿。" },
-    { "title": "自动探索二级页 UI 实图采集与设备型号标签/TSD 波形安全校验", "status": "in_progress", "scope": "Wave Player", "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 归档实图并完成跨型号播放停机联调。" },
-    { "title": "波形创作上传与多端真机验收", "status": "not_started", "scope": "UGC / Mobile", "evidence": "待移动真机联调与测试环境网关写入验收。" }
+    {
+      "title": "波形广场列表、详情、试玩播放与广场 Tab 二级路由接线",
+      "status": "passed",
+      "scope": "Guest UI",
+      "evidence": "PR #291（6ca8be05）合入视图并挂载至 SecondaryRouteHost，Explore Run 51772072315 与 Ubuntu/Windows CI 全绿。"
+    },
+    {
+      "title": "自动探索二级页 UI 实图采集与设备型号标签/TSD 波形安全校验",
+      "status": "in_progress",
+      "scope": "Wave Player",
+      "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 归档实图并完成跨型号播放停机联调。"
+    },
+    {
+      "title": "波形创作上传与多端真机验收",
+      "status": "not_started",
+      "scope": "UGC / Mobile",
+      "evidence": "待移动真机联调与测试环境网关写入验收。"
+    }
   ],
   "blockers": [
     "待运行 explore-and-publish 采集二级页 UI 实图并补验真机播放停机"

@@ -7,21 +7,63 @@
   "packageId": "cn.lovappen.ncj",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 72,
-  "summary": "独立 Pocket 游戏包已完成实现与独立审查（PR #300 / f813f8b7 + PR #301 / ba6fb2d3），并经 PR #309（97c39a3e）正式注册至 pocket.system.json 与宇宙 Tab 可启动目录；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏真实 Web 首屏截图采集与发布；待真机 BLE 多型号联调与深度交互实测。",
+  "progress": 78,
+  "summary": "独立 Pocket 游戏包已完成实现、宇宙目录注册（PR #309）与原生 Flutter 通用 BLE 游戏设备租约桥接（PR #313 / 3f94f780）；PR #317（06d6f970）后 Ubuntu（Run 51851618633）与 Windows（Run 51851623041）全量 14 包 + 1,621 项 Flutter 宿主单测双平台 CI 100% 绿灯，Run 51844153712 已稳定采集并发布实时 Web 首屏截图；待真机 BLE 硬件联调与深度玩法实测。",
   "description": "覆盖经典男用多姿态自动模式（NCJ1）与女用 ASMR/自动/手动控制模式（NCJ2），支持设备能力自适应展示与急停保护。",
-  "latestCommit": "938cbd67",
-  "latestRunId": "51830253686",
-  "updatedAt": "2026-12-25T19:10:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "双平台 CI 全绿·Web 首屏已采", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "iOS 真机 BLE" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "Android 真机 BLE" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·Web 首屏已采",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待真机 BLE",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机 BLE"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待真机 BLE",
+      "renderer": "Pocket Flutter",
+      "environment": "Android 真机 BLE"
+    }
   ],
   "checklist": [
-    { "title": "NCJ1 多姿态动作与 NCJ2 自动/ASMR/手动模式独立包与单测", "status": "passed", "scope": "Spec / BLE", "evidence": "PR #300（f813f8b7）+ PR #301（ba6fb2d3）已合入 main；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑。" },
-    { "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集", "status": "passed", "scope": "UI", "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。" },
-    { "title": "真机多型号适配、切后台停机与断连恢复深度实测", "status": "not_started", "scope": "Real Hardware", "evidence": "待真机 BLE 多型号硬件联调与深度交互实测验收。" }
+    {
+      "title": "NCJ1 多姿态动作与 NCJ2 自动/ASMR/手动模式独立包与单测",
+      "status": "passed",
+      "scope": "Spec / BLE",
+      "evidence": "PR #300（f813f8b7）+ PR #301（ba6fb2d3）已合入 main；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑。"
+    },
+    {
+      "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集",
+      "status": "passed",
+      "scope": "UI",
+      "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。"
+    },
+    {
+      "title": "原生 Flutter 通用 BLE 游戏设备租约桥接与载荷单测",
+      "status": "passed",
+      "scope": "Native BLE Bridge",
+      "evidence": "PR #313（3f94f780）合入 standalone_game_device 租约桥接与单测；双平台 14 包 CI（Run 51851618633 / 51851623041）100% 通过。"
+    },
+    {
+      "title": "真机多型号适配、切后台停机与断连恢复深度实测",
+      "status": "not_started",
+      "scope": "Real Hardware",
+      "evidence": "待真机 BLE 多型号硬件联调与深度交互实测验收。"
+    }
   ],
   "blockers": [
     "待真机 BLE 多型号实测急停、断连恢复与深度交互"

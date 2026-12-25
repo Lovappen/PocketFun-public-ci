@@ -7,25 +7,68 @@
   "packageId": "cn.lovappen.pocketfun.unictrl",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 68,
-  "summary": "自由波形控制面板、手动画板与 FunApp 紫罗兰视图已通过 PR #291 合入并接入设备 Tab 二级路由（SecondaryRouteHost），且 PR #302（163efa64）已打通全业务 5 Tab 导航；待自动探索采集二级页 UI 实图与真机 BLE 急停验收。",
+  "progress": 76,
+  "summary": "万能遥控器（手动滑杆 / 预设波形 / 音频律动 / 视频时间轴 / 体感摇一摇 + 一键急停归零）已全量接线；PR #316（8331e1d2，独立安全与合规审查 PASS）修复离线预览态入口跳转且保持线上合规与 BLE 硬件门禁 100% 严格；Run 51844153712 已采集并发布 universal_controller_home.png，达成 34/34（100%）UI 模块实机截图覆盖；Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 CI 100% 绿灯；待真机 BLE 控频与二级子模式深度实图验收。",
   "description": "面向多型号元力设备的通用自由控制器，支持滑杆/手绘波形实时下发、自定义预设保存、多通道联动与紧急停机。",
-  "latestCommit": "163efa64",
-  "latestRunId": "51772072315",
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已接线总装·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "Android 真机" },
-    { "platform": "macos", "name": "macOS", "status": "pending", "statusLabel": "待验证", "renderer": "Pocket Flutter", "environment": "macOS 桌面" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·实机截图已采",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待真机 BLE",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待真机 BLE",
+      "renderer": "Pocket Flutter",
+      "environment": "Android 真机"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "pending",
+      "statusLabel": "待验证",
+      "renderer": "Pocket Flutter",
+      "environment": "macOS 桌面"
+    }
   ],
   "checklist": [
-    { "title": "手绘波形面板、预设列表、紫罗兰视图与设备 Tab 二级路由接线", "status": "passed", "scope": "Guest UI", "evidence": "PR #291（6ca8be05）合入视图并挂载至 SecondaryRouteHost，Explore Run 51772072315 与 Ubuntu/Windows CI 全绿。" },
-    { "title": "设备能力 Profile 安全限流下发与自动探索二级页 UI 实图采集", "status": "in_progress", "scope": "BLE / Visual", "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 采集实图并完成限流桥接联调。" },
-    { "title": "多端真机急停与断连安全停机验收", "status": "not_started", "scope": "Hardware", "evidence": "待真机 BLE 硬件联调并执行急停时延验收。" }
+    {
+      "title": "手绘波形面板、预设列表、紫罗兰视图与设备 Tab 二级路由接线",
+      "status": "passed",
+      "scope": "Guest UI",
+      "evidence": "PR #291（6ca8be05）合入视图并挂载至 SecondaryRouteHost，Explore Run 51772072315 与 Ubuntu/Windows CI 全绿。"
+    },
+    {
+      "title": "设备能力 Profile 安全限流下发与自动探索二级页 UI 实图采集",
+      "status": "in_progress",
+      "scope": "BLE / Visual",
+      "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 采集实图并完成限流桥接联调。"
+    },
+    {
+      "title": "多端真机急停与断连安全停机验收",
+      "status": "not_started",
+      "scope": "Hardware",
+      "evidence": "待真机 BLE 硬件联调并执行急停时延验收。"
+    }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页 UI 实图并完成真机 BLE 急停验收"
+    "待真机多通道 BLE 硬件控频实测与二级控频子页面深度采图"
   ],
   "snapshots": []
 }

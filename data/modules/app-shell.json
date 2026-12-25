@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 75,
-  "summary": "单一 Solid/TSX 主包（设备/广场/宇宙/活动/我的）已完成 PR #302（163efa64）全 9 个业务域 BusinessDomainsHost + AnimatedPageStack 导航与会话隔离总装，桌面三端 Flutter 薄宿主与 Web 导出已贯通，自动探索脚本已升级覆盖全业务二级页。",
+  "progress": 82,
+  "summary": "单一 Solid/TSX 主包（设备/广场/宇宙/活动/我的）已完成 PR #302（163efa64）全 9 个业务域 BusinessDomainsHost + AnimatedPageStack 导航与会话隔离总装，桌面三端 Flutter 薄宿主与 Web 导出已贯通，自动探索脚本已升级覆盖全业务二级页；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯。",
   "description": "PocketFun 主应用壳（SystemUI），负责五 Tab 路由、安全区、通知横幅、子游戏浮层 Surface 挂载与返回栈管理。",
-  "latestCommit": "163efa64",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "sceneLabels": {
     "tab_devices": "设备 Tab",
     "tab_square": "广场 Tab",
@@ -21,18 +21,82 @@
     "tab_profile": "我的 Tab"
   },
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "冒烟通过", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "macos", "name": "macOS", "status": "ready", "statusLabel": "冒烟通过", "renderer": "Pocket Flutter", "environment": "GitHub macos-latest" },
-    { "platform": "windows", "name": "Windows", "status": "ready", "statusLabel": "冒烟通过(模拟生命周期)", "renderer": "Pocket Flutter", "environment": "GitHub windows-2022" },
-    { "platform": "linux", "name": "Linux", "status": "ready", "statusLabel": "冒烟通过", "renderer": "Pocket Flutter (Xvfb/Mesa)", "environment": "GitHub ubuntu-latest" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待签名验包", "renderer": "Pocket Flutter", "environment": "iOS 真机 / 模拟器" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待签名验包", "renderer": "Pocket Flutter", "environment": "Android arm64 真机" },
-    { "platform": "ohos", "name": "OHOS", "status": "in_progress", "statusLabel": "插件校验通过", "renderer": "ArkTS Opt-In", "environment": "待真机 QJBC 验收" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·34/34 实图覆盖",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "ready",
+      "statusLabel": "冒烟通过",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub macos-latest"
+    },
+    {
+      "platform": "windows",
+      "name": "Windows",
+      "status": "ready",
+      "statusLabel": "冒烟通过(模拟生命周期)",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub windows-2022"
+    },
+    {
+      "platform": "linux",
+      "name": "Linux",
+      "status": "ready",
+      "statusLabel": "冒烟通过",
+      "renderer": "Pocket Flutter (Xvfb/Mesa)",
+      "environment": "GitHub ubuntu-latest"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待签名验包",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机 / 模拟器"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待签名验包",
+      "renderer": "Pocket Flutter",
+      "environment": "Android arm64 真机"
+    },
+    {
+      "platform": "ohos",
+      "name": "OHOS",
+      "status": "in_progress",
+      "statusLabel": "插件校验通过",
+      "renderer": "ArkTS Opt-In",
+      "environment": "待真机 QJBC 验收"
+    }
   ],
   "checklist": [
-    { "title": "五 Tab 导航、TCA 跨页状态与 Web/桌面三端首帧冒烟", "status": "passed", "scope": "Web / Desktop", "evidence": "ci.yml 覆盖 macOS / Windows / Ubuntu 构建、单测、桌面冒烟与 Chromium 烟测。" },
-    { "title": "自动探索全界面（离线 / 已登录 / 更新态）零报错与多视口截屏", "status": "in_progress", "scope": "Web E2E", "evidence": "接入 explore-and-publish.yml 后自动回传五 Tab 实图与 Layout Doctor 报告。" },
-    { "title": "iOS / Android 正式签包、安装、并装隔离与真机生命周期", "status": "not_started", "scope": "Mobile", "evidence": "待首批移动真机签包流程打通。" }
+    {
+      "title": "五 Tab 导航、TCA 跨页状态与 Web/桌面三端首帧冒烟",
+      "status": "passed",
+      "scope": "Web / Desktop",
+      "evidence": "ci.yml 覆盖 macOS / Windows / Ubuntu 构建、单测、桌面冒烟与 Chromium 烟测。"
+    },
+    {
+      "title": "自动探索全界面（离线 / 已登录 / 更新态）零报错与多视口截屏",
+      "status": "in_progress",
+      "scope": "Web E2E",
+      "evidence": "接入 explore-and-publish.yml 后自动回传五 Tab 实图与 Layout Doctor 报告。"
+    },
+    {
+      "title": "iOS / Android 正式签包、安装、并装隔离与真机生命周期",
+      "status": "not_started",
+      "scope": "Mobile",
+      "evidence": "待首批移动真机签包流程打通。"
+    }
   ],
   "blockers": [
     "iOS / Android 真实签包与交互式桌面 OS 焦点验收待补"
