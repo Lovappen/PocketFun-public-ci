@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 /**
- * Sync dual-host 3D arena screenshots and whitelisted performance metrics
- * from the private PocketFun draft Release into `arena-compare/manifest.json`.
+ * Sync full-platform 3D arena screenshots and whitelisted performance metrics
+ * from the private PocketFun draft Release (`arena-visual-review-20261223`)
+ * into `arena-compare/images/` and `arena-compare/manifest.json`.
  *
  * Usage:
  *   node scripts/sync-arena-compare.mjs
- *   node scripts/sync-arena-compare.mjs --run-id <runId>
+ *   node scripts/sync-arena-compare.mjs --platform all --workflow arena-platform-matrix.yml
+ *   node scripts/sync-arena-compare.mjs --platform web,ios,macos --workflow guest-checks.yml --run-id <runId>
  *   node scripts/sync-arena-compare.mjs --run-id <runId> --dry-run
  *
+ * Missing or uncollected platforms are gracefully marked as "待采集" / "待接入"
+ * in `manifest.platforms` without throwing or aborting.
  * Pure Node.js ESM (zero external dependencies). Never logs tokens or secrets.
  */
 
@@ -21,24 +25,342 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_TARGET_ROOT = resolve(SCRIPT_DIR, "..");
 const DEFAULT_SOURCE_REPO = "Lovappen/PocketFun";
 const DEFAULT_CI_REPO = "Lovappen/tryjoy-public-ci";
-const DEFAULT_WORKFLOW = "guest-checks.yml";
+const DEFAULT_WORKFLOW = "auto";
+
+const ALL_PLATFORMS = ["web", "ios", "macos", "android", "windows", "linux", "ohos"];
+const SUPPORTED_WORKFLOWS = new Set(["auto", "guest-checks.yml", "arena-platform-matrix.yml"]);
 
 const MAX_METRICS_BYTES = 4096;
+const MAX_PNG_BYTES = 8 * 1024 * 1024;
 const MAX_METRIC_VALUE = 1_000_000;
-const ALLOWED_WEB_KEYS = new Set([
-  "fps", "frameMsP50", "frameMsP95", "firstFrameMs",
-  "drawCalls", "triangles", "samples",
-]);
-const ALLOWED_NATIVE_KEYS = new Set([
-  "fps", "frameMsP50", "frameMsP95", "firstFrameMs",
-  "drawCalls", "triangles", "renderWidth", "renderHeight",
-  "skinMs", "rasterMs", "uploadMs", "stageMs", "peakMemoryMb", "samples",
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+const ALLOWED_NUMERIC_KEYS = new Set([
+  "fps",
+  "frameMsP50",
+  "frameMsP95",
+  "firstFrameMs",
+  "drawCalls",
+  "triangles",
+  "samples",
+  "gpuFrameMs",
+  "renderWidth",
+  "renderHeight",
+  "skinMs",
+  "rasterMs",
+  "uploadMs",
+  "peakMemoryMb",
 ]);
 const ALLOWED_STAGE_KEYS = new Set(["skinning", "raster", "upload"]);
+
+const PLATFORM_SPECS = {
+  web: {
+    name: "Web",
+    defaultStatusLabel: "待采集",
+    defaultRenderer: "WebGL2",
+    defaultGpuAccelerated: false,
+    defaultEnvironment: "GitHub ubuntu-24.04 · Chromium SwiftShader",
+    defaultHostDisplay: "Web · Chromium SwiftShader (390×780)",
+    allowedHosts: new Set(["web-chromium-swiftshader", "web-chromium-webgl2", "web-webgl2"]),
+  },
+  ios: {
+    name: "iOS",
+    defaultStatusLabel: "待采集",
+    defaultRenderer: "Metal GPU",
+    defaultGpuAccelerated: true,
+    defaultEnvironment: "GitHub macos-15 · iOS Simulator (AppleParavirtGPU)",
+    defaultHostDisplay: "iOS Simulator · Metal GPU",
+    allowedHosts: new Set(["ios-simulator-metal", "ios-simulator-threert"]),
+  },
+  macos: {
+    name: "macOS",
+    defaultStatusLabel: "待采集",
+    defaultRenderer: "Metal GPU",
+    defaultGpuAccelerated: true,
+    defaultEnvironment: "GitHub macos-15 · AppleParavirtGPU",
+    defaultHostDisplay: "macOS Desktop · Metal GPU",
+    allowedHosts: new Set(["macos-metal", "macos-threert"]),
+  },
+  android: {
+    name: "Android",
+    defaultStatusLabel: "待采集",
+    defaultRenderer: "Vulkan GPU",
+    defaultGpuAccelerated: true,
+    defaultEnvironment: "GitHub ubuntu-24.04 · Android Emulator (KVM)",
+    defaultHostDisplay: "Android Emulator · Vulkan GPU",
+    allowedHosts: new Set([
+      "android-emulator-vulkan",
+      "android-emulator-gles",
+      "android-emulator-opengl",
+      "android-emulator-threert",
+    ]),
+  },
+  windows: {
+    name: "Windows",
+    defaultStatusLabel: "待采集",
+    defaultRenderer: "DX12 GPU",
+    defaultGpuAccelerated: true,
+    defaultEnvironment: "GitHub windows-2022 · Windows Desktop",
+    defaultHostDisplay: "Windows Desktop · DX12 GPU",
+    allowedHosts: new Set([
+      "windows-dx12",
+      "windows-d3d11",
+      "windows-opengl",
+      "windows-gl",
+      "windows-threert",
+    ]),
+  },
+  linux: {
+    name: "Linux",
+    defaultStatusLabel: "待采集",
+    defaultRenderer: "OpenGL GPU",
+    defaultGpuAccelerated: true,
+    defaultEnvironment: "GitHub ubuntu-24.04 · Linux Desktop (EGL/Xvfb)",
+    defaultHostDisplay: "Linux Desktop · OpenGL GPU",
+    allowedHosts: new Set([
+      "linux-vulkan",
+      "linux-gl",
+      "linux-egl",
+      "linux-opengl",
+      "linux-threert",
+    ]),
+  },
+  ohos: {
+    name: "OHOS",
+    defaultStatusLabel: "待接入",
+    defaultRenderer: "Vulkan GPU",
+    defaultGpuAccelerated: true,
+    defaultEnvironment: "HarmonyOS NEXT · 真机 / GPU",
+    defaultHostDisplay: "HarmonyOS NEXT · GPU",
+    allowedHosts: new Set(["ohos-gpu", "ohos-vulkan", "ohos-gles", "ohos-threert"]),
+  },
+};
+
+const HOST_PROFILES = {
+  "web-chromium-swiftshader": {
+    platform: "web",
+    renderer: "WebGL2",
+    gpuAccelerated: false,
+    environment: "GitHub ubuntu-24.04 · Chromium SwiftShader",
+    hostDisplay: "Web · Chromium SwiftShader",
+    labelPrefix: "Web Chromium SwiftShader",
+  },
+  "web-chromium-webgl2": {
+    platform: "web",
+    renderer: "WebGL2",
+    gpuAccelerated: true,
+    environment: "Chromium WebGL2 · 硬件 GPU",
+    hostDisplay: "Web · Chromium WebGL2 GPU",
+    labelPrefix: "Web Chromium WebGL2 GPU",
+  },
+  "web-webgl2": {
+    platform: "web",
+    renderer: "WebGL2",
+    gpuAccelerated: true,
+    environment: "WebGL2 · 硬件 GPU",
+    hostDisplay: "Web · WebGL2 GPU",
+    labelPrefix: "Web WebGL2 GPU",
+  },
+  "ios-simulator-metal": {
+    platform: "ios",
+    renderer: "Metal GPU",
+    gpuAccelerated: true,
+    environment: "GitHub macos-15 · iOS Simulator (AppleParavirtGPU)",
+    hostDisplay: "iOS Simulator · Metal GPU",
+    labelPrefix: "iOS 模拟器 Metal GPU",
+  },
+  "ios-simulator-threert": {
+    platform: "ios",
+    renderer: "ThreeRT 软光栅",
+    gpuAccelerated: false,
+    environment: "GitHub macos-15 · iOS Simulator",
+    hostDisplay: "iOS Simulator · Native ThreeRT",
+    labelPrefix: "iOS 模拟器原生 ThreeRT",
+  },
+  "macos-metal": {
+    platform: "macos",
+    renderer: "Metal GPU",
+    gpuAccelerated: true,
+    environment: "GitHub macos-15 · AppleParavirtGPU",
+    hostDisplay: "macOS Desktop · Metal GPU",
+    labelPrefix: "macOS 桌面端 Metal GPU",
+  },
+  "macos-threert": {
+    platform: "macos",
+    renderer: "ThreeRT 软光栅",
+    gpuAccelerated: false,
+    environment: "GitHub macos-15 · macOS Desktop",
+    hostDisplay: "macOS Desktop · ThreeRT",
+    labelPrefix: "macOS 桌面端 ThreeRT",
+  },
+  "android-emulator-vulkan": {
+    platform: "android",
+    renderer: "Vulkan GPU",
+    gpuAccelerated: true,
+    environment: "GitHub Actions · Android Emulator (Vulkan)",
+    hostDisplay: "Android Emulator · Vulkan GPU",
+    labelPrefix: "Android 模拟器 Vulkan GPU",
+  },
+  "android-emulator-gles": {
+    platform: "android",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "GitHub Actions · Android Emulator (GLES)",
+    hostDisplay: "Android Emulator · OpenGL ES GPU",
+    labelPrefix: "Android 模拟器 OpenGL GPU",
+  },
+  "android-emulator-opengl": {
+    platform: "android",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "GitHub Actions · Android Emulator (OpenGL)",
+    hostDisplay: "Android Emulator · OpenGL GPU",
+    labelPrefix: "Android 模拟器 OpenGL GPU",
+  },
+  "android-emulator-threert": {
+    platform: "android",
+    renderer: "ThreeRT 软光栅",
+    gpuAccelerated: false,
+    environment: "GitHub Actions · Android Emulator",
+    hostDisplay: "Android Emulator · ThreeRT",
+    labelPrefix: "Android 模拟器 ThreeRT",
+  },
+  "windows-dx12": {
+    platform: "windows",
+    renderer: "DX12 GPU",
+    gpuAccelerated: true,
+    environment: "GitHub windows-2022 · Windows Desktop (DX12)",
+    hostDisplay: "Windows Desktop · DX12 GPU",
+    labelPrefix: "Windows 桌面端 DX12 GPU",
+  },
+  "windows-d3d11": {
+    platform: "windows",
+    renderer: "DX12 GPU",
+    gpuAccelerated: true,
+    environment: "GitHub windows-2022 · Windows Desktop (D3D11/DX12)",
+    hostDisplay: "Windows Desktop · D3D11/DX12 GPU",
+    labelPrefix: "Windows 桌面端 D3D GPU",
+  },
+  "windows-opengl": {
+    platform: "windows",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "GitHub windows-2022 · Windows Desktop (OpenGL)",
+    hostDisplay: "Windows Desktop · OpenGL GPU",
+    labelPrefix: "Windows 桌面端 OpenGL GPU",
+  },
+  "windows-gl": {
+    platform: "windows",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "GitHub windows-2022 · Windows Desktop (OpenGL)",
+    hostDisplay: "Windows Desktop · OpenGL GPU",
+    labelPrefix: "Windows 桌面端 OpenGL GPU",
+  },
+  "windows-threert": {
+    platform: "windows",
+    renderer: "ThreeRT 软光栅",
+    gpuAccelerated: false,
+    environment: "GitHub windows-2022 · Windows Desktop",
+    hostDisplay: "Windows Desktop · ThreeRT",
+    labelPrefix: "Windows 桌面端 ThreeRT",
+  },
+  "linux-vulkan": {
+    platform: "linux",
+    renderer: "Vulkan GPU",
+    gpuAccelerated: true,
+    environment: "GitHub ubuntu-24.04 · Linux Desktop (Vulkan)",
+    hostDisplay: "Linux Desktop · Vulkan GPU",
+    labelPrefix: "Linux 桌面端 Vulkan GPU",
+  },
+  "linux-gl": {
+    platform: "linux",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "GitHub ubuntu-24.04 · Linux Desktop (EGL/GL)",
+    hostDisplay: "Linux Desktop · OpenGL GPU",
+    labelPrefix: "Linux 桌面端 OpenGL GPU",
+  },
+  "linux-egl": {
+    platform: "linux",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "GitHub ubuntu-24.04 · Linux Desktop (EGL)",
+    hostDisplay: "Linux Desktop · OpenGL/EGL GPU",
+    labelPrefix: "Linux 桌面端 OpenGL GPU",
+  },
+  "linux-opengl": {
+    platform: "linux",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "GitHub ubuntu-24.04 · Linux Desktop (OpenGL)",
+    hostDisplay: "Linux Desktop · OpenGL GPU",
+    labelPrefix: "Linux 桌面端 OpenGL GPU",
+  },
+  "linux-threert": {
+    platform: "linux",
+    renderer: "ThreeRT 软光栅",
+    gpuAccelerated: false,
+    environment: "GitHub ubuntu-24.04 · Linux Desktop (Xvfb)",
+    hostDisplay: "Linux Desktop · ThreeRT",
+    labelPrefix: "Linux 桌面端 ThreeRT",
+  },
+  "ohos-gpu": {
+    platform: "ohos",
+    renderer: "Vulkan GPU",
+    gpuAccelerated: true,
+    environment: "HarmonyOS NEXT · 真机 / GPU",
+    hostDisplay: "HarmonyOS NEXT · GPU",
+    labelPrefix: "HarmonyOS NEXT GPU",
+  },
+  "ohos-vulkan": {
+    platform: "ohos",
+    renderer: "Vulkan GPU",
+    gpuAccelerated: true,
+    environment: "HarmonyOS NEXT · Vulkan GPU",
+    hostDisplay: "HarmonyOS NEXT · Vulkan GPU",
+    labelPrefix: "HarmonyOS NEXT Vulkan GPU",
+  },
+  "ohos-gles": {
+    platform: "ohos",
+    renderer: "OpenGL GPU",
+    gpuAccelerated: true,
+    environment: "HarmonyOS NEXT · OpenGL ES GPU",
+    hostDisplay: "HarmonyOS NEXT · OpenGL ES GPU",
+    labelPrefix: "HarmonyOS NEXT OpenGL GPU",
+  },
+  "ohos-threert": {
+    platform: "ohos",
+    renderer: "ThreeRT 软光栅",
+    gpuAccelerated: false,
+    environment: "HarmonyOS NEXT · ThreeRT",
+    hostDisplay: "HarmonyOS NEXT · ThreeRT",
+    labelPrefix: "HarmonyOS NEXT ThreeRT",
+  },
+};
+
+function parsePlatformsArg(raw) {
+  const text = String(raw ?? "all").trim().toLowerCase();
+  if (!text || text === "all") return [...ALL_PLATFORMS];
+  const list = text.split(",").map(s => s.trim()).filter(Boolean);
+  if (!list.length) {
+    throw new Error("Expected at least one platform in --platform");
+  }
+  const seen = new Set();
+  for (const p of list) {
+    if (!PLATFORM_SPECS[p]) {
+      throw new Error(`Unsupported platform "${p}". Expected all or subset of: ${ALL_PLATFORMS.join(",")}`);
+    }
+    seen.add(p);
+  }
+  return ALL_PLATFORMS.filter(p => seen.has(p));
+}
 
 function parseArgs(argv) {
   const opts = {
     runId: null,
+    commit: null,
+    platforms: [...ALL_PLATFORMS],
     sourceRepo: DEFAULT_SOURCE_REPO,
     ciRepo: DEFAULT_CI_REPO,
     workflow: DEFAULT_WORKFLOW,
@@ -49,14 +371,34 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--run-id" && argv[i + 1]) opts.runId = argv[++i];
-    else if (arg === "--source-repo" && argv[i + 1]) opts.sourceRepo = argv[++i];
+    else if (arg === "--commit" && argv[i + 1]) opts.commit = argv[++i].toLowerCase();
+    else if ((arg === "--platform" || arg === "--platforms") && argv[i + 1]) {
+      opts.platforms = parsePlatformsArg(argv[++i]);
+    } else if (arg === "--workflow" && argv[i + 1]) {
+      const wf = argv[++i];
+      if (!SUPPORTED_WORKFLOWS.has(wf)) {
+        throw new Error(`Unsupported --workflow "${wf}". Expected guest-checks.yml, arena-platform-matrix.yml, or auto.`);
+      }
+      opts.workflow = wf;
+    } else if (arg === "--source-repo" && argv[i + 1]) opts.sourceRepo = argv[++i];
     else if (arg === "--ci-repo" && argv[i + 1]) opts.ciRepo = argv[++i];
     else if (arg === "--draft-id" && argv[i + 1]) opts.draftId = argv[++i];
     else if (arg === "--target" && argv[i + 1]) opts.targetRoot = resolve(argv[++i]);
     else if (arg === "--dry-run") opts.dryRun = true;
     else if (arg === "--help" || arg === "-h") {
       console.log(
-        "Usage: node scripts/sync-arena-compare.mjs [--run-id <id>] [--source-repo owner/repo] [--ci-repo owner/repo] [--draft-id <id>] [--target <dir>] [--dry-run]",
+        [
+          "Usage: node scripts/sync-arena-compare.mjs [options]",
+          "  --platform <all|web,ios,macos,android,windows,linux,ohos>",
+          "  --workflow <arena-platform-matrix.yml|guest-checks.yml|auto>",
+          "  --run-id <runId>",
+          "  --commit <sha8..40>",
+          "  --source-repo <owner/repo>",
+          "  --ci-repo <owner/repo>",
+          "  --draft-id <releaseId>",
+          "  --target <dir>",
+          "  --dry-run",
+        ].join("\n"),
       );
       process.exit(0);
     } else {
@@ -75,8 +417,13 @@ function resolveGhBin() {
 
 function ghEnv() {
   const env = { ...process.env };
-  if (!env.SSL_CERT_FILE && existsSync("/etc/ssl/cert.pem")) {
-    env.SSL_CERT_FILE = "/etc/ssl/cert.pem";
+  if (!env.SSL_CERT_FILE) {
+    for (const cert of ["/opt/homebrew/etc/openssl@3/cert.pem", "/etc/ssl/cert.pem"]) {
+      if (existsSync(cert)) {
+        env.SSL_CERT_FILE = cert;
+        break;
+      }
+    }
   }
   if (!env.GH_CONFIG_DIR) {
     const candidates = [
@@ -113,20 +460,44 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function validateNumericMetrics(rawBuffer, expectedHost) {
+function validatePngBuffer(buf, label) {
+  if (!Buffer.isBuffer(buf) || buf.byteLength < 64 || buf.byteLength >= MAX_PNG_BYTES) {
+    throw new Error(`Invalid PNG byte length for ${label}`);
+  }
+  if (!buf.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new Error(`Invalid PNG signature for ${label}`);
+  }
+  if (buf.toString("ascii", 12, 16) !== "IHDR") {
+    throw new Error(`Missing PNG IHDR chunk for ${label}`);
+  }
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  if (width < 1 || width > 8192 || height < 1 || height > 8192) {
+    throw new Error(`Out-of-bounds PNG dimensions (${width}x${height}) for ${label}`);
+  }
+  return { width, height };
+}
+
+function validateNumericMetrics(rawBuffer, platform) {
   if (rawBuffer.byteLength > MAX_METRICS_BYTES) {
-    throw new Error(`Metrics payload for ${expectedHost} exceeds ${MAX_METRICS_BYTES} bytes`);
+    throw new Error(`Metrics payload for ${platform} exceeds ${MAX_METRICS_BYTES} bytes`);
+  }
+  const spec = PLATFORM_SPECS[platform];
+  if (!spec) {
+    throw new Error(`Unknown platform "${platform}"`);
   }
   const parsed = JSON.parse(rawBuffer.toString("utf8"));
-  if (!isPlainObject(parsed) || parsed.host !== expectedHost) {
-    throw new Error(`Metrics host mismatch: expected ${expectedHost}`);
+  if (!isPlainObject(parsed) || typeof parsed.host !== "string" || !spec.allowedHosts.has(parsed.host)) {
+    throw new Error(
+      `Metrics host mismatch for ${platform}: expected one of [${[...spec.allowedHosts].join(", ")}]`,
+    );
   }
-  const allowed = expectedHost === "web-chromium-swiftshader" ? ALLOWED_WEB_KEYS : ALLOWED_NATIVE_KEYS;
-  const clean = { host: expectedHost };
-  for (const [key, value] of Object.entries(parsed)) {
+  const clean = { host: parsed.host };
+  for (const key of Object.keys(parsed).sort()) {
     if (key === "host") continue;
-    if (!allowed.has(key)) {
-      throw new Error(`Disallowed metric field "${key}" for ${expectedHost}`);
+    const value = parsed[key];
+    if (!ALLOWED_NUMERIC_KEYS.has(key) && key !== "stageMs") {
+      throw new Error(`Disallowed metric field "${key}" for ${parsed.host}`);
     }
     if (key === "stageMs") {
       if (!isPlainObject(value)) {
@@ -140,22 +511,22 @@ function validateNumericMetrics(rawBuffer, expectedHost) {
         if (typeof sv !== "number" || !Number.isFinite(sv) || sv < 0 || sv > MAX_METRIC_VALUE) {
           throw new Error(`Invalid stageMs.${sk} value`);
         }
-        stage[sk] = sv;
+        stage[sk] = Object.is(sv, -0) ? 0 : sv;
       }
       clean.stageMs = stage;
       continue;
     }
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > MAX_METRIC_VALUE) {
-      throw new Error(`Invalid metric "${key}" value for ${expectedHost}`);
+      throw new Error(`Invalid metric "${key}" value for ${parsed.host}`);
     }
-    clean[key] = value;
+    clean[key] = Object.is(value, -0) ? 0 : value;
   }
   if (
     typeof clean.frameMsP50 === "number" &&
     typeof clean.frameMsP95 === "number" &&
     clean.frameMsP95 < clean.frameMsP50
   ) {
-    throw new Error(`Inconsistent percentiles for ${expectedHost}: frameMsP95 < frameMsP50`);
+    throw new Error(`Inconsistent percentiles for ${parsed.host}: frameMsP95 < frameMsP50`);
   }
   return clean;
 }
@@ -168,35 +539,49 @@ function findDraftRelease(sourceRepo, draftId) {
     }
     return release;
   }
-  const releases = ghApiJson(`repos/${sourceRepo}/releases?per_page=20`);
-  const draft = releases.find(
-    r => r.draft && String(r.tag_name ?? "").includes("arena-visual-review"),
-  ) ?? releases.find(r => r.draft);
+  const releases = ghApiJson(`repos/${sourceRepo}/releases?per_page=30`);
+  const exact = releases.find(r => r.draft && r.tag_name === "arena-visual-review-20261223");
+  const draft =
+    exact ??
+    releases.find(r => r.draft && String(r.tag_name ?? "").includes("arena-visual-review")) ??
+    releases.find(r => r.draft);
   if (!draft) {
     throw new Error(`No private draft release found in ${sourceRepo}`);
   }
   return draft;
 }
 
+/**
+ * Group release assets by runId, taking the highest attempt per asset kind so
+ * "Re-run failed jobs" in a multi-platform matrix preserves earlier green legs.
+ */
 function groupAssetsByRun(assets) {
   const groups = new Map();
-  const pattern = /^([a-f0-9]{12})-(\d+)-(\d+)-(ios-1\.png|ios-2\.png|web-1\.png|web-2\.png|web-metrics\.json|native-metrics\.json|ios-metrics\.json)$/;
+  const pattern =
+    /^([a-f0-9]{12})-(\d+)-(\d+)-(?:(web|ios|macos|android|windows|linux|ohos)-(1\.png|2\.png|metrics\.json)|(native-metrics\.json))$/;
   for (const asset of assets ?? []) {
     const match = pattern.exec(asset.name ?? "");
     if (!match) continue;
-    const [, sha12, runId, attempt, kind] = match;
-    const key = `${runId}-${attempt}`;
-    if (!groups.has(key)) {
-      groups.set(key, {
+    const [, sha12, runId, attemptRaw, plat, suffix, legacyNative] = match;
+    const attempt = Number(attemptRaw);
+    const kind = legacyNative ? "native-metrics.json" : `${plat}-${suffix}`;
+    if (!groups.has(runId)) {
+      groups.set(runId, {
         sha12,
         runId,
-        attempt: Number(attempt),
+        maxAttempt: attempt,
         createdAt: asset.created_at ?? new Date().toISOString(),
         files: new Map(),
+        attempts: new Map(),
       });
     }
-    const group = groups.get(key);
-    group.files.set(kind, asset);
+    const group = groups.get(runId);
+    if (attempt > group.maxAttempt) group.maxAttempt = attempt;
+    const prevAttempt = group.attempts.get(kind) ?? -1;
+    if (attempt >= prevAttempt) {
+      group.files.set(kind, asset);
+      group.attempts.set(kind, attempt);
+    }
     if ((asset.created_at ?? "") > group.createdAt) {
       group.createdAt = asset.created_at;
     }
@@ -204,125 +589,329 @@ function groupAssetsByRun(assets) {
   return groups;
 }
 
-function findTargetGroup(groups, ciRepo, workflow, requestedRunId) {
-  if (requestedRunId) {
-    const candidates = [...groups.values()]
-      .filter(g => g.runId === String(requestedRunId))
-      .sort((a, b) => b.attempt - a.attempt);
-    if (!candidates.length) {
-      throw new Error(`No draft release assets found for run ID ${requestedRunId}`);
-    }
-    return candidates[0];
-  }
-
-  const runsPayload = ghApiJson(
-    `repos/${ciRepo}/actions/workflows/${workflow}/runs?status=completed&per_page=30`,
+function getCompletePlatformsInGroup(group, requestedPlatforms) {
+  return requestedPlatforms.filter(
+    p => group.files.has(`${p}-1.png`) && group.files.has(`${p}-2.png`),
   );
-  const greenRunIds = (runsPayload.workflow_runs ?? [])
-    .filter(r => r.conclusion === "success")
-    .map(r => String(r.id));
+}
 
-  for (const runId of greenRunIds) {
-    const matches = [...groups.values()]
-      .filter(g => g.runId === runId)
-      .filter(g =>
-        ["ios-1.png", "ios-2.png", "web-1.png", "web-2.png"].every(f => g.files.has(f)),
-      )
-      .sort((a, b) => b.attempt - a.attempt);
-    if (matches.length) return matches[0];
+function listCandidateGreenRuns(ciRepo, workflowOpt) {
+  const workflows =
+    workflowOpt === "auto"
+      ? ["arena-platform-matrix.yml", "guest-checks.yml"]
+      : [workflowOpt];
+  const runs = [];
+  for (const wf of workflows) {
+    try {
+      const payload = ghApiJson(
+        `repos/${ciRepo}/actions/workflows/${wf}/runs?status=completed&per_page=30`,
+      );
+      for (const r of payload.workflow_runs ?? []) {
+        if (r.conclusion === "success") {
+          runs.push({
+            id: String(r.id),
+            workflow: wf,
+            updatedAt: r.updated_at ?? r.created_at ?? "",
+          });
+        }
+      }
+    } catch (err) {
+      if (workflowOpt !== "auto") throw err;
+    }
   }
-  throw new Error(`No all-green paired_hosts run with all 4 PNGs found in ${ciRepo}`);
+  runs.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "") || Number(b.id) - Number(a.id));
+  return runs;
+}
+
+function findTargetGroup(groups, opts) {
+  if (opts.runId) {
+    const group = groups.get(String(opts.runId));
+    if (!group) {
+      throw new Error(`No draft release assets found for run ID ${opts.runId}`);
+    }
+    return { group, workflow: opts.workflow };
+  }
+
+  if (opts.commit) {
+    const matches = [...groups.values()]
+      .filter(g => g.sha12.startsWith(opts.commit))
+      .filter(g => getCompletePlatformsInGroup(g, opts.platforms).length > 0)
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    if (!matches.length) {
+      throw new Error(`No draft release assets found matching commit ${opts.commit}`);
+    }
+    return { group: matches[0], workflow: opts.workflow };
+  }
+
+  const greenRuns = listCandidateGreenRuns(opts.ciRepo, opts.workflow);
+  for (const run of greenRuns) {
+    const group = groups.get(run.id);
+    if (!group) continue;
+    const ready = getCompletePlatformsInGroup(group, opts.platforms);
+    if (ready.length > 0) {
+      return { group, workflow: run.workflow };
+    }
+  }
+
+  throw new Error(
+    `No completed green workflow run in ${opts.ciRepo} (${opts.workflow}) has dual-frame PNG assets for [${opts.platforms.join(", ")}]`,
+  );
+}
+
+function inferSnapshotPlatform(snap) {
+  if (snap.platform && PLATFORM_SPECS[snap.platform]) return snap.platform;
+  const hostId = snap.metrics?.host;
+  if (hostId && HOST_PROFILES[hostId]) return HOST_PROFILES[hostId].platform;
+  const id = String(snap.id ?? "").toLowerCase();
+  for (const p of ALL_PLATFORMS) {
+    if (id.startsWith(`${p}-`)) return p;
+  }
+  const hostText = String(snap.host ?? "").toLowerCase();
+  if (hostText.includes("ios")) return "ios";
+  if (hostText.includes("macos")) return "macos";
+  if (hostText.includes("android")) return "android";
+  if (hostText.includes("windows")) return "windows";
+  if (hostText.includes("linux")) return "linux";
+  if (hostText.includes("ohos") || hostText.includes("harmony")) return "ohos";
+  return "web";
+}
+
+function inferStructuredFields(snap) {
+  const platform = inferSnapshotPlatform(snap);
+  const spec = PLATFORM_SPECS[platform];
+  const hostId = snap.metrics?.host;
+  const profile = hostId ? HOST_PROFILES[hostId] : null;
+  if (profile) {
+    return {
+      platform,
+      renderer: snap.renderer ?? profile.renderer,
+      gpuAccelerated: typeof snap.gpuAccelerated === "boolean" ? snap.gpuAccelerated : profile.gpuAccelerated,
+      environment: snap.environment ?? profile.environment,
+    };
+  }
+  const hostText = String(snap.host ?? "");
+  if (/ThreeRT/i.test(hostText)) {
+    return {
+      platform,
+      renderer: snap.renderer ?? "ThreeRT 软光栅",
+      gpuAccelerated: typeof snap.gpuAccelerated === "boolean" ? snap.gpuAccelerated : false,
+      environment:
+        snap.environment ??
+        (platform === "ios" ? "GitHub macos-15 · iOS Simulator" : spec.defaultEnvironment),
+    };
+  }
+  if (/SwiftShader/i.test(hostText) || platform === "web") {
+    return {
+      platform,
+      renderer: snap.renderer ?? "WebGL2",
+      gpuAccelerated: typeof snap.gpuAccelerated === "boolean" ? snap.gpuAccelerated : false,
+      environment: snap.environment ?? "GitHub ubuntu-24.04 · Chromium SwiftShader",
+    };
+  }
+  return {
+    platform,
+    renderer: snap.renderer ?? spec.defaultRenderer,
+    gpuAccelerated:
+      typeof snap.gpuAccelerated === "boolean" ? snap.gpuAccelerated : spec.defaultGpuAccelerated,
+    environment: snap.environment ?? spec.defaultEnvironment,
+  };
+}
+
+function buildSnapshotForPlatform({ platform, target, metrics, dims, png1Asset, png2Asset }) {
+  const sha8 = target.sha12.slice(0, 8);
+  const spec = PLATFORM_SPECS[platform];
+  const profile = (metrics?.host && HOST_PROFILES[metrics.host]) || {
+    platform,
+    renderer: platform === "ios" ? "ThreeRT 软光栅" : spec.defaultRenderer,
+    gpuAccelerated: platform === "ios" ? false : spec.defaultGpuAccelerated,
+    environment: platform === "ios" ? "GitHub macos-15 · iOS Simulator" : spec.defaultEnvironment,
+    hostDisplay: platform === "ios" ? "iOS Simulator · Native ThreeRT" : spec.defaultHostDisplay,
+    labelPrefix: platform === "ios" ? "iOS 模拟器" : `${spec.name}`,
+  };
+
+  const resWidth = metrics?.renderWidth ?? dims?.width;
+  const resHeight = metrics?.renderHeight ?? dims?.height;
+  const resSuffix = resWidth && resHeight ? ` (${Math.round(resWidth)}×${Math.round(resHeight)})` : "";
+  const id = platform === "ios" && profile.renderer === "ThreeRT 软光栅" ? `ios-sim-${sha8}` : `${platform}-${sha8}`;
+  const accelText = profile.gpuAccelerated ? `${profile.renderer} 硬件加速` : `${profile.renderer} 软件光栅`;
+
+  return {
+    id,
+    platform,
+    renderer: profile.renderer,
+    gpuAccelerated: profile.gpuAccelerated,
+    environment: profile.environment,
+    label: `${profile.labelPrefix}（${sha8} · Run ${target.runId}）`,
+    commit: target.sha12,
+    runId: target.runId,
+    host: `${profile.hostDisplay}${resSuffix}`,
+    capturedAt: target.createdAt,
+    summary: `同提交（${sha8}）${spec.name} 端（${accelText}）3D 互动场双帧实图${metrics ? "与白名单性能指标" : ""}。`,
+    ...(metrics ? { metrics } : {}),
+    frames: {
+      scene1: `images/${png1Asset.name}`,
+      scene2: `images/${png2Asset.name}`,
+    },
+  };
+}
+
+function buildPlatformsCatalog(snapshots) {
+  return ALL_PLATFORMS.map(platform => {
+    const spec = PLATFORM_SPECS[platform];
+    const latest = snapshots.find(s => inferSnapshotPlatform(s) === platform) ?? null;
+    if (latest) {
+      const meta = inferStructuredFields(latest);
+      return {
+        platform,
+        name: spec.name,
+        status: "ready",
+        statusLabel: "已采集",
+        latestSnapshotId: latest.id,
+        commit: latest.commit,
+        runId: latest.runId,
+        renderer: meta.renderer,
+        gpuAccelerated: meta.gpuAccelerated,
+        environment: meta.environment,
+      };
+    }
+    return {
+      platform,
+      name: spec.name,
+      status: "pending",
+      statusLabel: spec.defaultStatusLabel,
+      latestSnapshotId: null,
+      commit: null,
+      runId: null,
+      renderer: spec.defaultRenderer,
+      gpuAccelerated: spec.defaultGpuAccelerated,
+      environment: spec.defaultEnvironment,
+    };
+  });
 }
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const release = findDraftRelease(opts.sourceRepo, opts.draftId);
   const groups = groupAssetsByRun(release.assets);
-  const target = findTargetGroup(groups, opts.ciRepo, opts.workflow, opts.runId);
+  const { group: target, workflow: resolvedWorkflow } = findTargetGroup(groups, opts);
 
-  const requiredPngs = ["ios-1.png", "ios-2.png", "web-1.png", "web-2.png"];
-  const missing = requiredPngs.filter(name => !target.files.has(name));
-  if (missing.length > 0) {
-    throw new Error(`Run ${target.runId} is missing required PNG assets: ${missing.join(", ")}`);
+  const readyPlatforms = getCompletePlatformsInGroup(target, opts.platforms);
+  const pendingPlatforms = ALL_PLATFORMS.filter(p => !readyPlatforms.includes(p));
+  if (readyPlatforms.length === 0) {
+    throw new Error(
+      `Run ${target.runId} has no complete <platform>-{1,2}.png pairs for [${opts.platforms.join(", ")}]`,
+    );
   }
 
   const manifestPath = join(opts.targetRoot, "arena-compare", "manifest.json");
   const imagesDir = join(opts.targetRoot, "arena-compare", "images");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
-  let webMetrics = null;
-  if (target.files.has("web-metrics.json")) {
-    const buf = ghDownloadAsset(opts.sourceRepo, target.files.get("web-metrics.json").id);
-    webMetrics = validateNumericMetrics(buf, "web-chromium-swiftshader");
+  const stagedDownloads = [];
+  const newSnapshots = [];
+
+  for (const platform of readyPlatforms) {
+    const png1Asset = target.files.get(`${platform}-1.png`);
+    const png2Asset = target.files.get(`${platform}-2.png`);
+    const png1Buf = ghDownloadAsset(opts.sourceRepo, png1Asset.id);
+    const png2Buf = ghDownloadAsset(opts.sourceRepo, png2Asset.id);
+    const dims = validatePngBuffer(png1Buf, png1Asset.name);
+    validatePngBuffer(png2Buf, png2Asset.name);
+
+    let metrics = null;
+    const metricsAsset =
+      target.files.get(`${platform}-metrics.json`) ??
+      (platform === "ios" ? target.files.get("native-metrics.json") : null);
+    if (metricsAsset) {
+      const mBuf = ghDownloadAsset(opts.sourceRepo, metricsAsset.id);
+      metrics = validateNumericMetrics(mBuf, platform);
+    }
+
+    const snapshot = buildSnapshotForPlatform({
+      platform,
+      target,
+      metrics,
+      dims,
+      png1Asset,
+      png2Asset,
+    });
+    newSnapshots.push(snapshot);
+    stagedDownloads.push(
+      { name: png1Asset.name, data: png1Buf },
+      { name: png2Asset.name, data: png2Buf },
+    );
   }
-
-  let nativeMetrics = null;
-  const nativeFile = target.files.get("native-metrics.json") ?? target.files.get("ios-metrics.json");
-  if (nativeFile) {
-    const buf = ghDownloadAsset(opts.sourceRepo, nativeFile.id);
-    nativeMetrics = validateNumericMetrics(buf, "ios-simulator-threert");
-  }
-
-  const sha8 = target.sha12.slice(0, 8);
-  const iosId = `ios-sim-${sha8}`;
-  const webId = `web-${sha8}`;
-
-  const iosSnapshot = {
-    id: iosId,
-    label: `iOS 模拟器原生 ThreeRT（${sha8} · Run ${target.runId}）`,
-    commit: target.sha12,
-    runId: target.runId,
-    host: "iOS Simulator · Native ThreeRT (390×780)",
-    capturedAt: target.createdAt,
-    summary: `同提交（${sha8}）iOS Simulator 原生 ThreeRT 双帧实图${nativeMetrics ? "与白名单性能指标" : ""}，用于与 Web 宿主对照。`,
-    ...(nativeMetrics ? { metrics: nativeMetrics } : {}),
-    frames: {
-      scene1: `images/${target.files.get("ios-1.png").name}`,
-      scene2: `images/${target.files.get("ios-2.png").name}`,
-    },
-  };
-
-  const webSnapshot = {
-    id: webId,
-    label: `Web 优化版 + FPS 采集（${sha8} · Run ${target.runId}）`,
-    commit: target.sha12,
-    runId: target.runId,
-    host: "Web · Chromium SwiftShader (390×780)",
-    capturedAt: target.createdAt,
-    summary: `同提交（${sha8}）Web Chromium SwiftShader 双帧实图${webMetrics ? "与白名单性能指标" : ""}（软件光栅，非真机）。`,
-    ...(webMetrics ? { metrics: webMetrics } : {}),
-    frames: {
-      scene1: `images/${target.files.get("web-1.png").name}`,
-      scene2: `images/${target.files.get("web-2.png").name}`,
-    },
-  };
 
   if (opts.dryRun) {
-    console.log(JSON.stringify({ dryRun: true, runId: target.runId, commit: target.sha12, iosId, webId, hasWebMetrics: Boolean(webMetrics), hasNativeMetrics: Boolean(nativeMetrics) }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          dryRun: true,
+          workflow: resolvedWorkflow,
+          runId: target.runId,
+          commit: target.sha12,
+          syncedPlatforms: newSnapshots.map(s => ({
+            platform: s.platform,
+            id: s.id,
+            renderer: s.renderer,
+            gpuAccelerated: s.gpuAccelerated,
+            hasMetrics: Boolean(s.metrics),
+          })),
+          pendingPlatforms: pendingPlatforms.map(p => ({
+            platform: p,
+            status: PLATFORM_SPECS[p].defaultStatusLabel,
+          })),
+        },
+        null,
+        2,
+      ),
+    );
     return;
   }
 
   mkdirSync(imagesDir, { recursive: true });
-  for (const name of requiredPngs) {
-    const asset = target.files.get(name);
-    const dest = join(imagesDir, asset.name);
+  for (const item of stagedDownloads) {
+    const dest = join(imagesDir, item.name);
     if (!existsSync(dest)) {
-      const data = ghDownloadAsset(opts.sourceRepo, asset.id);
-      writeFileSync(dest, data);
+      writeFileSync(dest, item.data);
     }
   }
 
-  const remaining = (manifest.snapshots ?? []).filter(
-    s => s.id !== iosId && s.id !== webId,
-  );
+  const replacedKeys = new Set(newSnapshots.map(s => `${s.platform}:${s.commit}`));
+  const replacedIds = new Set(newSnapshots.map(s => s.id));
+  const remaining = (manifest.snapshots ?? [])
+    .filter(s => !replacedIds.has(s.id) && !replacedKeys.has(`${inferSnapshotPlatform(s)}:${s.commit}`))
+    .map(s => ({ ...inferStructuredFields(s), ...s }));
+
+  const mergedSnapshots = [...newSnapshots, ...remaining];
+  const platformsCatalog = buildPlatformsCatalog(mergedSnapshots);
+  const sha8 = target.sha12.slice(0, 8);
+  const readyNames = readyPlatforms.map(p => PLATFORM_SPECS[p].name).join(" / ");
+  const pendingSummary = pendingPlatforms.length
+    ? `；暂未采集平台（${pendingPlatforms.map(p => `${PLATFORM_SPECS[p].name}：${PLATFORM_SPECS[p].defaultStatusLabel}`).join("、")}）已标记占位`
+    : "";
+
+  const leftCandidate =
+    newSnapshots.find(s => s.platform === "web") ??
+    newSnapshots[0] ??
+    mergedSnapshots[0];
+  const rightCandidate =
+    newSnapshots.find(s => s.id !== leftCandidate?.id && s.gpuAccelerated) ??
+    newSnapshots.find(s => s.id !== leftCandidate?.id) ??
+    mergedSnapshots.find(s => s.id !== leftCandidate?.id) ??
+    leftCandidate;
+
   manifest.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  manifest.banner = `最新双宿主实图（${sha8} · Run ${target.runId}），默认对比同提交 Web（Chromium SwiftShader）vs iOS 模拟器（原生 ThreeRT）${nativeMetrics && webMetrics ? "并附带双端白名单性能指标" : ""}。`;
-  manifest.defaultLeft = webId;
-  manifest.defaultRight = iosId;
-  manifest.snapshots = [iosSnapshot, webSnapshot, ...remaining];
+  manifest.banner = `已同步 ${readyNames} 实图与白名单指标（${sha8} · Run ${target.runId}）${pendingSummary}。`;
+  if (leftCandidate) manifest.defaultLeft = leftCandidate.id;
+  if (rightCandidate) manifest.defaultRight = rightCandidate.id;
+  manifest.platforms = platformsCatalog;
+  manifest.snapshots = mergedSnapshots;
 
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
-  console.log(`Synced run ${target.runId} (${sha8}): web=${Boolean(webMetrics)}, native=${Boolean(nativeMetrics)}`);
+  console.log(
+    `Synced run ${target.runId} (${sha8}) [${resolvedWorkflow}]: ready=[${readyPlatforms.join(",")}] pending=[${pendingPlatforms.join(",")}]`,
+  );
 }
 
 main();
