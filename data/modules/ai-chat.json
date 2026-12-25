@@ -7,24 +7,24 @@
   "packageId": "cn.lovappen.pocketfun.aichat",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 55,
-  "summary": "对话列表、SSE 流式渲染、FunApp 紫罗兰视图与单元测试已通过 PR #292 合入 main（25902412），Ubuntu/Windows CI 全绿；待全业务入口总装、UI 实图采集及上线前费用边界双审与长聊语义验收。",
+  "progress": 65,
+  "summary": "对话列表、SSE 流式渲染与紫罗兰视图已通过 PR #292 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航、AnimatedPageStack 过场动画与会话隔离总装；待自动探索采集 UI 实图及上线前费用边界双审与长聊语义验收。",
   "description": "提供角色日常陪伴对话、开放剧情分支推进、历史消息分页与语音播报入口；涉及第三方模型按量费用，上线前须通过独立双重 Review 与可计数费用回归。",
-  "latestCommit": "25902412",
+  "latestCommit": "163efa64",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T14:30:00Z",
+  "updatedAt": "2026-12-25T15:15:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已接线总装·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
     { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待联调", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
     { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待联调", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
     { "title": "底座 AI 聊天会话桥接与消息体大小保护", "status": "passed", "scope": "Foundation SDK", "evidence": "底座聊天桥接与单测已合入主线。" },
-    { "title": "对话列表、SSE 流式渲染与 FunApp 紫罗兰视图单测", "status": "passed", "scope": "Guest UI", "evidence": "PR #292 已合入 main（25902412），Ubuntu/Windows CI 全绿；待全业务入口总装与 UI 实图采集。" },
-    { "title": "扣费/拒答/断流/重复投递边界回归与独立双重 Review", "status": "in_progress", "scope": "Cost Guard", "evidence": "批次 3 强制要求上线前完成费用放大边界自动化回归、独立双审与长聊语义验收。" }
+    { "title": "对话列表、SSE 流式渲染视图与 5 Tab 宿主总装接线", "status": "passed", "scope": "Guest UI", "evidence": "PR #292（25902412）完成视图与单测，PR #302（163efa64）已完成 BusinessDomainsHost 5 Tab 导航与会话隔离接线。" },
+    { "title": "UI 自动探索实图采集、费用边界回归双审与长聊语义验收", "status": "in_progress", "scope": "Cost Guard", "evidence": "已接入自动探索二级页路径；批次 3 强制要求上线前完成实图采集、费用放大边界自动化回归、独立双审与长聊语义验收。" }
   ],
   "blockers": [
-    "待全业务入口总装并采集 UI 实图；上线前须完成费用放大边界双审与长聊语义验收"
+    "待运行 explore-and-publish 采集二级页 UI 实图；上线前须完成费用放大边界双审与长聊语义验收"
   ],
   "snapshots": []
 }

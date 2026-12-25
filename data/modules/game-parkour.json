@@ -7,23 +7,23 @@
   "packageId": "cn.lovappen.parkour",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 25,
-  "summary": "独立 Pocket 游戏包已在分支 feat/game-parkour 提交推送并进入独立审查阶段（R1），尚未合入 main；合入后将接入游戏目录与 UI 自动探索实图。",
+  "progress": 55,
+  "summary": "独立 Pocket 游戏包已完成实现、物理碰撞单测与独立审查，PR #305 已合入 main（3051472e），自动探索脚本已补齐包映射；待接入宇宙游戏目录与 UI 自动探索实图采集。",
   "description": "横/纵向物理跑酷联动小游戏，包含障碍躲避、道具拾取、音效反馈、设备节拍输出与成绩上传。",
-  "latestCommit": null,
+  "latestCommit": "3051472e",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T14:30:00Z",
+  "updatedAt": "2026-12-25T15:15:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "分支独立审查中", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已合入主线·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "物理碰撞、关卡节拍、确定性回放单测与 R1 独立审查", "status": "in_progress", "scope": "Gameplay", "evidence": "独立包已在分支 feat/game-parkour 提交推送，当前处于独立审查阶段，尚未合入 main。" },
-    { "title": "UI 视觉截图、音频播放与后端结算契约确认", "status": "not_started", "scope": "UI / Server", "evidence": "待审查通过合入 main 后接入目录并明确跑酷结算服务归属。" }
+    { "title": "物理碰撞、关卡节拍、确定性回放单测与 R1 独立审查", "status": "passed", "scope": "Gameplay", "evidence": "PR #305 已合入 main（3051472e），单测与独立审查意见全部关闭。" },
+    { "title": "UI 视觉截图、音频播放与后端结算契约确认", "status": "in_progress", "scope": "UI / Server", "evidence": "独立包已合入主线并补齐自动探索包映射，待接入宇宙目录、采集实图并确认跑酷结算服务归属。" }
   ],
   "blockers": [
-    "独立包分支 feat/game-parkour 处于独立审查阶段，尚未合入 main"
+    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集"
   ],
   "snapshots": []
 }

@@ -6,16 +6,16 @@
  * Supports two seamlessly integrated modes:
  * 1. Native probe passthrough: if PocketFun already includes `scripts/probe-harness/run-full-probe.mjs`,
  *    can ingest its `probe-summary.json` directly via `--probe-summary <path>`.
- * 2. Built-in dynamic Pocket Web Explorer: reads `pocket.system.json`, launches Chromium
- *    on `dist/web`, dynamically explores all 5 SystemUI tabs (offline + synthetic authenticated)
- *    plus every catalog game (War of Cyberspace, VoltWing, etc.), captures crisp PNG screenshots,
- *    performs blank-frame & dirty-text (`NaN`/`undefined`) & zero-console-error checks, and emits
- *    a strictly sanitized Acceptance Bundle (`bundle.json` + `media/<moduleId>/*.png`).
+ * 2. Built-in dynamic Pocket Web Explorer: reads `dist/web`, launches Chromium,
+ *    dynamically explores all 5 SystemUI tabs + secondary business domain pages
+ *    plus every mapped standalone game package (all 11 Pocket games), captures crisp PNG
+ *    screenshots, performs blank-frame & dirty-text (`NaN`/`undefined`) & zero-console-error
+ *    checks, and emits a strictly sanitized Acceptance Bundle (`bundle.json` + `media/<moduleId>/*.png`).
  *
  * Never logs private source code, credentials, tokens, or raw browser logs.
  */
 
-import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, extname, join, resolve, sep } from "node:path";
@@ -46,6 +46,141 @@ const TAB_ROUTES = [
   { index: 3, key: "tab_events", moduleId: "tab-activity", sceneKey: "events_offline", label: "活动 Tab" },
   { index: 4, key: "tab_profile", moduleId: "tab-profile", sceneKey: "profile_offline", label: "我的 Tab" },
 ];
+
+// Visible Chinese entry labels on each root tab -> Dashboard moduleId mapping.
+// Each entry is explored best-effort inside try/catch; missing entries never abort exploration.
+const TAB_SECONDARY_ROUTES = {
+  tab_devices: [
+    {
+      texts: ["万能遥控"],
+      moduleId: "universal-controller",
+      sceneKey: "universal_controller_home",
+      label: "万能遥控器（自由控频面板）",
+    },
+    {
+      texts: ["元力榜"],
+      moduleId: "power-rank",
+      sceneKey: "power_rank_list",
+      label: "元力排行榜与隐私设置",
+    },
+    {
+      texts: ["更多玩法", "秘密花园"],
+      moduleId: "scepter-garden",
+      sceneKey: "scepter_garden_home",
+      label: "女王的秘密花园（房间列表）",
+      subEntries: [
+        {
+          texts: ["角色召唤图鉴"],
+          moduleId: "character-summon",
+          sceneKey: "character_summon_catalog",
+          label: "元梦天使 · 角色召唤图鉴",
+          popsOwnRoute: true,
+        },
+      ],
+    },
+    {
+      texts: ["远程互动 · 口令建房", "远程互动"],
+      moduleId: "remote-interaction",
+      sceneKey: "remote_interaction_hub",
+      label: "远程互动 · 口令建房主页",
+    },
+  ],
+  tab_square: [
+    {
+      texts: ["波形广场 · 社区波形库", "波形广场"],
+      moduleId: "wave-square",
+      sceneKey: "wave_square_feed",
+      label: "波形广场 · 社区波形库",
+    },
+    {
+      texts: ["情报局 & 花火视频", "情报局"],
+      moduleId: "intelligence-agency",
+      sceneKey: "intelligence_feed",
+      label: "元力情报局 · 资讯流",
+      subEntries: [
+        {
+          texts: ["花火视频"],
+          moduleId: "meta-fire-spark",
+          sceneKey: "meta_fire_spark_list",
+          label: "元力火种 · 花火视频列表",
+          popsOwnRoute: false,
+        },
+      ],
+    },
+  ],
+  tab_universe: [
+    {
+      texts: ["进入陪伴", "AI 陪伴 · 角色记忆库", "AI 陪伴"],
+      moduleId: "ai-chat",
+      sceneKey: "ai_chat_characters",
+      label: "AI 陪伴 · 角色列表与记忆库",
+    },
+  ],
+  tab_events: [
+    {
+      texts: ["皮肤与场景装扮商城", "装扮商城"],
+      moduleId: "cosmetic-mall",
+      sceneKey: "cosmetic_mall_catalog",
+      label: "皮肤与场景装扮商城",
+    },
+    {
+      texts: ["会员与元力币钱包", "会员钱包"],
+      moduleId: "commerce-wallet",
+      sceneKey: "commerce_wallet_hub",
+      label: "会员与元力币钱包",
+    },
+  ],
+  tab_profile: [
+    {
+      texts: ["成就"],
+      moduleId: "meta-archive",
+      sceneKey: "meta_archive_achievements",
+      label: "元力档案 · 成就与记忆图鉴",
+    },
+    {
+      texts: ["元力存档"],
+      moduleId: "meta-archive",
+      sceneKey: "meta_archive_history",
+      label: "元力档案 · 设备连接历史",
+    },
+    {
+      texts: ["硬件与OTA"],
+      moduleId: "tab-profile",
+      sceneKey: "profile_mine_center",
+      label: "我的 · 硬件与资料中心",
+      subEntries: [
+        {
+          texts: ["OTA"],
+          moduleId: "tab-profile",
+          sceneKey: "profile_mine_ota",
+          label: "我的 · 固件 OTA 升级页",
+          popsOwnRoute: false,
+        },
+      ],
+    },
+    {
+      texts: ["消息中心"],
+      moduleId: "message-center",
+      sceneKey: "message_center_inbox",
+      label: "消息中心 · 收件箱",
+    },
+  ],
+};
+
+// Complete packageId -> Dashboard moduleId map for all 11 standalone Pocket games.
+const GAME_PACKAGE_MAP = {
+  "cn.lovappen.warofcyberspace": { moduleId: "warofcyberspace", label: "赛博之战" },
+  "cn.lovappen.voltwing": { moduleId: "voltwing", label: "霆翼 · VOLT WING" },
+  "cn.lovappen.metaroom": { moduleId: "metaroom", label: "Meta 调校室 · 元力补完计划" },
+  "cn.lovappen.posegacha": { moduleId: "pose-gacha", label: "Pose 扭蛋机" },
+  "cn.lovappen.foreplaywheel": { moduleId: "foreplay-wheel", label: "升温轮盘" },
+  "cn.lovappen.ncj": { moduleId: "ncj-control", label: "经典模式控制（NCJ1 / NCJ2）" },
+  "cn.lovappen.jump": { moduleId: "game-jump", label: "元力跳一跳" },
+  "cn.lovappen.toyc": { moduleId: "toyc-rhythm", label: "音乐律动 · ToyC" },
+  "cn.lovappen.parkour": { moduleId: "game-parkour", label: "极限跑酷" },
+  "cn.lovappen.story": { moduleId: "interactive-story", label: "星契 · 互动剧情与互动视频" },
+  "cn.lovappen.supplydepot": { moduleId: "supply-depot", label: "元力补给站 · 训练营" },
+};
 
 function parseArgs(argv) {
   const opts = {
@@ -252,6 +387,131 @@ async function saveShot(page, outDir, moduleId, sha12, runId, sceneKey) {
   return `media/${moduleId}/${fileName}`;
 }
 
+async function readInspectFingerprint(page) {
+  return page
+    .evaluate(async () => {
+      if (!window.testRuntime?.inspect) return "";
+      const res = await window.testRuntime.inspect();
+      const nodes = Array.isArray(res?.nodes) ? res.nodes : [];
+      return nodes
+        .filter((n) => n && n.visible !== false && typeof n.text === "string" && n.text.trim())
+        .map((n) => n.text.trim())
+        .slice(0, 80)
+        .join("|");
+    })
+    .catch(() => "");
+}
+
+async function findTextNodeCenter(page, patterns, opts = {}) {
+  const minY = opts.minY ?? 4;
+  const maxY = opts.maxY ?? VIEWPORT.height - 64;
+  return page
+    .evaluate(
+      async ({ patterns: targets, minY: yMin, maxY: yMax }) => {
+        if (!window.testRuntime?.inspect) return null;
+        const canvas = document.querySelector("#pocket");
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        const inspected = await window.testRuntime.inspect();
+        const nodes = Array.isArray(inspected?.nodes) ? inspected.nodes : [];
+
+        const candidates = [];
+        for (const n of nodes) {
+          if (!n || n.visible === false || typeof n.text !== "string") continue;
+          const text = n.text.trim();
+          if (!text) continue;
+          const b = n.bounds ?? n.rect ?? n.frame ?? n;
+          if (!b || typeof b !== "object") continue;
+          const x = Number(b.x ?? b.left);
+          const y = Number(b.y ?? b.top);
+          const w = Number(b.w ?? b.width);
+          const h = Number(b.h ?? b.height);
+          if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) continue;
+          if (w <= 1 || h <= 1) continue;
+          const cx = x + w / 2;
+          const cy = y + h / 2;
+          if (cx < 2 || cx > rect.width - 2 || cy < yMin || cy > yMax) continue;
+          candidates.push({ text, x: rect.left + cx, y: rect.top + cy });
+        }
+
+        for (const target of targets) {
+          const exact = candidates.find((c) => c.text === target);
+          if (exact) return { x: exact.x, y: exact.y };
+        }
+        for (const target of targets) {
+          const partial = candidates.find((c) => c.text.includes(target));
+          if (partial) return { x: partial.x, y: partial.y };
+        }
+        return null;
+      },
+      { patterns, minY, maxY },
+    )
+    .catch(() => null);
+}
+
+async function findTextNodeWithScroll(page, patterns, opts = {}) {
+  const direct = await findTextNodeCenter(page, patterns, opts);
+  if (direct) return { pt: direct, scrolled: false };
+  try {
+    await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+    await page.mouse.wheel(0, 260);
+    await page.waitForTimeout(240);
+    const afterScroll = await findTextNodeCenter(page, patterns, opts);
+    if (afterScroll) return { pt: afterScroll, scrolled: true };
+    await page.mouse.wheel(0, -260);
+    await page.waitForTimeout(180);
+  } catch {
+    // Ignore scroll errors on non-scrollable views
+  }
+  return { pt: null, scrolled: false };
+}
+
+async function findBackButtonCenter(page, bounds) {
+  const fromTree = await page
+    .evaluate(async () => {
+      if (!window.testRuntime?.inspect) return null;
+      const canvas = document.querySelector("#pocket");
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      const inspected = await window.testRuntime.inspect();
+      const nodes = Array.isArray(inspected?.nodes) ? inspected.nodes : [];
+      for (const n of nodes) {
+        if (!n || n.visible === false) continue;
+        const b = n.bounds ?? n.rect ?? n.frame ?? n;
+        const x = Number(b?.x ?? b?.left);
+        const y = Number(b?.y ?? b?.top);
+        const w = Number(b?.w ?? b?.width);
+        const h = Number(b?.h ?? b?.height);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || w <= 1 || h <= 1) continue;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        if (cx > 110 || cy > 88 || cy < 2) continue;
+        const text = typeof n.text === "string" ? n.text.trim() : "";
+        const debug = String(n.debugName ?? n.id ?? "");
+        if (text === "返回" || text === "‹" || text === "←" || text === "<" || /back/i.test(debug)) {
+          return { x: rect.left + cx, y: rect.top + cy };
+        }
+      }
+      return null;
+    })
+    .catch(() => null);
+  if (fromTree) return fromTree;
+  if (!bounds) return null;
+  return { x: bounds.x + 34, y: bounds.y + 28 };
+}
+
+async function clickBackToRoot(page, bounds, rootFp, maxPops = 2) {
+  for (let attempt = 0; attempt < maxPops; attempt++) {
+    const backPt = await findBackButtonCenter(page, bounds);
+    if (!backPt) break;
+    await page.mouse.click(backPt.x, backPt.y, { delay: 70 });
+    await page.waitForTimeout(420);
+    const currentFp = await readInspectFingerprint(page);
+    if (rootFp && currentFp === rootFp) break;
+  }
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const distWeb = join(opts.sourceRoot, "dist/web");
@@ -410,119 +670,271 @@ async function main() {
         shellMod.sceneAudits[tab.key] = audit;
         shellMod.statesVisited++;
         if (!audit.passed) shellMod.errorCount += audit.issueCount;
+
+        // 1b. Explore secondary business domain pages mounted under this root tab
+        const secondaryEntries = TAB_SECONDARY_ROUTES[tab.key] || [];
+        const rootFp = await readInspectFingerprint(page);
+        for (const sec of secondaryEntries) {
+          let scrolled = false;
+          let entered = false;
+          let extraPops = 0;
+          try {
+            const found = await findTextNodeWithScroll(page, sec.texts, {
+              minY: 4,
+              maxY: (bounds?.height ?? VIEWPORT.height) - 64,
+            });
+            scrolled = found.scrolled;
+            if (!found.pt) continue;
+
+            const secErrorsBefore = sysErrors;
+            await page.mouse.click(found.pt.x, found.pt.y, { delay: 80 });
+            await page.waitForTimeout(420);
+
+            const afterFp = await readInspectFingerprint(page);
+            if (rootFp && afterFp && afterFp === rootFp) {
+              continue;
+            }
+            entered = true;
+
+            const secErrorsDelta = sysErrors - secErrorsBefore;
+            const secAudit = await auditCanvasAndTree(page);
+            const secRel = await saveShot(page, opts.outDir, sec.moduleId, opts.commit, opts.runId, sec.sceneKey);
+            const secMod = ensureMod(sec.moduleId);
+            totalCaptures++;
+
+            secMod.frames[sec.sceneKey] = secRel;
+            secMod.sceneLabels[sec.sceneKey] = `${sec.label}（自动探索 390×844）`;
+            secMod.sceneAudits[sec.sceneKey] = secAudit;
+            secMod.statesVisited++;
+            secMod.actionsExecuted++;
+            secMod.errorCount += secErrorsDelta + (secAudit.passed ? 0 : secAudit.issueCount);
+
+            // Optional nested sub-tab / sub-page capture inside this secondary domain
+            for (const sub of sec.subEntries || []) {
+              try {
+                const subBeforeFp = await readInspectFingerprint(page);
+                const subPt = await findTextNodeCenter(page, sub.texts, {
+                  minY: 48,
+                  maxY: (bounds?.height ?? VIEWPORT.height) - 24,
+                });
+                if (!subPt) continue;
+                const subErrorsBefore = sysErrors;
+                await page.mouse.click(subPt.x, subPt.y, { delay: 80 });
+                await page.waitForTimeout(420);
+
+                const subAfterFp = await readInspectFingerprint(page);
+                if (subBeforeFp && subAfterFp && subAfterFp === subBeforeFp) continue;
+                if (sub.popsOwnRoute) extraPops++;
+
+                const subErrorsDelta = sysErrors - subErrorsBefore;
+                const subAudit = await auditCanvasAndTree(page);
+                const subRel = await saveShot(page, opts.outDir, sub.moduleId, opts.commit, opts.runId, sub.sceneKey);
+                const subMod = ensureMod(sub.moduleId);
+                totalCaptures++;
+
+                subMod.frames[sub.sceneKey] = subRel;
+                subMod.sceneLabels[sub.sceneKey] = `${sub.label}（自动探索 390×844）`;
+                subMod.sceneAudits[sub.sceneKey] = subAudit;
+                subMod.statesVisited++;
+                subMod.actionsExecuted++;
+                subMod.errorCount += subErrorsDelta + (subAudit.passed ? 0 : subAudit.issueCount);
+              } catch {
+                // Non-fatal: continue remaining sub-entries
+              }
+            }
+          } catch {
+            // Non-fatal: single secondary entry failure must never abort exploration
+          } finally {
+            if (entered) {
+              try {
+                await clickBackToRoot(page, bounds, rootFp, 1 + extraPops);
+              } catch {
+                // Non-fatal
+              }
+            }
+            if (scrolled) {
+              try {
+                await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+                await page.mouse.wheel(0, -260);
+                await page.waitForTimeout(180);
+              } catch {
+                // Non-fatal
+              }
+            }
+          }
+        }
       }
       shellMod.errorCount += sysErrors;
       await page.close();
     }
 
-    // 2. Explore War of Cyberspace (cn.lovappen.warofcyberspace)
-    if (existsSync(join(distWeb, "cn.lovappen.warofcyberspace/index.html"))) {
-      const wocMod = ensureMod("warofcyberspace");
-      const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
-      page.setDefaultTimeout(PAGE_TIMEOUT);
-      let wocErrors = 0;
-      page.on("pageerror", () => { wocErrors++; });
+    // 2. Discover and explore all mapped standalone game packages present under dist/web/
+    const discoveredPackages = readdirSync(distWeb, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && Object.hasOwn(GAME_PACKAGE_MAP, entry.name))
+      .map((entry) => entry.name)
+      .sort();
 
-      const resp = await page.goto(`${origin}/cn.lovappen.warofcyberspace/`);
-      if (resp?.ok()) {
-        await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
-        await page.waitForFunction(readCanvasCheck, { type: "paint" });
-        await page.waitForTimeout(350);
+    for (const packageId of discoveredPackages) {
+      if (!existsSync(join(distWeb, packageId, "index.html"))) continue;
+      const gameMeta = GAME_PACKAGE_MAP[packageId];
 
-        // Capture entry screen
-        const entryAudit = await auditCanvasAndTree(page);
-        wocMod.frames.entry = await saveShot(page, opts.outDir, "warofcyberspace", opts.commit, opts.runId, "entry");
-        wocMod.sceneLabels.entry = "入口 / 选关页";
-        wocMod.sceneAudits.entry = entryAudit;
-        wocMod.statesVisited++;
-        totalCaptures++;
-
-        // Click sortie -> battle screen
+      // 2a. Specialized interactive flow for War of Cyberspace (cn.lovappen.warofcyberspace)
+      if (packageId === "cn.lovappen.warofcyberspace") {
+        const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+        page.setDefaultTimeout(PAGE_TIMEOUT);
+        let wocErrors = 0;
+        page.on("pageerror", () => { wocErrors++; });
         try {
-          const sortieHandle = await page.waitForFunction(readCanvasCheck, { rgb: [240, 86, 169], minimum: 300 }, { timeout: 10_000 });
-          const pt = await sortieHandle.jsonValue();
-          await sortieHandle.dispose();
-          if (pt && typeof pt.x === "number") {
-            await page.mouse.click(pt.x, pt.y, { delay: 60 });
-            wocMod.actionsExecuted++;
-            await page.waitForTimeout(700);
-            const battleAudit = await auditCanvasAndTree(page);
-            wocMod.frames.battle = await saveShot(page, opts.outDir, "warofcyberspace", opts.commit, opts.runId, "battle");
-            wocMod.sceneLabels.battle = "战斗画面（第一章）";
-            wocMod.sceneAudits.battle = battleAudit;
+          const resp = await page.goto(`${origin}/${packageId}/`);
+          if (resp?.ok()) {
+            await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+            await page.waitForFunction(readCanvasCheck, { type: "paint" });
+            await page.waitForTimeout(350);
+
+            const wocMod = ensureMod(gameMeta.moduleId);
+            const entryAudit = await auditCanvasAndTree(page);
+            wocMod.frames.entry = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "entry");
+            wocMod.sceneLabels.entry = "入口 / 选关页";
+            wocMod.sceneAudits.entry = entryAudit;
             wocMod.statesVisited++;
             totalCaptures++;
 
-            // Click pause -> pause overlay
-            const pauseHandle = await page.waitForFunction(readCanvasCheck, { rgb: [255, 209, 102], minimum: 100 }, { timeout: 8_000 });
-            const ppt = await pauseHandle.jsonValue();
-            await pauseHandle.dispose();
-            if (ppt && typeof ppt.x === "number") {
-              await page.mouse.click(ppt.x, ppt.y, { delay: 60 });
-              wocMod.actionsExecuted++;
-              await page.waitForTimeout(400);
-              const pauseAudit = await auditCanvasAndTree(page);
-              wocMod.frames.pause = await saveShot(page, opts.outDir, "warofcyberspace", opts.commit, opts.runId, "pause");
-              wocMod.sceneLabels.pause = "战斗暂停菜单";
-              wocMod.sceneAudits.pause = pauseAudit;
-              wocMod.statesVisited++;
-              totalCaptures++;
+            // Click sortie -> battle screen
+            try {
+              const sortieHandle = await page.waitForFunction(readCanvasCheck, { rgb: [240, 86, 169], minimum: 300 }, { timeout: 10_000 });
+              const pt = await sortieHandle.jsonValue();
+              await sortieHandle.dispose();
+              if (pt && typeof pt.x === "number") {
+                await page.mouse.click(pt.x, pt.y, { delay: 60 });
+                wocMod.actionsExecuted++;
+                await page.waitForTimeout(700);
+                const battleAudit = await auditCanvasAndTree(page);
+                wocMod.frames.battle = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "battle");
+                wocMod.sceneLabels.battle = "战斗画面（第一章）";
+                wocMod.sceneAudits.battle = battleAudit;
+                wocMod.statesVisited++;
+                totalCaptures++;
+
+                // Click pause -> pause overlay
+                const pauseHandle = await page.waitForFunction(readCanvasCheck, { rgb: [255, 209, 102], minimum: 100 }, { timeout: 8_000 });
+                const ppt = await pauseHandle.jsonValue();
+                await pauseHandle.dispose();
+                if (ppt && typeof ppt.x === "number") {
+                  await page.mouse.click(ppt.x, ppt.y, { delay: 60 });
+                  wocMod.actionsExecuted++;
+                  await page.waitForTimeout(400);
+                  const pauseAudit = await auditCanvasAndTree(page);
+                  wocMod.frames.pause = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "pause");
+                  wocMod.sceneLabels.pause = "战斗暂停菜单";
+                  wocMod.sceneAudits.pause = pauseAudit;
+                  wocMod.statesVisited++;
+                  totalCaptures++;
+                }
+              }
+            } catch {
+              // Non-fatal if interactive transition times out on slow runner
             }
+            wocMod.errorCount += wocErrors;
           }
         } catch {
-          // Non-fatal if interactive transition times out on slow runner
+          // Non-fatal per-game guard
+        } finally {
+          await page.close();
         }
-        wocMod.errorCount += wocErrors;
+        continue;
       }
-      await page.close();
-    }
 
-    // 3. Explore VoltWing (cn.lovappen.voltwing)
-    if (existsSync(join(distWeb, "cn.lovappen.voltwing/index.html"))) {
-      const vwMod = ensureMod("voltwing");
-      const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 2 });
-      page.setDefaultTimeout(PAGE_TIMEOUT);
-      let vwErrors = 0;
-      page.on("pageerror", () => { vwErrors++; });
-
-      await page.route("**/cn.lovappen.voltwing/", async (route) => {
-        const original = await route.fetch();
-        const body = (await original.text()).replace(
-          "await runtime.mount();",
-          "await runtime.mount(); window.testRuntime = runtime;",
-        );
-        await route.fulfill({ response: original, body });
-      });
-
-      const resp = await page.goto(`${origin}/cn.lovappen.voltwing/`);
-      if (resp?.ok()) {
-        await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
-        await page.waitForFunction(readCanvasCheck, { type: "paint" });
-        await page.waitForTimeout(400);
-
-        const hangarAudit = await auditCanvasAndTree(page);
-        vwMod.frames.hangar = await saveShot(page, opts.outDir, "voltwing", opts.commit, opts.runId, "hangar");
-        vwMod.sceneLabels.hangar = "出击 / 机库界面";
-        vwMod.sceneAudits.hangar = hangarAudit;
-        vwMod.statesVisited++;
-        totalCaptures++;
-
+      // 2b. Specialized interactive flow for VoltWing (cn.lovappen.voltwing)
+      if (packageId === "cn.lovappen.voltwing") {
+        const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 2 });
+        page.setDefaultTimeout(PAGE_TIMEOUT);
+        let vwErrors = 0;
+        page.on("pageerror", () => { vwErrors++; });
         try {
-          await page.locator("#pocket").click({ position: { x: 195, y: (650 * 524) / 600 }, delay: 60 });
-          vwMod.actionsExecuted++;
-          await page.waitForTimeout(900);
-          const battleAudit = await auditCanvasAndTree(page);
-          vwMod.frames.battle = await saveShot(page, opts.outDir, "voltwing", opts.commit, opts.runId, "battle");
-          vwMod.sceneLabels.battle = "STAGE 01 战斗画面";
-          vwMod.sceneAudits.battle = battleAudit;
-          vwMod.statesVisited++;
-          totalCaptures++;
+          await page.route(`**/${packageId}/`, async (route) => {
+            const original = await route.fetch();
+            const body = (await original.text()).replace(
+              "await runtime.mount();",
+              "await runtime.mount(); window.testRuntime = runtime;",
+            );
+            await route.fulfill({ response: original, body });
+          });
+
+          const resp = await page.goto(`${origin}/${packageId}/`);
+          if (resp?.ok()) {
+            await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+            await page.waitForFunction(readCanvasCheck, { type: "paint" });
+            await page.waitForTimeout(400);
+
+            const vwMod = ensureMod(gameMeta.moduleId);
+            const hangarAudit = await auditCanvasAndTree(page);
+            vwMod.frames.hangar = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "hangar");
+            vwMod.sceneLabels.hangar = "出击 / 机库界面";
+            vwMod.sceneAudits.hangar = hangarAudit;
+            vwMod.statesVisited++;
+            totalCaptures++;
+
+            try {
+              await page.locator("#pocket").click({ position: { x: 195, y: (650 * 524) / 600 }, delay: 60 });
+              vwMod.actionsExecuted++;
+              await page.waitForTimeout(900);
+              const battleAudit = await auditCanvasAndTree(page);
+              vwMod.frames.battle = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "battle");
+              vwMod.sceneLabels.battle = "STAGE 01 战斗画面";
+              vwMod.sceneAudits.battle = battleAudit;
+              vwMod.statesVisited++;
+              totalCaptures++;
+            } catch {
+              // Non-fatal
+            }
+            vwMod.errorCount += vwErrors;
+          }
         } catch {
-          // Non-fatal
+          // Non-fatal per-game guard
+        } finally {
+          await page.close();
         }
-        vwMod.errorCount += vwErrors;
+        continue;
       }
-      await page.close();
+
+      // 2c. Generic Pocket standalone game exploration for all remaining mapped games
+      const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+      page.setDefaultTimeout(PAGE_TIMEOUT);
+      let gameErrors = 0;
+      page.on("pageerror", () => { gameErrors++; });
+      page.on("console", (msg) => { if (msg.type() === "error") gameErrors++; });
+      try {
+        await page.route(`**/${packageId}/`, async (route) => {
+          const original = await route.fetch();
+          const body = (await original.text()).replace(
+            "await runtime.mount();",
+            "await runtime.mount(); window.testRuntime = runtime;",
+          );
+          await route.fulfill({ response: original, body });
+        });
+
+        const resp = await page.goto(`${origin}/${packageId}/`);
+        if (resp?.ok()) {
+          await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+          await page.waitForFunction(readCanvasCheck, { type: "paint" });
+          await page.waitForTimeout(400);
+
+          const entryAudit = await auditCanvasAndTree(page);
+          const entryRel = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "entry");
+          const gameMod = ensureMod(gameMeta.moduleId);
+          totalCaptures++;
+
+          gameMod.frames.entry = entryRel;
+          gameMod.sceneLabels.entry = `${gameMeta.label}（主界面）`;
+          gameMod.sceneAudits.entry = entryAudit;
+          gameMod.statesVisited++;
+          gameMod.errorCount += gameErrors + (entryAudit.passed ? 0 : entryAudit.issueCount);
+        }
+      } catch {
+        // Non-fatal: continue exploring remaining games
+      } finally {
+        await page.close();
+      }
     }
 
     const bundle = {
@@ -533,7 +945,9 @@ async function main() {
       capturedAt: nowIso,
       viewport: `${VIEWPORT.width}x${VIEWPORT.height}`,
       totalCaptures,
-      modules: Object.values(moduleBundles).map((m) => ({
+      modules: Object.values(moduleBundles)
+        .filter((m) => Object.keys(m.frames).length > 0)
+        .map((m) => ({
         moduleId: m.moduleId,
         snapshot: {
           id: `web-explore-${sha8}-${opts.runId}`,

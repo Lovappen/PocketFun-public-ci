@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 70,
-  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03 协议与 6 平台 BLE 合规测试套件（Wave 32 写入限流整形已合入）；待真机 GATT 停机时延验收。",
+  "progress": 74,
+  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03 协议与 6 平台 BLE 合规测试套件，并经 PR #302（163efa64）接线元力榜、秘密花园与远程互动二级页入口；待下一轮自动探索实图与真机 GATT 停机时延验收。",
   "description": "国内元力 FUN「设备」Tab 及跨端蓝牙 GATT 会话管理，包含扫描、连接、主设备多槽位切换、自动重连安全空闲策略、急停与固件 OTA。",
-  "latestCommit": "79ee68c6",
+  "latestCommit": "163efa64",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T06:00:00Z",
+  "updatedAt": "2026-12-25T15:15:00Z",
   "sceneLabels": {
     "devices_offline": "设备页（访客 / 未登录态）",
     "devices_authed": "设备页（已登录 / 模拟设备态）"

@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 50,
-  "summary": "活动公告 Tab 骨架与底层 WebView/Legacy MessagePack Bridge 安全校验模块已入仓；待完成国内活动页真实加载与深链回跳 UI 验收。",
+  "progress": 62,
+  "summary": "活动公告 Tab 骨架与底层 WebView/Legacy MessagePack Bridge 安全校验模块已入仓，并经 PR #302（163efa64）接线装扮商城与会员元力币钱包二级页入口；待自动探索实图与国内活动页真实加载联调。",
   "description": "负责活动落地页列表、内嵌受限 WebView 与国内 H5 MessagePack 桥接契约兼容。",
-  "latestCommit": "79ee68c6",
+  "latestCommit": "163efa64",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T06:00:00Z",
+  "updatedAt": "2026-12-25T15:15:00Z",
   "sceneLabels": {
     "events_offline": "活动页（访客 / 空态）",
     "events_authed": "活动页（公告列表 / 展开态）"
