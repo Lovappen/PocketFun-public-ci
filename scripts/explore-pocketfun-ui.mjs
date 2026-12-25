@@ -242,6 +242,82 @@ const GAME_PACKAGE_MAP = {
   "cn.lovappen.supplydepot": { moduleId: "supply-depot", label: "元力补给站 · 训练营" },
 };
 
+// Interactive entry -> active gameplay specs for all 9 standalone games.
+const GAME_INTERACTION_SPECS = {
+  "cn.lovappen.metaroom": {
+    label: "Meta 调校室（序章互动推进）",
+    kind: "pink-cta",
+    minYFrac: 0.24,
+    maxYFrac: 0.55,
+    settleMs: 550,
+    expectAny: ["序章进度 2 / 8", "怎么会这样", "调校室"],
+  },
+  "cn.lovappen.posegacha": {
+    label: "Pose 扭蛋机（抽卡结果 / 互动）",
+    kind: "pink-cta",
+    minYFrac: 0.50,
+    maxYFrac: 0.78,
+    settleMs: 1_200,
+    expectAny: ["扭蛋翻滚中", "胶囊生成中", "再扭一颗", "节奏控制与波形联动"],
+  },
+  "cn.lovappen.foreplaywheel": {
+    label: "升温轮盘（实时转盘运行）",
+    kind: "pink-cta",
+    minYFrac: 0.36,
+    maxYFrac: 0.58,
+    settleMs: 700,
+    expectAny: ["旋转中", "°/s", "当前回合", "再转"],
+  },
+  "cn.lovappen.ncj": {
+    label: "经典模式控制（波形运行态）",
+    kind: "pink-cta",
+    minYFrac: 0.26,
+    maxYFrac: 0.46,
+    settleMs: 550,
+    expectAny: ["运行中", "暂停输出"],
+  },
+  "cn.lovappen.jump": {
+    label: "元力跳一跳（蓄力起跳态）",
+    kind: "violet-cta",
+    minYFrac: 0.60,
+    maxYFrac: 0.84,
+    settleMs: 450,
+    expectAny: ["蓄力中", "松手起跳", "元力跃迁中"],
+  },
+  "cn.lovappen.toyc": {
+    label: "音乐律动 · ToyC（实时演奏态）",
+    kind: "pink-cta",
+    minYFrac: 0.70,
+    maxYFrac: 0.86,
+    settleMs: 650,
+    expectAny: ["暂停演奏", "PLAYING"],
+  },
+  "cn.lovappen.parkour": {
+    label: "极限跑酷（三道极速奔跑）",
+    kind: "pink-cta",
+    minYFrac: 0.30,
+    maxYFrac: 0.52,
+    settleMs: 700,
+    expectAny: ["暂停", "结算"],
+  },
+  "cn.lovappen.story": {
+    label: "星契 · 互动剧情（剧场正文）",
+    kind: "pink-cta",
+    minYFrac: 0.45,
+    maxYFrac: 0.70,
+    settleMs: 600,
+    expectAny: ["章节回溯", "当前波形", "实时输出"],
+  },
+  "cn.lovappen.supplydepot": {
+    label: "元力补给站（课程训练阶段）",
+    kind: "pink-accent",
+    minYFrac: 0.44,
+    maxYFrac: 0.68,
+    settleMs: 600,
+    expectAny: ["实时强度曲线", "实时强度 / 上限", "总进度"],
+  },
+};
+
 function parseArgs(argv) {
   const opts = {
     sourceRoot: null,
@@ -1306,7 +1382,7 @@ async function main() {
           if (targets.length > 0) {
             const subErrorsBefore = sysErrors;
             await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
-            await page.waitForTimeout(420);
+            await page.waitForTimeout(850);
             const afterSub = await readVisibleTextSet(page);
             const diff = diffTextSets(beforeSub.set, afterSub.set);
             if (diff.added.length >= 1 || diff.removed.length >= 1) {
@@ -1359,7 +1435,7 @@ async function main() {
           if (targets.length > 0) {
             const subErrorsBefore = sysErrors;
             await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
-            await page.waitForTimeout(420);
+            await page.waitForTimeout(850);
             const afterSub = await readVisibleTextSet(page);
             const diff = diffTextSets(beforeSub.set, afterSub.set);
             if (diff.added.length >= 1 || diff.removed.length >= 1) {
@@ -1803,6 +1879,90 @@ async function main() {
           gameMod.sceneLabels.entry = `${gameMeta.label}（主界面）`;
           gameMod.sceneAudits.entry = entryAudit;
           gameMod.statesVisited++;
+
+          // Interactive gameplay / active-state capture when spec is configured
+          const spec = GAME_INTERACTION_SPECS[packageId];
+          if (spec) {
+            try {
+              const beforeText = await readVisibleTextSet(page);
+              const ctaPt = await page.evaluate(({ kind, minYFrac, maxYFrac }) => {
+                const canvas = document.querySelector("#pocket");
+                if (!canvas) return null;
+                const rect = canvas.getBoundingClientRect();
+                const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+                const W = Math.round(rect.width);
+                const H = Math.round(rect.height);
+                if (W <= 0 || H <= 0) return null;
+                let pixels = null;
+                let cw = canvas.width;
+                let ch = canvas.height;
+                if (gl) {
+                  pixels = new Uint8Array(cw * ch * 4);
+                  gl.readPixels(0, 0, cw, ch, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+                } else {
+                  const ctx = canvas.getContext("2d");
+                  if (!ctx) return null;
+                  pixels = ctx.getImageData(0, 0, cw, ch).data;
+                }
+                const sx = cw / W;
+                const sy = ch / H;
+                const y0 = Math.max(0, Math.floor(H * minYFrac));
+                const y1 = Math.min(H - 1, Math.ceil(H * maxYFrac));
+                let sumX = 0;
+                let sumY = 0;
+                let count = 0;
+                for (let y = y0; y <= y1; y += 2) {
+                  const py = gl ? Math.max(0, Math.min(ch - 1, ch - 1 - Math.round(y * sy))) : Math.min(ch - 1, Math.round(y * sy));
+                  for (let x = 16; x < W - 16; x += 2) {
+                    const px = Math.min(cw - 1, Math.round(x * sx));
+                    const idx = (py * cw + px) * 4;
+                    const r = pixels[idx];
+                    const g = pixels[idx + 1];
+                    const b = pixels[idx + 2];
+                    let hit = false;
+                    if (kind === "pink-cta") {
+                      hit = r >= 135 && b >= 140 && g <= 105 && r + b >= 315;
+                    } else if (kind === "violet-cta") {
+                      hit = r >= 80 && r <= 155 && g <= 85 && b >= 185;
+                    } else if (kind === "pink-accent") {
+                      hit = r >= 200 && g >= 60 && g <= 135 && b >= 150;
+                    }
+                    if (hit) {
+                      sumX += x;
+                      sumY += y;
+                      count++;
+                    }
+                  }
+                }
+                if (count < 18) return null;
+                return { x: rect.left + sumX / count, y: rect.top + sumY / count };
+              }, spec);
+
+              if (ctaPt && typeof ctaPt.x === "number") {
+                await page.mouse.click(ctaPt.x, ctaPt.y, { delay: 80 });
+                gameMod.actionsExecuted++;
+                await page.waitForTimeout(spec.settleMs ?? 600);
+                const afterText = await readVisibleTextSet(page);
+                const diff = diffTextSets(beforeText.set, afterText.set);
+                const matchedExpected =
+                  !spec.expectAny ||
+                  spec.expectAny.some((kw) => listHasKeyword(afterText.list, kw));
+                if (matchedExpected && (diff.added.length >= 1 || diff.removed.length >= 1)) {
+                  const playAudit = await auditCanvasAndTree(page);
+                  const playRel = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "gameplay");
+                  totalCaptures++;
+                  gameMod.frames.gameplay = playRel;
+                  gameMod.sceneLabels.gameplay = spec.label;
+                  gameMod.sceneAudits.gameplay = playAudit;
+                  gameMod.statesVisited++;
+                  gameMod.errorCount += playAudit.passed ? 0 : playAudit.issueCount;
+                }
+              }
+            } catch {
+              // Non-fatal: keep entry screenshot if gameplay transition missed
+            }
+          }
+
           gameMod.errorCount += gameErrors + (entryAudit.passed ? 0 : entryAudit.issueCount);
         }
       } catch {
