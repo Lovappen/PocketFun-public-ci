@@ -319,16 +319,36 @@ jobs:
                   if (hits.length >= 8) continue;
                   let hitFile = fi;
                   let hitLine = 0;
-                  const ctxEnd = Math.min(lines.length, i + 30);
+                  const stackFrames = [];
+                  let expNum = -1, actNum = -1, whichLen = -1;
+                  const ctxEnd = Math.min(lines.length, i + 40);
                   for (let j = i; j < ctxEnd; j++) {
                     if (j > i && lines[j].startsWith("::endgroup::")) break;
-                    const cand = matchFileIdx(lines[j]);
+                    const l = lines[j];
+                    const cand = matchFileIdx(l);
                     if (cand > 0) {
                       if (hitFile === 0) hitFile = cand;
-                      if (hitLine === 0) {
-                        const lm = lines[j].match(/_test\.dart[:\s]+(\d+)/);
-                        if (lm) hitLine = Number(lm[1]) || 0;
+                      const lm = l.match(/_test\.dart[:\s]+(\d+)/);
+                      if (lm) {
+                        const ln = Number(lm[1]) || 0;
+                        if (hitLine === 0) hitLine = ln;
+                        if (stackFrames.length < 4) stackFrames.push(String(cand) + ":" + String(ln));
                       }
+                    } else if (stackFrames.length < 4) {
+                      const lm2 = l.match(/\.dart[:\s]+(\d+)/);
+                      if (lm2) stackFrames.push("0:" + String(Number(lm2[1]) || 0));
+                    }
+                    if (expNum < 0 && /Expected:/i.test(l)) {
+                      const em = l.match(/<(\d+)>|length of <(\d+)>|(\d+)/);
+                      if (em) expNum = Number(em[1] || em[2] || em[3]);
+                    }
+                    if (actNum < 0 && /Actual:/i.test(l)) {
+                      const am = l.match(/<(\d+)>|(\d+)/);
+                      if (am) actNum = Number(am[1] || am[2]);
+                    }
+                    if (whichLen < 0 && /Which:/i.test(l)) {
+                      const wm = l.match(/<(\d+)>|(\d+)/);
+                      if (wm) whichLen = Number(wm[1] || wm[2]);
                     }
                   }
                   if (hitFile === 0) hitFile = lastFile;
@@ -339,7 +359,9 @@ jobs:
                   else if (/Failed to load|Error: /i.test(ctx)) kind = 4;
                   else if (/Expected:|TestFailure|Actual:/i.test(ctx)) kind = 1;
                   else if (/Exception|StateError|ArgumentError|TypeError|RangeError|FormatException/i.test(ctx)) kind = 5;
-                  const tok = String(hitFile) + "/" + String(hitLine) + "/" + String(kind);
+                  const tok = String(hitFile) + "/" + String(hitLine) + "/" + String(kind) +
+                    "[" + String(expNum) + ":" + String(actNum) + ":" + String(whichLen) + "]" +
+                    (stackFrames.length > 0 ? "(" + stackFrames.join(";") + ")" : "");
                   if (!seen.has(tok) || hits.length < 4) {
                     seen.add(tok);
                     hits.push(tok);
