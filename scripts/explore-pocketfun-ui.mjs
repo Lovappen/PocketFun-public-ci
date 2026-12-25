@@ -814,7 +814,19 @@ async function scanCanvasClickTargets(page, opts = {}) {
             match: (r, g, b) => colorDist(r, g, b, 36, 19, 69) <= 9,
           });
 
-          raw.push(...rankBanners, ...playBorders, ...playDark, ...entryBars);
+          // In the 2x2 play grid on tab_devices, top-right is War of Cyberspace and
+          // bottom-left is VoltWing (both trigger full-page navigation to a game bundle).
+          // Keep only top-left (Universal Controller) and bottom-right (Secret Garden).
+          const isDevicesGameQuadrant = (item) => {
+            const relX = item.x - rect.left;
+            const relY = item.y - rect.top;
+            const isTopRightGame = relX >= W * 0.5 && relY >= 120 && relY < 260;
+            const isBottomLeftGame = relX < W * 0.5 && relY >= 245 && relY <= 375;
+            return isTopRightGame || isBottomLeftGame;
+          };
+          const safePlayBorders = playBorders.filter((item) => !isDevicesGameQuadrant(item));
+          const safePlayDark = playDark.filter((item) => !isDevicesGameQuadrant(item));
+          raw.push(...rankBanners, ...safePlayBorders, ...safePlayDark, ...entryBars);
 
           // Visual band fallback for 2x2 play grid (handles illustrated cover tiles whose
           // artwork overlays the gradient fill/border) derived solely from detected neighbors.
@@ -1341,7 +1353,63 @@ async function main() {
         return 0;
       };
 
+      const passOfflineLoginGateIfShown = async () => {
+        const shown = await page
+          .waitForFunction(
+            async () => {
+              const nodes = (await window.testRuntime?.inspect?.())?.nodes ?? [];
+              return nodes.some((n) => n.text === "登录 / 注册");
+            },
+            undefined,
+            { timeout: 2_500 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        if (!shown) return;
+        await page.waitForTimeout(450);
+        const agreeH = await page.waitForFunction(
+          readCanvasCheck,
+          { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+          { timeout: 10_000 },
+        );
+        const agreeP = await agreeH.jsonValue();
+        await agreeH.dispose();
+        await page.mouse.click(agreeP.x, agreeP.y, { delay: 80 });
+        await page.waitForFunction(async () =>
+          ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+            (n) => n.text === "已同意《用户协议》与《隐私政策》",
+          ),
+        );
+        const enterH = await page.waitForFunction(
+          readCanvasCheck,
+          { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
+          { timeout: 10_000 },
+        );
+        const enterP = await enterH.jsonValue();
+        await enterH.dispose();
+        await page.mouse.click(enterP.x, enterP.y, { delay: 80 });
+        await page.waitForTimeout(550);
+      };
+
+      const recoverSystemUiIfNavigatedAway = async (tabIndex) => {
+        if (page.url().includes("/cn.lovappen.pocketfun/")) return false;
+        const r = await page.goto(`${origin}/cn.lovappen.pocketfun/`);
+        if (!r?.ok()) return true;
+        await page.waitForFunction(() => document.documentElement.dataset.ready === "true" && !!window.testRuntime);
+        await page.waitForFunction(readCanvasCheck, { type: "paint" });
+        await page.waitForTimeout(350);
+        await passOfflineLoginGateIfShown();
+        const b = await canvas.boundingBox();
+        if (tabIndex > 0 && b) {
+          const tx = 8 + ((tabIndex + 0.5) * (b.width - 16)) / 5;
+          await canvas.click({ delay: 80, position: { x: tx, y: b.height - 27 } });
+          await page.waitForTimeout(550);
+        }
+        return true;
+      };
+
       for (const tab of TAB_ROUTES) {
+        await recoverSystemUiIfNavigatedAway(tab.index);
         const errorsBeforeTab = sysErrors;
         if (tab.index > 0 && bounds) {
           const x = 8 + ((tab.index + 0.5) * (bounds.width - 16)) / 5;
@@ -1419,6 +1487,11 @@ async function main() {
               try {
                 await page.mouse.click(pt.x, pt.y, { delay: 80 });
                 await page.waitForTimeout(420);
+
+                // Guard against accidental full-page navigation to a standalone game bundle
+                if (await recoverSystemUiIfNavigatedAway(tab.index)) {
+                  continue;
+                }
 
                 const afterClick = await readVisibleTextSet(page);
                 const diff = diffTextSets(rootSnap.set, afterClick.set);
