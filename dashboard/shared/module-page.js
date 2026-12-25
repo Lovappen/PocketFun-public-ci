@@ -111,15 +111,25 @@ async function initModulePage() {
     rootEl.append(el("div", { class: "banner info", role: "status" }, mod.banner));
   }
   if (mod.hasUi && fresh.state !== "fresh") {
-    rootEl.append(
-      el(
-        "div",
-        { class: "banner", role: "status" },
-        fresh.state === "missing"
-          ? "⚠️ 当前模块包含 UI，但尚未同步最新自动化截图。请触发 `Explore App UI & Publish` 或对应平台矩阵工作流上传实图。"
-          : "⚠️ 当前 UI 截图的提交版本落后于最新进度记录，建议重新运行自动探索工作流刷新截图。",
-      ),
-    );
+    if (mod.status === "not_started") {
+      rootEl.append(
+        el(
+          "div",
+          { class: "banner info", role: "status" },
+          "该模块当前为迁移占位（未开始）。启动开发并接入自动探索 / 跨平台矩阵 CI 后，各端 UI 截图与性能指标将自动同步至此页面。",
+        ),
+      );
+    } else {
+      rootEl.append(
+        el(
+          "div",
+          { class: "banner", role: "status" },
+          fresh.state === "missing"
+            ? "⚠️ 当前模块包含 UI，但尚未同步最新自动化截图。请触发 `Explore App UI & Publish` 或对应平台矩阵工作流上传实图。"
+            : "⚠️ 当前 UI 截图的提交版本落后于最新进度记录，建议重新运行自动探索工作流刷新截图。",
+        ),
+      );
+    }
   }
 
   // Exploration / Layout Doctor summary (if present)

@@ -1,0 +1,27 @@
+{
+  "id": "power-rank",
+  "title": "元力排行榜 & 成就徽章",
+  "category": "feature",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun.rank",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将元力排行榜、角色应援冲榜、设备绑定前后成就统计与徽章墙迁移至 PocketFun。",
+  "description": "整合设备页元力榜入口、周期榜单、成就进度统计与合规权限分级控制（未绑定设备与 U0–U4 展示规则一致）。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "排行榜列表、个人名次条与成就徽章墙 UI", "status": "not_started", "scope": "Guest UI", "evidence": "底座已具备榜单展示校验能力，待开发页面 UI 并截屏。" },
+    { "title": "权限等级门禁与未绑定设备成就隐藏规则回归", "status": "not_started", "scope": "Business Rules", "evidence": "待测试环境只读场景核验。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

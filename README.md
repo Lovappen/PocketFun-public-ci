@@ -10,20 +10,12 @@ The GitHub Pages site serves a multi-page, data-driven acceptance portal split b
 
 | Route | Scope |
 | --- | --- |
-| `/` | Project-wide Acceptance Overview (KPIs, Batch 0–3 progress, module cards, UI freshness, blockers) |
-| `/games/arena-3d/` | 3D Arena — All-platform showcase wall, Side-by-Side / Curtain Slider / Pixel Diff comparator & performance matrix (legacy `/arena-compare/` redirects here) |
-| `/games/arena-2d/` | 2D Arena acceptance progress & cross-platform visual gallery |
-| `/games/warofcyberspace/` | War of Cyberspace — UI captures, Ludus replay & chapter checklist |
-| `/games/voltwing/` | VoltWing — acceptance status, UI captures & link to live sandbox |
-| `/modules/app-shell/` | PocketFun SystemUI shell & five-tab navigation overview |
-| `/modules/tab-devices/` | Devices Tab & 6-platform BLE conformance |
-| `/modules/tab-square/` | Square Tab & Wave Square parity |
-| `/modules/tab-universe/` | Universe Tab & multi-game catalog |
-| `/modules/tab-activity/` | Activity Tab & H5 MessagePack bridge |
-| `/modules/tab-profile/` | Profile Tab, account isolation & OTA UI |
+| `/` | Project-wide Acceptance Overview (KPIs, Batch 0–3 progress, category & stage filters, UI freshness, blockers) |
+| `/games/*/` | Dedicated per-game acceptance pages (14 total: 4 active `arena-3d`, `arena-2d`, `warofcyberspace`, `voltwing` + 10 roadmap placeholders `metaroom`, `scepter-garden`, `supply-depot`, `game-jump`, `game-parkour`, `toyc-rhythm`, `pose-gacha`, `foreplay-wheel`, `ncj-control`, `interactive-story`; legacy `/arena-compare/` redirects to `/games/arena-3d/`) |
+| `/modules/app-shell/`, `/modules/tab-*/` | PocketFun SystemUI shell & five-tab navigation (`tab-devices`, `tab-square`, `tab-universe`, `tab-activity`, `tab-profile`) |
+| `/modules/<feature>/` | Dedicated core business feature pages (12 total: `universal-controller`, `wave-square`, `meta-fire-spark`, `remote-interaction`, `ai-chat`, `cosmetic-mall`, `character-summon`, `meta-archive`, `power-rank`, `intelligence-agency`, `message-center`, `commerce-wallet`) |
 | `/modules/syncdo/` | Desktop SyncDo workspace (macOS / Windows native Flutter host) |
-| `/modules/foundation/` | Guest Foundation SDK (107 modules), Flutter plugins & OHOS packages (non-UI) |
-| `/modules/ota-auth/` | Signed OTA updates & shared auth / dual-host SSO (non-UI) |
+| `/modules/foundation/`, `/modules/ota-auth/` | Non-UI engineering core: Guest Foundation SDK (107 modules), Flutter plugins, OHOS packages, signed OTA & shared auth |
 | `/demos/voltwing/` | Isolated 13-file VoltWing Web WASM playable sandbox (`?perf` diagnostics supported) |
 
 ## Workflows

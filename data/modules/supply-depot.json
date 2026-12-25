@@ -1,0 +1,28 @@
+{
+  "id": "supply-depot",
+  "title": "元力补给站 · 训练营",
+  "category": "game",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.supplydepot",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将元力补给站训练主页、课程计划打卡、设备联动训练与成就体系迁移至 PocketFun。",
+  "description": "涵盖训练课程列表、计划任务打卡、进度统计、小游戏入口聚合及设备支持检测。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "训练课程、计划任务与服务端 API 契约对齐", "status": "not_started", "scope": "API / Spec", "evidence": "待核对训练接口与权限分级规则。" },
+    { "title": "补给站主页、训练播放与结算 UI 实现及截屏验收", "status": "not_started", "scope": "UI / Gameplay", "evidence": "待接入自动探索截屏。" },
+    { "title": "关联小游戏跳转与设备联动安全门禁", "status": "not_started", "scope": "Integration", "evidence": "待与跳一跳/极限跑酷联调。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

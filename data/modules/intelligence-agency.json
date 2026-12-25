@@ -1,0 +1,27 @@
+{
+  "id": "intelligence-agency",
+  "title": "元力情报局 · 官方资讯与公告",
+  "category": "feature",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun.intel",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将元力情报局官方资讯流、版本公告、角色情报详情与首页弹窗跳转迁移至 PocketFun。",
+  "description": "承接官方内容发布、版本更新说明、活动预热与图文详情浏览。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "情报列表、图文详情与首页公告弹窗 UI 实现", "status": "not_started", "scope": "Guest UI", "evidence": "待启动开发并接入自动探索截屏。" },
+    { "title": "富文本安全渲染与站内深链跳转白名单校验", "status": "not_started", "scope": "Security / DeepLink", "evidence": "待联调深链路由。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

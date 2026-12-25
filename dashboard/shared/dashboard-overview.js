@@ -29,7 +29,7 @@ async function initOverview() {
 
   const filterState = {
     category: "all",
-    attentionOnly: false,
+    stage: "all", // all | active | not_started | attention
   };
 
   rootEl.innerHTML = "";
@@ -80,7 +80,7 @@ async function initOverview() {
       el("span", { class: "kpi-label" }, "项目整体完成度"),
       el("div", { class: "kpi-value" }, `${summary.overallProgress ?? 0}%`),
       el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: { width: `${summary.overallProgress ?? 0}%` } })),
-      el("span", { class: "kpi-sub" }, `已验收 ${summary.acceptedCount ?? 0} · 待验收 ${summary.readyForQaCount ?? 0} · 开发中 ${summary.inProgressCount ?? 0}`),
+      el("span", { class: "kpi-sub" }, `已验收 ${summary.acceptedCount ?? 0} · 待验 ${summary.readyForQaCount ?? 0} · 开发中 ${summary.inProgressCount ?? 0} · 待启动 ${summary.notStartedCount ?? 0}`),
     ),
     el(
       "div",
@@ -142,6 +142,7 @@ async function initOverview() {
     ["all", `全部 (${modules.length})`],
     ["game", `游戏 (${modules.filter((m) => m.category === "game").length})`],
     ["app-tab", `主应用五 Tab (${modules.filter((m) => m.category === "app-tab").length})`],
+    ["feature", `核心业务功能 (${modules.filter((m) => m.category === "feature").length})`],
     ["workspace", `桌面 SyncDo (${modules.filter((m) => m.category === "workspace").length})`],
     ["infra", `底座与认证 (${modules.filter((m) => m.category === "infra").length})`],
   ];
@@ -164,20 +165,31 @@ async function initOverview() {
     );
   }
 
-  const attentionBtn = el(
-    "button",
-    {
-      type: "button",
-      class: "btn sm",
-      onClick: () => {
-        filterState.attentionOnly = !filterState.attentionOnly;
-        attentionBtn.classList.toggle("active", filterState.attentionOnly);
-        renderModuleGrid();
-      },
-    },
-    "仅看缺图 / 阻塞",
-  );
-  filterBar.append(catSeg, attentionBtn);
+  const stageSeg = el("div", { class: "seg-group" });
+  for (const [stVal, stLabel] of [
+    ["all", "全部状态"],
+    ["active", "进行中 / 待验"],
+    ["not_started", "未开始占坑"],
+    ["attention", "缺图 / 阻塞"],
+  ]) {
+    stageSeg.append(
+      el(
+        "button",
+        {
+          type: "button",
+          "data-stage": stVal,
+          class: stVal === "all" ? "active" : "",
+          onClick: () => {
+            filterState.stage = stVal;
+            stageSeg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.stage === stVal));
+            renderModuleGrid();
+          },
+        },
+        stLabel,
+      ),
+    );
+  }
+  filterBar.append(catSeg, stageSeg);
 
   const gridContainer = el("div", { class: "module-grid" });
   moduleSection.append(
@@ -190,9 +202,11 @@ async function initOverview() {
     gridContainer.innerHTML = "";
     const filtered = modules.filter((m) => {
       if (filterState.category !== "all" && m.category !== filterState.category) return false;
-      if (filterState.attentionOnly) {
+      if (filterState.stage === "active" && m.status === "not_started") return false;
+      if (filterState.stage === "not_started" && m.status !== "not_started") return false;
+      if (filterState.stage === "attention") {
         const fresh = computeFreshness(m);
-        const needsShot = m.hasUi && fresh.state !== "fresh";
+        const needsShot = m.hasUi && m.status !== "not_started" && fresh.state !== "fresh";
         const hasBlocker = m.status === "blocked" || (m.blockerCount || 0) > 0;
         if (!needsShot && !hasBlocker) return false;
       }
@@ -214,8 +228,8 @@ async function initOverview() {
           el(
             "div",
             { class: "module-thumb-placeholder" },
-            el("strong", {}, mod.hasUi ? "UI 截图待采集" : "工程 / 能力底座模块（无 UI）"),
-            el("span", {}, mod.hasUi ? "运行自动探索 CI 后将自动展示最新界面预览" : (mod.headlineMetric || "查看自动化测试与覆盖矩阵 →")),
+            el("strong", {}, mod.status === "not_started" ? "待启动 · 迁移占位" : (mod.hasUi ? "UI 截图待采集" : "工程 / 能力底座模块（无 UI）")),
+            el("span", {}, mod.status === "not_started" ? "排期开发中，启动后由自动探索 CI 回传各端 UI 截图" : (mod.hasUi ? "运行自动探索 CI 后将自动展示最新界面预览" : (mod.headlineMetric || "查看自动化测试与覆盖矩阵 →"))),
           ),
         );
       }
@@ -226,7 +240,14 @@ async function initOverview() {
           { class: "module-thumb-badges" },
           el("span", { class: "badge muted", style: { background: "rgba(12,15,22,0.82)" } }, CATEGORY_META[mod.category]?.label || mod.category),
           mod.hasUi
-            ? el("span", { class: `badge ${fresh.state === "fresh" ? "accepted" : "warn"}`, style: { background: "rgba(12,15,22,0.84)" } }, fresh.label)
+            ? el(
+                "span",
+                {
+                  class: `badge ${fresh.state === "fresh" ? "accepted" : (mod.status === "not_started" ? "muted" : "warn")}`,
+                  style: { background: "rgba(12,15,22,0.84)" },
+                },
+                mod.status === "not_started" && fresh.state !== "fresh" ? "待启动" : fresh.label,
+              )
             : el("span", { class: "badge purple", style: { background: "rgba(12,15,22,0.84)" } }, "非 UI"),
         ),
       );

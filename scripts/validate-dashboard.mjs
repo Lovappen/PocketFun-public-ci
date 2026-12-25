@@ -20,7 +20,7 @@ const ALLOWED_STATUSES = new Set([
   "accepted", "ready_for_qa", "in_progress", "blocked", "not_started",
   "ready", "passed", "failed", "pending",
 ]);
-const ALLOWED_CATEGORIES = new Set(["game", "app-tab", "workspace", "infra"]);
+const ALLOWED_CATEGORIES = new Set(["game", "app-tab", "feature", "workspace", "infra"]);
 const SAFE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const SAFE_MEDIA_RE = /^media\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(png|webp)$/;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;

@@ -1,0 +1,27 @@
+{
+  "id": "game-parkour",
+  "title": "极限跑酷",
+  "category": "game",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.parkour",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将补给站小游戏「极限跑酷」重构为独立 Pocket 游戏包并理清服务端结算归属。",
+  "description": "横/纵向物理跑酷联动小游戏，包含障碍躲避、道具拾取、音效反馈、设备节拍输出与成绩上传。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "物理碰撞、关卡节拍与确定性回放单测", "status": "not_started", "scope": "Gameplay", "evidence": "待建立独立 Pocket 游戏包。" },
+    { "title": "UI 视觉截图、音频播放与后端结算契约确认", "status": "not_started", "scope": "UI / Server", "evidence": "待明确跑酷结算服务归属后联调。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}
