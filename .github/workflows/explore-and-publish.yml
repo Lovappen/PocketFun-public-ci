@@ -13,6 +13,14 @@ on:
         required: false
         default: true
         type: boolean
+      runner:
+        description: "GitHub-hosted runner for Web build & UI exploration"
+        required: false
+        default: windows-2022
+        type: choice
+        options:
+          - windows-2022
+          - macos-latest
   schedule:
     - cron: "0 2 * * *"
 
@@ -21,8 +29,11 @@ permissions: {}
 jobs:
   explore:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'windows-2022' }}
     timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
     concurrency:
       group: pages-data-writer
       cancel-in-progress: false
@@ -93,6 +104,16 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/pocketfun"
           isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            for name in SystemRoot SYSTEMROOT SystemDrive SYSTEMDRIVE WINDIR ComSpec COMSPEC PATHEXT OS MSYSTEM \
+                USERPROFILE HOMEDRIVE HOMEPATH APPDATA LOCALAPPDATA PROGRAMDATA \
+                ProgramFiles PROGRAMFILES 'ProgramFiles(x86)' 'PROGRAMFILES(X86)' ProgramW6432 PROGRAMW6432 TEMP TMP \
+                NUMBER_OF_PROCESSORS PROCESSOR_ARCHITECTURE; do
+              if [[ -n "${!name-}" ]]; then
+                isolated+=("${name}=${!name}")
+              fi
+            done
+          fi
           rc=0
           "${isolated[@]}" npm run build:web >/dev/null 2>&1 || rc=$?
           if (( rc != 0 )); then
@@ -107,7 +128,7 @@ jobs:
           pw_dir="$RUNNER_TEMP/pw-runtime"
           mkdir -p "$pw_dir"
           npm install --no-audit --no-fund --no-package-lock --ignore-scripts --prefix "$pw_dir" playwright@1.57.0 >/dev/null 2>&1
-          "$pw_dir/node_modules/.bin/playwright" install chromium >/dev/null 2>&1
+          node "$pw_dir/node_modules/playwright/cli.js" install chromium >/dev/null 2>&1
 
       - name: Run full-app UI auto-exploration and capture sanitized screenshots
         env:
