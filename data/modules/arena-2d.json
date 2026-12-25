@@ -7,21 +7,21 @@
   "packageId": "cn.lovappen.arena2d",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 60,
-  "summary": "已完成 Wave 0 架构规格冻结、Wave 1 核心/桥接/导入、Wave 2 HUD/原生/Web 分支与 Wave 3 零泄露 CI 门禁脚本；待合入 main 并跑通首批视觉截图采集。",
+  "progress": 85,
+  "summary": "已完成 Wave 0–4 全量交付、无损性能与动态画质 API、零泄露 CI 门禁，并通过 arena2d-platform-matrix.yml 点亮 Web / iOS / macOS / Windows / Linux 5 端双帧实图与白名单指标采集。",
   "description": "2D 互动场独立 Pocket 包，采用与 3D 互动场对齐的跨端资产预算、QuickJS 红线检查与视觉门禁流水线。",
-  "latestCommit": "1eacb1f12f6c",
-  "latestRunId": "51762834287",
-  "updatedAt": "2026-12-25T09:29:30Z",
+  "latestCommit": "637f49cdcaac",
+  "latestRunId": "51795532815",
+  "updatedAt": "2026-12-25T14:27:47Z",
   "platforms": [
     {
       "platform": "web",
       "name": "Web",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "web-1eacb1f1",
-      "commit": "1eacb1f12f6c",
-      "runId": "51762834287",
+      "latestSnapshotId": "web-637f49cd",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
       "renderer": "Spine 4.2 · WebGL2/Canvas",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader"
@@ -29,11 +29,11 @@
     {
       "platform": "ios",
       "name": "iOS",
-      "status": "pending",
-      "statusLabel": "待采集",
-      "latestSnapshotId": null,
-      "commit": null,
-      "runId": null,
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "ios-d71ac3ee",
+      "commit": "d71ac3ee58e9",
+      "runId": "51793688781",
       "renderer": "Pocket Flutter · Spine 4.2",
       "gpuAccelerated": true,
       "environment": "GitHub macos-15 · iOS Simulator"
@@ -41,11 +41,11 @@
     {
       "platform": "macos",
       "name": "macOS",
-      "status": "pending",
-      "statusLabel": "待采集",
-      "latestSnapshotId": null,
-      "commit": null,
-      "runId": null,
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "macos-637f49cd",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
       "renderer": "Pocket Flutter · Spine 4.2",
       "gpuAccelerated": true,
       "environment": "GitHub macos-15 · macOS Desktop"
@@ -65,11 +65,11 @@
     {
       "platform": "windows",
       "name": "Windows",
-      "status": "pending",
-      "statusLabel": "待采集",
-      "latestSnapshotId": null,
-      "commit": null,
-      "runId": null,
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "windows-637f49cd",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
       "renderer": "Pocket Flutter · Spine 4.2",
       "gpuAccelerated": true,
       "environment": "GitHub windows-2022 · Windows Desktop"
@@ -77,11 +77,11 @@
     {
       "platform": "linux",
       "name": "Linux",
-      "status": "pending",
-      "statusLabel": "待采集",
-      "latestSnapshotId": null,
-      "commit": null,
-      "runId": null,
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "linux-637f49cd",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
       "renderer": "Pocket Flutter · Spine 4.2",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Linux Desktop (Xvfb)"
@@ -120,21 +120,163 @@
     },
     {
       "title": "双宿主首轮 UI 自动化截屏与对比验收",
-      "status": "in_progress",
+      "status": "passed",
       "scope": "Web / Native",
-      "evidence": "已通过 arena2d-platform-matrix.yml 同步 Web 实图与白名单指标（1eacb1f1 · Run 51762834287）。"
+      "evidence": "已通过 arena2d-platform-matrix.yml 同步 Web / iOS / macOS / Windows / Linux 实图与白名单指标（637f49cd · Run 51795532815）。"
     }
   ],
   "blockers": [
-    "非 Web 原生宿主（iOS / macOS / Android / Windows / Linux）待补齐 scripts/ci-arena2d-<platform>.sh 采集脚本并合入主线"
+    "非 Web 原生宿主（Android / OHOS）待后续补齐模拟器/真机采集接入"
   ],
   "snapshots": [
     {
-      "id": "web-1eacb1f1",
+      "id": "web-637f49cd",
       "platform": "web",
       "renderer": "Spine 4.2 · WebGL2/Canvas",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web Chromium Spine 4.2（637f49cd · Run 51795532815）",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
+      "host": "Web · Chromium Spine2D (390×780)",
+      "capturedAt": "2026-12-25T14:07:02Z",
+      "summary": "同提交（637f49cd）Web 端（Spine 4.2 · WebGL2/Canvas）2D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "web-chromium-spine2d",
+        "drawCalls": 3,
+        "firstFrameMs": 74,
+        "fps": 61.26,
+        "frameMsP50": 16.6,
+        "frameMsP95": 21,
+        "peakMemoryMb": 0.25,
+        "renderHeight": 780,
+        "renderWidth": 390,
+        "samples": 24,
+        "triangles": 440
+      },
+      "frames": {
+        "scene1": "media/arena-2d/637f49cdcaac-51795532815-1-web-1.png",
+        "scene2": "media/arena-2d/637f49cdcaac-51795532815-1-web-2.png"
+      }
+    },
+    {
+      "id": "macos-637f49cd",
+      "platform": "macos",
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "GitHub macos-15 · macOS Desktop",
+      "label": "macOS 桌面端 Spine 4.2（637f49cd · Run 51795532815）",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
+      "host": "macOS Desktop · Spine2D (780×1560)",
+      "capturedAt": "2026-12-25T14:07:02Z",
+      "summary": "同提交（637f49cd）macOS 端（Pocket Flutter · Spine 4.2）2D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "macos-spine2d",
+        "firstFrameMs": 3677,
+        "fps": 58.77,
+        "frameMsP50": 12.18,
+        "frameMsP95": 45.2,
+        "peakMemoryMb": 400.02,
+        "renderHeight": 1560,
+        "renderWidth": 780,
+        "samples": 16
+      },
+      "frames": {
+        "scene1": "media/arena-2d/637f49cdcaac-51795532815-1-macos-1.png",
+        "scene2": "media/arena-2d/637f49cdcaac-51795532815-1-macos-2.png"
+      }
+    },
+    {
+      "id": "windows-637f49cd",
+      "platform": "windows",
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "GitHub windows-2022 · Windows Desktop",
+      "label": "Windows 桌面端 Spine 4.2（637f49cd · Run 51795532815）",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
+      "host": "Windows Desktop · Spine2D (780×1560)",
+      "capturedAt": "2026-12-25T14:07:02Z",
+      "summary": "同提交（637f49cd）Windows 端（Pocket Flutter · Spine 4.2）2D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "windows-spine2d",
+        "firstFrameMs": 7903,
+        "fps": 22.95,
+        "frameMsP50": 41.92,
+        "frameMsP95": 51.24,
+        "peakMemoryMb": 423.55,
+        "renderHeight": 1560,
+        "renderWidth": 780,
+        "samples": 16
+      },
+      "frames": {
+        "scene1": "media/arena-2d/637f49cdcaac-51795532815-1-windows-1.png",
+        "scene2": "media/arena-2d/637f49cdcaac-51795532815-1-windows-2.png"
+      }
+    },
+    {
+      "id": "linux-637f49cd",
+      "platform": "linux",
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Linux Desktop (Xvfb)",
+      "label": "Linux 桌面端 Spine 4.2（637f49cd · Run 51795532815）",
+      "commit": "637f49cdcaac",
+      "runId": "51795532815",
+      "host": "Linux Desktop · Spine2D (780×1560)",
+      "capturedAt": "2026-12-25T14:07:02Z",
+      "summary": "同提交（637f49cd）Linux 端（Pocket Flutter · Spine 4.2）2D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "linux-spine2d",
+        "firstFrameMs": 5513,
+        "fps": 10.22,
+        "frameMsP50": 95.58,
+        "frameMsP95": 108.53,
+        "peakMemoryMb": 615.47,
+        "renderHeight": 1560,
+        "renderWidth": 780,
+        "samples": 16
+      },
+      "frames": {
+        "scene1": "media/arena-2d/637f49cdcaac-51795532815-1-linux-1.png",
+        "scene2": "media/arena-2d/637f49cdcaac-51795532815-1-linux-2.png"
+      }
+    },
+    {
+      "platform": "ios",
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "GitHub macos-15 · iOS Simulator",
+      "id": "ios-d71ac3ee",
+      "label": "iOS 模拟器 Spine 4.2（d71ac3ee · Run 51793688781）",
+      "commit": "d71ac3ee58e9",
+      "runId": "51793688781",
+      "host": "iOS Simulator · Spine2D (780×1560)",
+      "capturedAt": "2026-12-25T13:49:28Z",
+      "summary": "同提交（d71ac3ee）iOS 端（Pocket Flutter · Spine 4.2）2D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "ios-simulator-spine2d",
+        "firstFrameMs": 4252,
+        "fps": 49.5,
+        "frameMsP50": 19.94,
+        "frameMsP95": 22.26,
+        "peakMemoryMb": 412.03,
+        "renderHeight": 1560,
+        "renderWidth": 780,
+        "samples": 16
+      },
+      "frames": {
+        "scene1": "media/arena-2d/d71ac3ee58e9-51793688781-1-ios-1.png",
+        "scene2": "media/arena-2d/d71ac3ee58e9-51793688781-1-ios-2.png"
+      }
+    },
+    {
+      "platform": "web",
+      "renderer": "Spine 4.2 · WebGL2/Canvas",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "id": "web-1eacb1f1",
       "label": "Web Chromium Spine 4.2（1eacb1f1 · Run 51762834287）",
       "commit": "1eacb1f12f6c",
       "runId": "51762834287",
@@ -159,12 +301,12 @@
       }
     }
   ],
-  "banner": "已同步 Web 实图与白名单指标（最新提交 1eacb1f1 · Run 51762834287）；待接入/待采集平台（iOS：待采集、macOS：待采集、Android：待采集、Windows：待采集、Linux：待采集、OHOS：待接入）已标记占位。",
+  "banner": "已同步 Web / iOS / macOS / Windows / Linux 实图与白名单指标（最新提交 637f49cd · Run 51795532815）；待接入/待采集平台（Android：待采集、OHOS：待接入）已标记占位。",
   "notes": "所有截图均来自合成测试骨骼/角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验 2D 互动场 Spine 4.2 视口裁剪、HUD 避让与交互反馈表现。",
   "sceneLabels": {
     "scene1": "初始画面 Scene 1",
     "scene2": "交互后画面 Scene 2"
   },
-  "defaultLeft": "web-1eacb1f1",
-  "defaultRight": "web-1eacb1f1"
+  "defaultLeft": "web-637f49cd",
+  "defaultRight": "ios-d71ac3ee"
 }
