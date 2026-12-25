@@ -145,7 +145,7 @@ jobs:
       - name: Test and build the isolated source
         run: |
           cd "$RUNNER_TEMP/source"
-          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
+          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true)
           if [[ "$RUNNER_OS" == Windows ]]; then
             # Keep the Windows loader, user profile, and VS discovery usable
             # under Git Bash. Never forward the rest of the runner environment.

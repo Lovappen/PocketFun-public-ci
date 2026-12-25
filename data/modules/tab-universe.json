@@ -7,29 +7,29 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 72,
-  "summary": "已承载赛博之战、霆翼独立游戏入口，并经 PR #302（163efa64）完成 AI 陪伴聊天与消息中心二级页总装接线；全部 14 个独立游戏包已合入主线，待接入目录清单并运行自动探索采集全量实图。",
+  "progress": 78,
+  "summary": "已承载全部独立游戏入口与 AI 陪伴聊天二级页总装接线（PR #302 / 163efa64）；PR #309（97c39a3e）已将全部 9 款新独立游戏正式注册至 pocket.system.json 与宇宙 Tab 可启动目录，PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏与宇宙 Tab 真实 Web 截图采集与发布；待二级业务页深度探索与真机全目录联调。",
   "description": "「宇宙」Tab 汇总独立游戏包、远程互动与 AI 陪伴聊天入口，通过 platform.apps.open 按白名单安全拉起已注册游戏包。",
-  "latestCommit": "163efa64",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "938cbd67",
+  "latestRunId": "51830253686",
+  "updatedAt": "2026-12-25T19:10:00Z",
   "sceneLabels": {
     "universe_offline": "宇宙页（游戏目录卡片）",
     "universe_authed": "宇宙页（已登录 / 收藏态）"
   },
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "启动与回跳通过", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "双平台 CI 全绿·11 款游戏已采", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
     { "platform": "macos", "name": "macOS", "status": "ready", "statusLabel": "Surface 切入/返回通过", "renderer": "Pocket Flutter", "environment": "GitHub macos-latest" },
-    { "platform": "windows", "name": "Windows", "status": "ready", "statusLabel": "Surface 切入/返回通过", "renderer": "Pocket Flutter", "environment": "GitHub windows-2022" },
-    { "platform": "linux", "name": "Linux", "status": "ready", "statusLabel": "Surface 切入/返回通过", "renderer": "Pocket Flutter", "environment": "GitHub ubuntu-latest" }
+    { "platform": "windows", "name": "Windows", "status": "ready", "statusLabel": "全量 12 包 CI 绿跑", "renderer": "Pocket Flutter", "environment": "GitHub windows-2022" },
+    { "platform": "linux", "name": "Linux", "status": "ready", "statusLabel": "全量 12 包 CI 绿跑", "renderer": "Pocket Flutter", "environment": "GitHub ubuntu-latest" }
   ],
   "checklist": [
-    { "title": "游戏目录卡片（3D 互动场 / 赛博之战 / 霆翼）与收藏状态持久化", "status": "passed", "scope": "Guest UI", "evidence": "Chromium 冒烟已覆盖宇宙 Tab 进入赛博之战、返回并在「我的」确认最近记录。" },
+    { "title": "全量独立游戏正式注册 pocket.system.json / 宇宙目录、双平台 12 包 CI 与全部 11 款 Web 实图采集", "status": "passed", "scope": "Guest UI / Catalog", "evidence": "PR #309（97c39a3e）完成全部 9 款新独立游戏目录注册；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包 100% 绿跑；Run 51830253686 完成全部 11 款独立游戏 Web 实图采集发布。" },
     { "title": "桌面多 Guest Surface 挂载、焦点获取与返回 SystemUI", "status": "passed", "scope": "Desktop Host", "evidence": "macOS / Windows / Ubuntu 三平台桌面宿主冒烟验证通过。" },
-    { "title": "AI 陪伴聊天与消息中心二级页总装接线及全量游戏目录接入", "status": "in_progress", "scope": "Remote / AI Chat", "evidence": "PR #302（163efa64）已完成 AI 陪伴与消息中心接线；其余独立游戏包已合入 main，待注册目录并补采全量实图。" }
+    { "title": "AI 陪伴聊天二级页自动探索实图补采与真机全目录联调验收", "status": "in_progress", "scope": "Remote / AI Chat", "evidence": "PR #302（163efa64）已完成 AI 陪伴接线，待二级入口坐标解析修复后补采二级页实图并完成真机联调。" }
   ],
   "blockers": [
-    "待将剩余独立游戏注册进宇宙目录并运行 explore-and-publish 补采全界面实图"
+    "待完成二级业务页（AI 陪伴等）自动探索补采与真机全目录深度交互验收"
   ],
   "snapshots": []
 }

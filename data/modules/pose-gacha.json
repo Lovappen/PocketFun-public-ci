@@ -7,24 +7,24 @@
   "packageId": "cn.lovappen.posegacha",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 55,
-  "summary": "独立 Pocket 游戏包已完成实现、单元测试与独立审查，PR #297 已合入 main（123ee117），ubuntu-latest CI Run 51797810934 全绿；待接入宇宙游戏目录与 UI 自动探索实图。",
+  "progress": 72,
+  "summary": "独立 Pocket 游戏包已完成实现与独立审查（PR #297 / 123ee117），并经 PR #309（97c39a3e）正式注册至 pocket.system.json 与宇宙 Tab 可启动目录；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏真实 Web 首屏截图采集与发布；待真机硬件联调与深度交互实测。",
   "description": "轻量互动抽签小游戏，包含扭蛋动画、结果卡片展示、历史收藏与可选设备反馈联动。",
-  "latestCommit": "123ee117",
-  "latestRunId": "51797810934",
-  "updatedAt": "2026-12-25T14:30:00Z",
+  "latestCommit": "938cbd67",
+  "latestRunId": "51830253686",
+  "updatedAt": "2026-12-25T19:10:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 单测通过·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "双平台 CI 全绿·Web 首屏已采", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机联调", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机联调", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "独立游戏包、扭蛋抽签逻辑与单元测试", "status": "passed", "scope": "Gameplay / Package", "evidence": "PR #297 已合入 main（123ee117），独立审查与 ubuntu-latest CI Run 51797810934 全绿。" },
-    { "title": "动效结果页接入游戏目录与 UI 自动探索截屏", "status": "in_progress", "scope": "Gameplay / UI", "evidence": "独立包核心界面已合入主线，待接入宇宙游戏目录并采集实图。" },
-    { "title": "多端适配与可选设备联动验收", "status": "not_started", "scope": "Multi-Platform", "evidence": "待接入目录后补验移动真机与设备反馈。" }
+    { "title": "独立游戏包、扭蛋抽签逻辑与单元测试", "status": "passed", "scope": "Gameplay / Package", "evidence": "PR #297（123ee117）已合入 main；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑。" },
+    { "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集", "status": "passed", "scope": "Gameplay / UI", "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。" },
+    { "title": "多端真机适配、深度交互与可选设备联动验收", "status": "not_started", "scope": "Multi-Platform", "evidence": "待真机硬件联调与抽签结果/历史收藏深度交互实测后验收。" }
   ],
   "blockers": [
-    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集"
+    "待真机硬件联调与多端深度交互实测"
   ],
   "snapshots": []
 }

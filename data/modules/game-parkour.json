@@ -7,23 +7,24 @@
   "packageId": "cn.lovappen.parkour",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 55,
-  "summary": "独立 Pocket 游戏包已完成实现、物理碰撞单测与独立审查，PR #305 已合入 main（3051472e），自动探索脚本已补齐包映射；待接入宇宙游戏目录与 UI 自动探索实图采集。",
+  "progress": 72,
+  "summary": "独立 Pocket 游戏包已完成实现与独立审查（PR #305 / 3051472e），并经 PR #309（97c39a3e）正式注册至 pocket.system.json 与宇宙 Tab 可启动目录；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏真实 Web 首屏截图采集与发布；待真机硬件联调与深度交互实测。",
   "description": "横/纵向物理跑酷联动小游戏，包含障碍躲避、道具拾取、音效反馈、设备节拍输出与成绩上传。",
-  "latestCommit": "3051472e",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "938cbd67",
+  "latestRunId": "51830253686",
+  "updatedAt": "2026-12-25T19:10:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已合入主线·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "双平台 CI 全绿·Web 首屏已采", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机联调", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机联调", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "物理碰撞、关卡节拍、确定性回放单测与 R1 独立审查", "status": "passed", "scope": "Gameplay", "evidence": "PR #305 已合入 main（3051472e），单测与独立审查意见全部关闭。" },
-    { "title": "UI 视觉截图、音频播放与后端结算契约确认", "status": "in_progress", "scope": "UI / Server", "evidence": "独立包已合入主线并补齐自动探索包映射，待接入宇宙目录、采集实图并确认跑酷结算服务归属。" }
+    { "title": "物理碰撞、关卡节拍、确定性回放单测与 R1 独立审查", "status": "passed", "scope": "Gameplay", "evidence": "PR #305（3051472e）已合入 main；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑。" },
+    { "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集", "status": "passed", "scope": "UI / Visual", "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。" },
+    { "title": "真机硬件节拍输出、音频播放与后端结算契约确认", "status": "not_started", "scope": "Hardware / Server", "evidence": "待真机硬件联调、深度交互实测及跑酷结算服务归属确认。" }
   ],
   "blockers": [
-    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集"
+    "待真机硬件联调、多端深度交互实测与跑酷结算服务归属确认"
   ],
   "snapshots": []
 }
