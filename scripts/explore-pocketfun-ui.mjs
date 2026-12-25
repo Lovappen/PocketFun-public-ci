@@ -84,6 +84,12 @@ const TAB_SECONDARY_ROUTES = {
       sceneKey: "remote_interaction_hub",
       label: "远程互动 · 口令建房主页",
     },
+    {
+      texts: ["SyncDo 桌面工作区"],
+      moduleId: "syncdo",
+      sceneKey: "syncdo_workspace_home",
+      label: "SyncDo 桌面工作区（视频同步 / 屏幕采集 / 波形脚本）",
+    },
   ],
   tab_square: [
     {
@@ -407,91 +413,424 @@ async function findTextNodeCenter(page, patterns, opts = {}) {
   return page
     .evaluate(
       async ({ patterns: targets, minY: yMin, maxY: yMax }) => {
-        if (!window.testRuntime?.inspect) return null;
+        const runtime = window.testRuntime;
+        if (!runtime?.inspect && !runtime?.inspectTree && !runtime?.frame) {
+          return { pt: null, candidateCount: 0, diag: null };
+        }
         const canvas = document.querySelector("#pocket");
-        if (!canvas) return null;
+        if (!canvas) return { pt: null, candidateCount: 0, diag: null };
         const rect = canvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return null;
-        const inspected = await window.testRuntime.inspect();
+        if (!rect.width || !rect.height) return { pt: null, candidateCount: 0, diag: null };
+
+        const toFiniteNum = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+        const extractBox = (node) => {
+          if (!node || typeof node !== "object") return null;
+          const sources = [
+            node.layout,
+            node.box,
+            node.bounds,
+            node.rect,
+            node.frame,
+            node.layoutRect,
+            node.computedLayout,
+            node,
+          ];
+          for (const src of sources) {
+            if (!src || typeof src !== "object") continue;
+            if (Array.isArray(src)) {
+              if (src.length >= 4) {
+                const x = toFiniteNum(src[0]);
+                const y = toFiniteNum(src[1]);
+                const w = toFiniteNum(src[2]);
+                const h = toFiniteNum(src[3]);
+                if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
+                  return { x, y, w, h };
+                }
+              }
+              continue;
+            }
+            const x = toFiniteNum(src.x ?? src.left);
+            const y = toFiniteNum(src.y ?? src.top);
+            let w = toFiniteNum(src.w ?? src.width);
+            let h = toFiniteNum(src.h ?? src.height);
+            const right = toFiniteNum(src.right);
+            const bottom = toFiniteNum(src.bottom);
+            if (!Number.isFinite(w) && Number.isFinite(right) && Number.isFinite(x)) {
+              w = right - x;
+            }
+            if (!Number.isFinite(h) && Number.isFinite(bottom) && Number.isFinite(y)) {
+              h = bottom - y;
+            }
+            if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
+              return { x, y, w, h };
+            }
+          }
+          return null;
+        };
+
+        const isFullViewportRoot = (box) =>
+          box.w >= rect.width * 0.98 && box.h >= rect.height * 0.85;
+
+        const pushCandidate = (list, text, box) => {
+          if (!text || !box || isFullViewportRoot(box)) return;
+          const cx = box.x + box.w / 2;
+          const cy = box.y + box.h / 2;
+          if (cx < 2 || cx > rect.width - 2 || cy < yMin || cy > yMax) return;
+          list.push({ text, x: rect.left + cx, y: rect.top + cy });
+        };
+
+        const inspected = runtime.inspect ? await runtime.inspect().catch(() => null) : null;
         const nodes = Array.isArray(inspected?.nodes) ? inspected.nodes : [];
+
+        const byId = new Map();
+        const parentById = new Map();
+        for (const n of nodes) {
+          if (!n || typeof n !== "object") continue;
+          if (n.id !== undefined && n.id !== null) byId.set(n.id, n);
+        }
+        for (const n of nodes) {
+          if (!n || typeof n !== "object") continue;
+          if (Array.isArray(n.children)) {
+            for (const child of n.children) {
+              const childId = child && typeof child === "object" ? child.id : child;
+              if (childId !== undefined && childId !== null && !parentById.has(childId)) {
+                parentById.set(childId, n.id);
+              }
+            }
+          }
+          const explicitParent = n.parentId ?? n.parent;
+          if (explicitParent !== undefined && explicitParent !== null && n.id !== undefined && !parentById.has(n.id)) {
+            parentById.set(n.id, explicitParent);
+          }
+        }
+
+        const isHiddenInAncestors = (node) => {
+          let cur = node;
+          for (let depth = 0; depth <= 12 && cur; depth++) {
+            if (cur.visible === false || cur.hidden === true) return true;
+            const pid = parentById.get(cur.id);
+            if (pid === undefined) break;
+            cur = byId.get(pid);
+          }
+          return false;
+        };
+
+        const resolveBoxWithAncestors = (node, maxDepth = 6) => {
+          let cur = node;
+          for (let depth = 0; depth <= maxDepth && cur; depth++) {
+            const box = extractBox(cur);
+            if (box && !isFullViewportRoot(box)) return box;
+            const pid = parentById.get(cur.id);
+            if (pid === undefined) break;
+            cur = byId.get(pid);
+          }
+          return null;
+        };
 
         const candidates = [];
         for (const n of nodes) {
-          if (!n || n.visible === false || typeof n.text !== "string") continue;
+          if (!n || typeof n.text !== "string") continue;
           const text = n.text.trim();
-          if (!text) continue;
-          const b = n.bounds ?? n.rect ?? n.frame ?? n;
-          if (!b || typeof b !== "object") continue;
-          const x = Number(b.x ?? b.left);
-          const y = Number(b.y ?? b.top);
-          const w = Number(b.w ?? b.width);
-          const h = Number(b.h ?? b.height);
-          if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) continue;
-          if (w <= 1 || h <= 1) continue;
-          const cx = x + w / 2;
-          const cy = y + h / 2;
-          if (cx < 2 || cx > rect.width - 2 || cy < yMin || cy > yMax) continue;
-          candidates.push({ text, x: rect.left + cx, y: rect.top + cy });
+          if (!text || isHiddenInAncestors(n)) continue;
+          const box = resolveBoxWithAncestors(n, 6);
+          if (box) pushCandidate(candidates, text, box);
+        }
+
+        // Fallback 1: nested inspectTree() if flat inspect().nodes carried no geometry
+        if (candidates.length === 0 && typeof runtime.inspectTree === "function") {
+          try {
+            const tree = await runtime.inspectTree();
+            const walkTree = (node, ancestorBoxes) => {
+              if (!node || typeof node !== "object" || node.visible === false || node.hidden === true) return;
+              const ownBox = extractBox(node);
+              const nextAncestors = ownBox && !isFullViewportRoot(ownBox)
+                ? [ownBox, ...ancestorBoxes].slice(0, 6)
+                : ancestorBoxes;
+              if (typeof node.text === "string" && node.text.trim()) {
+                const box = nextAncestors[0] ?? null;
+                if (box) pushCandidate(candidates, node.text.trim(), box);
+              }
+              if (Array.isArray(node.children)) {
+                for (const child of node.children) {
+                  if (child && typeof child === "object") walkTree(child, nextAncestors);
+                }
+              }
+            };
+            if (Array.isArray(tree)) {
+              for (const root of tree) walkTree(root, []);
+            } else if (tree && typeof tree === "object") {
+              walkTree(tree.root ?? tree, []);
+            }
+          } catch {
+            // Non-fatal fallback
+          }
+        }
+
+        // Fallback 2: draw-op text coordinates from runtime.frame()?.ops
+        if (candidates.length === 0) {
+          try {
+            const frameFn = typeof runtime.frame === "function"
+              ? () => runtime.frame()
+              : typeof runtime.host?.frame === "function"
+                ? () => runtime.host.frame()
+                : null;
+            if (frameFn) {
+              const frameRes = await frameFn();
+              const ops = Array.isArray(frameRes?.ops)
+                ? frameRes.ops
+                : Array.isArray(frameRes)
+                  ? frameRes
+                  : [];
+              for (const op of ops) {
+                if (!op || typeof op !== "object") continue;
+                const rawText = op.text ?? op.label ?? op.value ?? op.str;
+                if (typeof rawText !== "string") continue;
+                const text = rawText.trim();
+                if (!text) continue;
+                const box = extractBox(op);
+                if (box) pushCandidate(candidates, text, box);
+              }
+            }
+          } catch {
+            // Non-fatal fallback
+          }
         }
 
         for (const target of targets) {
           const exact = candidates.find((c) => c.text === target);
-          if (exact) return { x: exact.x, y: exact.y };
+          if (exact) return { pt: { x: exact.x, y: exact.y }, candidateCount: candidates.length, diag: null };
         }
         for (const target of targets) {
           const partial = candidates.find((c) => c.text.includes(target));
-          if (partial) return { x: partial.x, y: partial.y };
+          if (partial) return { pt: { x: partial.x, y: partial.y }, candidateCount: candidates.length, diag: null };
         }
-        return null;
+
+        let diag = null;
+        if (candidates.length === 0) {
+          const keySet = new Set();
+          for (const n of nodes.slice(0, 24)) {
+            if (!n || typeof n !== "object") continue;
+            for (const k of Object.keys(n)) {
+              if (/^[a-zA-Z0-9_]{1,32}$/.test(k)) keySet.add(k);
+            }
+          }
+          diag = {
+            nodeCount: nodes.length,
+            sampleKeys: [...keySet].sort(),
+            hasFrame: typeof runtime.frame === "function" || typeof runtime.host?.frame === "function",
+            hasInspectTree: typeof runtime.inspectTree === "function",
+          };
+        }
+        return { pt: null, candidateCount: candidates.length, diag };
       },
       { patterns, minY, maxY },
     )
-    .catch(() => null);
+    .catch(() => ({ pt: null, candidateCount: 0, diag: null }));
 }
 
 async function findTextNodeWithScroll(page, patterns, opts = {}) {
   const direct = await findTextNodeCenter(page, patterns, opts);
-  if (direct) return { pt: direct, scrolled: false };
+  if (direct.pt) return { pt: direct.pt, scrollDelta: 0, diag: null };
+  let totalScroll = 0;
   try {
     await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-    await page.mouse.wheel(0, 260);
-    await page.waitForTimeout(240);
-    const afterScroll = await findTextNodeCenter(page, patterns, opts);
-    if (afterScroll) return { pt: afterScroll, scrolled: true };
-    await page.mouse.wheel(0, -260);
-    await page.waitForTimeout(180);
+    for (const step of [260, 260]) {
+      await page.mouse.wheel(0, step);
+      totalScroll += step;
+      await page.waitForTimeout(240);
+      const afterScroll = await findTextNodeCenter(page, patterns, opts);
+      if (afterScroll.pt) return { pt: afterScroll.pt, scrollDelta: totalScroll, diag: null };
+    }
+    if (totalScroll > 0) {
+      await page.mouse.wheel(0, -totalScroll);
+      await page.waitForTimeout(180);
+      totalScroll = 0;
+    }
   } catch {
     // Ignore scroll errors on non-scrollable views
   }
-  return { pt: null, scrolled: false };
+  return { pt: null, scrollDelta: totalScroll, diag: direct.diag };
 }
 
 async function findBackButtonCenter(page, bounds) {
   const fromTree = await page
     .evaluate(async () => {
-      if (!window.testRuntime?.inspect) return null;
+      const runtime = window.testRuntime;
+      if (!runtime?.inspect && !runtime?.inspectTree && !runtime?.frame) return null;
       const canvas = document.querySelector("#pocket");
       if (!canvas) return null;
       const rect = canvas.getBoundingClientRect();
-      const inspected = await window.testRuntime.inspect();
+      if (!rect.width || !rect.height) return null;
+
+      const toFiniteNum = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+      const extractBox = (node) => {
+        if (!node || typeof node !== "object") return null;
+        const sources = [
+          node.layout,
+          node.box,
+          node.bounds,
+          node.rect,
+          node.frame,
+          node.layoutRect,
+          node.computedLayout,
+          node,
+        ];
+        for (const src of sources) {
+          if (!src || typeof src !== "object") continue;
+          if (Array.isArray(src)) {
+            if (src.length >= 4) {
+              const x = toFiniteNum(src[0]);
+              const y = toFiniteNum(src[1]);
+              const w = toFiniteNum(src[2]);
+              const h = toFiniteNum(src[3]);
+              if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
+                return { x, y, w, h };
+              }
+            }
+            continue;
+          }
+          const x = toFiniteNum(src.x ?? src.left);
+          const y = toFiniteNum(src.y ?? src.top);
+          let w = toFiniteNum(src.w ?? src.width);
+          let h = toFiniteNum(src.h ?? src.height);
+          const right = toFiniteNum(src.right);
+          const bottom = toFiniteNum(src.bottom);
+          if (!Number.isFinite(w) && Number.isFinite(right) && Number.isFinite(x)) {
+            w = right - x;
+          }
+          if (!Number.isFinite(h) && Number.isFinite(bottom) && Number.isFinite(y)) {
+            h = bottom - y;
+          }
+          if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
+            return { x, y, w, h };
+          }
+        }
+        return null;
+      };
+
+      const isBackLabel = (text, debug) =>
+        text === "返回" || text === "‹" || text === "←" || text === "<" || /back/i.test(debug);
+
+      const isHeaderBackBox = (box) => {
+        if (!box || (box.w >= rect.width * 0.98 && box.h >= rect.height * 0.85)) return false;
+        const cx = box.x + box.w / 2;
+        const cy = box.y + box.h / 2;
+        return cx >= 2 && cx <= 110 && cy >= 2 && cy <= 88;
+      };
+
+      const inspected = runtime.inspect ? await runtime.inspect().catch(() => null) : null;
       const nodes = Array.isArray(inspected?.nodes) ? inspected.nodes : [];
+
+      const byId = new Map();
+      const parentById = new Map();
       for (const n of nodes) {
-        if (!n || n.visible === false) continue;
-        const b = n.bounds ?? n.rect ?? n.frame ?? n;
-        const x = Number(b?.x ?? b?.left);
-        const y = Number(b?.y ?? b?.top);
-        const w = Number(b?.w ?? b?.width);
-        const h = Number(b?.h ?? b?.height);
-        if (!Number.isFinite(x) || !Number.isFinite(y) || w <= 1 || h <= 1) continue;
-        const cx = x + w / 2;
-        const cy = y + h / 2;
-        if (cx > 110 || cy > 88 || cy < 2) continue;
-        const text = typeof n.text === "string" ? n.text.trim() : "";
-        const debug = String(n.debugName ?? n.id ?? "");
-        if (text === "返回" || text === "‹" || text === "←" || text === "<" || /back/i.test(debug)) {
-          return { x: rect.left + cx, y: rect.top + cy };
+        if (!n || typeof n !== "object") continue;
+        if (n.id !== undefined && n.id !== null) byId.set(n.id, n);
+      }
+      for (const n of nodes) {
+        if (!n || typeof n !== "object") continue;
+        if (Array.isArray(n.children)) {
+          for (const child of n.children) {
+            const childId = child && typeof child === "object" ? child.id : child;
+            if (childId !== undefined && childId !== null && !parentById.has(childId)) {
+              parentById.set(childId, n.id);
+            }
+          }
+        }
+        const explicitParent = n.parentId ?? n.parent;
+        if (explicitParent !== undefined && explicitParent !== null && n.id !== undefined && !parentById.has(n.id)) {
+          parentById.set(n.id, explicitParent);
         }
       }
+
+      const resolveBoxWithAncestors = (node, maxDepth = 6) => {
+        let cur = node;
+        for (let depth = 0; depth <= maxDepth && cur; depth++) {
+          const box = extractBox(cur);
+          if (box && isHeaderBackBox(box)) return box;
+          const pid = parentById.get(cur.id);
+          if (pid === undefined) break;
+          cur = byId.get(pid);
+        }
+        return null;
+      };
+
+      for (const n of nodes) {
+        if (!n || n.visible === false || n.hidden === true) continue;
+        const text = typeof n.text === "string" ? n.text.trim() : "";
+        const debug = String(n.debugName ?? n.id ?? "");
+        if (!isBackLabel(text, debug)) continue;
+        const box = resolveBoxWithAncestors(n, 6);
+        if (box) {
+          return { x: rect.left + box.x + box.w / 2, y: rect.top + box.y + box.h / 2 };
+        }
+      }
+
+      if (typeof runtime.inspectTree === "function") {
+        try {
+          const tree = await runtime.inspectTree();
+          let hit = null;
+          const walk = (node, ancestorBoxes) => {
+            if (hit || !node || typeof node !== "object" || node.visible === false || node.hidden === true) return;
+            const ownBox = extractBox(node);
+            const nextAncestors = ownBox && isHeaderBackBox(ownBox)
+              ? [ownBox, ...ancestorBoxes].slice(0, 6)
+              : ancestorBoxes;
+            const text = typeof node.text === "string" ? node.text.trim() : "";
+            const debug = String(node.debugName ?? node.id ?? "");
+            if (isBackLabel(text, debug) && nextAncestors[0]) {
+              hit = {
+                x: rect.left + nextAncestors[0].x + nextAncestors[0].w / 2,
+                y: rect.top + nextAncestors[0].y + nextAncestors[0].h / 2,
+              };
+              return;
+            }
+            if (Array.isArray(node.children)) {
+              for (const child of node.children) {
+                if (child && typeof child === "object") walk(child, nextAncestors);
+              }
+            }
+          };
+          if (Array.isArray(tree)) {
+            for (const root of tree) walk(root, []);
+          } else if (tree && typeof tree === "object") {
+            walk(tree.root ?? tree, []);
+          }
+          if (hit) return hit;
+        } catch {
+          // Non-fatal fallback
+        }
+      }
+
+      try {
+        const frameFn = typeof runtime.frame === "function"
+          ? () => runtime.frame()
+          : typeof runtime.host?.frame === "function"
+            ? () => runtime.host.frame()
+            : null;
+        if (frameFn) {
+          const frameRes = await frameFn();
+          const ops = Array.isArray(frameRes?.ops)
+            ? frameRes.ops
+            : Array.isArray(frameRes)
+              ? frameRes
+              : [];
+          for (const op of ops) {
+            if (!op || typeof op !== "object") continue;
+            const rawText = op.text ?? op.label ?? op.value ?? op.str;
+            const text = typeof rawText === "string" ? rawText.trim() : "";
+            const debug = String(op.debugName ?? "");
+            if (!isBackLabel(text, debug)) continue;
+            const box = extractBox(op);
+            if (box && isHeaderBackBox(box)) {
+              return { x: rect.left + box.x + box.w / 2, y: rect.top + box.y + box.h / 2 };
+            }
+          }
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+
       return null;
     })
     .catch(() => null);
@@ -673,8 +1012,9 @@ async function main() {
         // 1b. Explore secondary business domain pages mounted under this root tab
         const secondaryEntries = TAB_SECONDARY_ROUTES[tab.key] || [];
         const rootFp = await readInspectFingerprint(page);
+        let tabDiagLogged = false;
         for (const sec of secondaryEntries) {
-          let scrolled = false;
+          let scrollDelta = 0;
           let entered = false;
           let extraPops = 0;
           try {
@@ -682,8 +1022,16 @@ async function main() {
               minY: 4,
               maxY: (bounds?.height ?? VIEWPORT.height) - 64,
             });
-            scrolled = found.scrolled;
-            if (!found.pt) continue;
+            scrollDelta = found.scrollDelta;
+            if (!found.pt) {
+              if (!tabDiagLogged && found.diag) {
+                tabDiagLogged = true;
+                console.log(
+                  `secondary explorer [${tab.key}]: 0 positioned text nodes (nodes=${found.diag.nodeCount}, sample keys: ${found.diag.sampleKeys.join(",") || "none"}, frame=${found.diag.hasFrame}, inspectTree=${found.diag.hasInspectTree})`,
+                );
+              }
+              continue;
+            }
 
             const secErrorsBefore = sysErrors;
             await page.mouse.click(found.pt.x, found.pt.y, { delay: 80 });
@@ -694,6 +1042,30 @@ async function main() {
               continue;
             }
             entered = true;
+
+            // Wave Square shows a UGC terms prompt on first entry: check & accept best-effort to capture the feed
+            if (sec.moduleId === "wave-square") {
+              try {
+                const readAllRes = await findTextNodeWithScroll(page, ["我已滑动阅读至底部"], {
+                  minY: 4,
+                  maxY: (bounds?.height ?? VIEWPORT.height) - 12,
+                });
+                if (readAllRes.pt) {
+                  await page.mouse.click(readAllRes.pt.x, readAllRes.pt.y, { delay: 80 });
+                  await page.waitForTimeout(260);
+                  const agreeRes = await findTextNodeWithScroll(page, ["阅读并同意"], {
+                    minY: 4,
+                    maxY: (bounds?.height ?? VIEWPORT.height) - 12,
+                  });
+                  if (agreeRes.pt) {
+                    await page.mouse.click(agreeRes.pt.x, agreeRes.pt.y, { delay: 80 });
+                    await page.waitForTimeout(420);
+                  }
+                }
+              } catch {
+                // Non-fatal: capture current wave-square view if terms dialog is absent or fails
+              }
+            }
 
             const secErrorsDelta = sysErrors - secErrorsBefore;
             const secAudit = await auditCanvasAndTree(page);
@@ -712,13 +1084,13 @@ async function main() {
             for (const sub of sec.subEntries || []) {
               try {
                 const subBeforeFp = await readInspectFingerprint(page);
-                const subPt = await findTextNodeCenter(page, sub.texts, {
+                const subRes = await findTextNodeCenter(page, sub.texts, {
                   minY: 48,
                   maxY: (bounds?.height ?? VIEWPORT.height) - 24,
                 });
-                if (!subPt) continue;
+                if (!subRes.pt) continue;
                 const subErrorsBefore = sysErrors;
-                await page.mouse.click(subPt.x, subPt.y, { delay: 80 });
+                await page.mouse.click(subRes.pt.x, subRes.pt.y, { delay: 80 });
                 await page.waitForTimeout(420);
 
                 const subAfterFp = await readInspectFingerprint(page);
@@ -751,10 +1123,10 @@ async function main() {
                 // Non-fatal
               }
             }
-            if (scrolled) {
+            if (scrollDelta > 0) {
               try {
                 await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-                await page.mouse.wheel(0, -260);
+                await page.mouse.wheel(0, -scrollDelta);
                 await page.waitForTimeout(180);
               } catch {
                 // Non-fatal

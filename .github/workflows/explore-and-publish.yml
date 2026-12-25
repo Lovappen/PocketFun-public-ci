@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/pocketfun"
-          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
+          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true)
           if [[ "$RUNNER_OS" == Windows ]]; then
             for name in SystemRoot SYSTEMROOT SystemDrive SYSTEMDRIVE WINDIR ComSpec COMSPEC PATHEXT OS MSYSTEM \
                 USERPROFILE HOMEDRIVE HOMEPATH APPDATA LOCALAPPDATA PROGRAMDATA \
@@ -152,7 +152,7 @@ jobs:
           if [[ -f "$RUNNER_TEMP/pocketfun/scripts/probe-harness/run-full-probe.mjs" ]]; then
             echo "Detected native pocket-probe harness; running isolated full BFS exploration..."
             probe_out="$RUNNER_TEMP/probe-out"
-            env -i PATH="$PATH" HOME="$HOME" CI=true NODE_PATH="$RUNNER_TEMP/pw-runtime/node_modules" \
+            env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true NODE_PATH="$RUNNER_TEMP/pw-runtime/node_modules" \
               node "$RUNNER_TEMP/pocketfun/scripts/probe-harness/run-full-probe.mjs" \
               --mode=web --out="$probe_out" --perf-gate=warn >/dev/null 2>&1 || true
             if [[ -f "$probe_out/probe-summary.json" ]]; then
