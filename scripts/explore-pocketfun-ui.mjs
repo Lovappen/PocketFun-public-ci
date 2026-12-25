@@ -50,16 +50,24 @@ const TAB_ROUTES = [
 // Secondary business domain pages identified via inspect() visible text diffs
 // after clicking Canvas-scanned card/button hit targets (zero layout-rect dependency).
 // Ordered most-specific first so sub-pages win over parent domain headers.
-const SECONDARY_TAB_BUDGET_MS = 15_000;
+const SECONDARY_TAB_BUDGET_MS = 22_000;
 const SECONDARY_MAX_CANDIDATES_PER_TAB = 12;
 
 const SECONDARY_SCENE_MATCHERS = [
+  {
+    moduleId: "universal-controller",
+    sceneKey: "universal_controller_manual",
+    label: "万能遥控器 · 手动多通道滑杆控频",
+    anyText: ["通道强度滑杆"],
+  },
   {
     moduleId: "universal-controller",
     sceneKey: "universal_controller_home",
     label: "万能遥控器（自由控频面板）",
     exactAny: ["万能遥控器"],
     anyText: ["多通道与多模态硬件控频", "手动多通道控频"],
+    noneText: ["通道强度滑杆"],
+    subExplorer: "controller-manual",
   },
   {
     moduleId: "power-rank",
@@ -101,9 +109,23 @@ const SECONDARY_SCENE_MATCHERS = [
   },
   {
     moduleId: "syncdo",
+    sceneKey: "syncdo_screen_capture",
+    label: "SyncDo · 屏幕采集与运动追踪",
+    anyText: ["SCREEN CAPTURE · TRACKING", "窗口与屏幕授权采集追踪"],
+  },
+  {
+    moduleId: "syncdo",
+    sceneKey: "syncdo_waveform_scripts",
+    label: "SyncDo · 波形脚本播放器",
+    anyText: ["WAVEFORM SCRIPT PLAYER"],
+  },
+  {
+    moduleId: "syncdo",
     sceneKey: "syncdo_workspace_home",
-    label: "SyncDo 桌面工作区（视频同步 / 屏幕采集 / 波形脚本）",
-    anyText: ["LOCAL VIDEO SYNC", "SAFETY GUARD LOG", "WAVEFORM SCRIPT PLAYER", "本地视频 · 屏幕采集 · 波形脚本"],
+    label: "SyncDo 桌面工作区（本地视频同步）",
+    anyText: ["LOCAL VIDEO SYNC", "SAFETY GUARD LOG", "本地视频 · 屏幕采集 · 波形脚本"],
+    noneText: ["SCREEN CAPTURE · TRACKING", "窗口与屏幕授权采集追踪", "WAVEFORM SCRIPT PLAYER"],
+    subExplorer: "syncdo-tabs",
   },
   {
     moduleId: "wave-square",
@@ -1272,6 +1294,59 @@ async function main() {
       const exploreNestedSubScene = async (parentMatcher) => {
         if (!parentMatcher?.subExplorer) return 0;
         let subCaptured = 0;
+
+        if (parentMatcher.subExplorer === "controller-manual") {
+          if (capturedSceneKeys.has("universal-controller:universal_controller_manual")) return 0;
+          const beforeSub = await readVisibleTextSet(page);
+          const targets = await scanCanvasClickTargets(page, {
+            mode: "garden-sub",
+            minY: 220,
+            maxY: 640,
+          });
+          if (targets.length > 0) {
+            const subErrorsBefore = sysErrors;
+            await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
+            await page.waitForTimeout(420);
+            const afterSub = await readVisibleTextSet(page);
+            const diff = diffTextSets(beforeSub.set, afterSub.set);
+            if (diff.added.length >= 1 || diff.removed.length >= 1) {
+              const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+              if (subMatch && (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore))) {
+                subCaptured++;
+              }
+            }
+          }
+          return subCaptured;
+        }
+
+        if (parentMatcher.subExplorer === "syncdo-tabs") {
+          const pills = await scanCanvasClickTargets(page, {
+            mode: "sub-tabs",
+            minY: 56,
+            maxY: 160,
+          });
+          for (const pill of pills.slice(0, 3)) {
+            if (
+              capturedSceneKeys.has("syncdo:syncdo_screen_capture") &&
+              capturedSceneKeys.has("syncdo:syncdo_waveform_scripts")
+            ) {
+              break;
+            }
+            const beforeSub = await readVisibleTextSet(page);
+            const subErrorsBefore = sysErrors;
+            await page.mouse.click(pill.x, pill.y, { delay: 80 });
+            await page.waitForTimeout(400);
+            const afterSub = await readVisibleTextSet(page);
+            const diff = diffTextSets(beforeSub.set, afterSub.set);
+            const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+            if (subMatch?.moduleId === "syncdo" && subMatch.sceneKey !== "syncdo_workspace_home") {
+              if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
+                subCaptured++;
+              }
+            }
+          }
+          return subCaptured;
+        }
 
         if (parentMatcher.subExplorer === "garden-summon") {
           if (capturedSceneKeys.has("character-summon:character_summon_catalog")) return 0;
