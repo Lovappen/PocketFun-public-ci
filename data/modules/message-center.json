@@ -1,0 +1,27 @@
+{
+  "id": "message-center",
+  "title": "消息中心 & 推送通知",
+  "category": "feature",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun.messages",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将消息中心分类收件箱、未读红点角标、系统推送点击深链路由与跨环境推送隔离迁移至 PocketFun。",
+  "description": "整合互动提醒、系统公告、活动通知与本地/远端推送角标管理，保证测试/生产环境推送严格隔离与换号注销解绑。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "APNs / Push", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "厂商推送 / Push", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "消息分类列表、已读同步、红点角标与清空交互 UI", "status": "not_started", "scope": "Guest UI", "evidence": "底座已具备消息与推送角标桥接，待接入业务页面与截屏。" },
+    { "title": "推送注册/换号解绑、环境隔离与点击深链路由验收", "status": "not_started", "scope": "Push / DeepLink", "evidence": "待移动真机验证并装隔离。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

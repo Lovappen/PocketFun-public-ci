@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectName": "PocketFun 验收大盘",
   "projectTitle": "PocketFun 全项目验收 Dashboard",
-  "description": "按游戏与业务功能独立分页同步 PocketFun 进度；有 UI 的模块由自动探索与跨平台矩阵 CI 自动截屏对比，非 UI 底座同步自动化测试与覆盖指标。",
+  "description": "按游戏与业务功能独立分页同步 PocketFun 全量迁移进度；有 UI 的模块由自动探索与跨平台矩阵 CI 自动截屏对比，待启动模块预留独立验收页。",
   "batches": [
     {
       "id": "batch-0",
@@ -17,12 +17,12 @@
     {
       "id": "batch-2",
       "title": "批次 2 · 游戏与内容生态",
-      "summary": "3D/2D 互动场、赛博之战、霆翼独立包、广场/活动/宇宙业务与双宿主免登"
+      "summary": "全部独立游戏包迁移、互动玩法、遥控/波形/视频/远程/图鉴等核心业务功能"
     },
     {
       "id": "batch-3",
       "title": "批次 3 · 商业化与上线门禁",
-      "summary": "账号写入、AI 聊天、会员钱包支付、OTA 签名升级与全端正式发布"
+      "summary": "账号写入、AI 聊天、皮肤商城、会员钱包支付、OTA 签名升级与全端正式发布"
     }
   ],
   "modules": [
@@ -69,6 +69,116 @@
       "packageId": "cn.lovappen.voltwing",
       "hasUi": true,
       "defaultStatus": "ready_for_qa"
+    },
+    {
+      "id": "metaroom",
+      "title": "Meta 调校室 · 元力补完计划",
+      "shortTitle": "Meta 调校室",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/metaroom/",
+      "packageId": "cn.lovappen.metaroom",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "scepter-garden",
+      "title": "女王的秘密花园",
+      "shortTitle": "女王的秘密花园",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/scepter-garden/",
+      "packageId": "cn.lovappen.garden",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "supply-depot",
+      "title": "元力补给站 · 训练营",
+      "shortTitle": "元力补给站",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/supply-depot/",
+      "packageId": "cn.lovappen.supplydepot",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "game-jump",
+      "title": "元力跳一跳",
+      "shortTitle": "元力跳一跳",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/game-jump/",
+      "packageId": "cn.lovappen.jump",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "game-parkour",
+      "title": "极限跑酷",
+      "shortTitle": "极限跑酷",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/game-parkour/",
+      "packageId": "cn.lovappen.parkour",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "toyc-rhythm",
+      "title": "音乐律动 · ToyC",
+      "shortTitle": "音乐律动 ToyC",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/toyc-rhythm/",
+      "packageId": "cn.lovappen.toyc",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "pose-gacha",
+      "title": "Pose 扭蛋机",
+      "shortTitle": "Pose 扭蛋机",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/pose-gacha/",
+      "packageId": "cn.lovappen.posegacha",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "foreplay-wheel",
+      "title": "升温轮盘",
+      "shortTitle": "升温轮盘",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/foreplay-wheel/",
+      "packageId": "cn.lovappen.foreplaywheel",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "ncj-control",
+      "title": "经典模式控制（NCJ1 / NCJ2）",
+      "shortTitle": "经典模式 NCJ",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/ncj-control/",
+      "packageId": "cn.lovappen.ncj",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "interactive-story",
+      "title": "星契 · 互动剧情与互动视频",
+      "shortTitle": "互动剧情与视频",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/interactive-story/",
+      "packageId": "cn.lovappen.story",
+      "hasUi": true,
+      "defaultStatus": "not_started"
     },
     {
       "id": "app-shell",
@@ -135,6 +245,138 @@
       "packageId": "cn.lovappen.pocketfun",
       "hasUi": true,
       "defaultStatus": "in_progress"
+    },
+    {
+      "id": "universal-controller",
+      "title": "万能遥控器",
+      "shortTitle": "万能遥控器",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/universal-controller/",
+      "packageId": "cn.lovappen.pocketfun.unictrl",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "wave-square",
+      "title": "波形广场 · 波形创作与试玩",
+      "shortTitle": "波形广场",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/wave-square/",
+      "packageId": "cn.lovappen.pocketfun.wavesquare",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "meta-fire-spark",
+      "title": "元力火种 · 互动视频联动",
+      "shortTitle": "元力火种",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/meta-fire-spark/",
+      "packageId": "cn.lovappen.pocketfun.firespark",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "remote-interaction",
+      "title": "远程互动 · 声网 RTM 联机",
+      "shortTitle": "远程互动",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/remote-interaction/",
+      "packageId": "cn.lovappen.pocketfun.remote",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "ai-chat",
+      "title": "AI 陪伴聊天 & 开放剧情",
+      "shortTitle": "AI 陪伴聊天",
+      "category": "feature",
+      "batch": "batch-3",
+      "route": "modules/ai-chat/",
+      "packageId": "cn.lovappen.pocketfun.aichat",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "cosmetic-mall",
+      "title": "皮肤与场景装扮商城",
+      "shortTitle": "装扮商城",
+      "category": "feature",
+      "batch": "batch-3",
+      "route": "modules/cosmetic-mall/",
+      "packageId": "cn.lovappen.pocketfun.mall",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "character-summon",
+      "title": "元梦天使 · 角色激活与召唤",
+      "shortTitle": "角色激活与召唤",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/character-summon/",
+      "packageId": "cn.lovappen.pocketfun.angels",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "meta-archive",
+      "title": "元力档案 · 记忆碎片与图鉴",
+      "shortTitle": "元力档案图鉴",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/meta-archive/",
+      "packageId": "cn.lovappen.pocketfun.archive",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "power-rank",
+      "title": "元力排行榜 & 成就徽章",
+      "shortTitle": "排行榜与成就",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/power-rank/",
+      "packageId": "cn.lovappen.pocketfun.rank",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "intelligence-agency",
+      "title": "元力情报局 · 官方资讯",
+      "shortTitle": "元力情报局",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/intelligence-agency/",
+      "packageId": "cn.lovappen.pocketfun.intel",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "message-center",
+      "title": "消息中心 & 推送通知",
+      "shortTitle": "消息中心与推送",
+      "category": "feature",
+      "batch": "batch-2",
+      "route": "modules/message-center/",
+      "packageId": "cn.lovappen.pocketfun.messages",
+      "hasUi": true,
+      "defaultStatus": "not_started"
+    },
+    {
+      "id": "commerce-wallet",
+      "title": "会员、钱包、订单与支付",
+      "shortTitle": "会员钱包与支付",
+      "category": "feature",
+      "batch": "batch-3",
+      "route": "modules/commerce-wallet/",
+      "packageId": "cn.lovappen.pocketfun.commerce",
+      "hasUi": true,
+      "defaultStatus": "not_started"
     },
     {
       "id": "syncdo",

@@ -1,0 +1,27 @@
+{
+  "id": "character-summon",
+  "title": "元梦天使 · 角色激活与召唤",
+  "category": "feature",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun.angels",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将角色总览列表、激活等级展示、设备/卡密召唤激活、首页角色侧边栏切换与关于角色资料页迁移至 PocketFun。",
+  "description": "承接宇宙空间角色生态核心入口，支持男女版角色目录浏览、新角色召唤/激活、当前陪伴角色切换与角色状态同步。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "角色列表、侧边切换栏、角色资料页与激活等级展示 UI", "status": "not_started", "scope": "Guest UI", "evidence": "待启动开发并接入自动探索截屏。" },
+    { "title": "设备绑定激活 / 召唤流程与换号隔离验收", "status": "not_started", "scope": "Activation", "evidence": "待与账号及设备绑定模块联调。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

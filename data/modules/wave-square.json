@@ -1,0 +1,30 @@
+{
+  "id": "wave-square",
+  "title": "波形广场 · 波形创作与试玩",
+  "category": "feature",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun.wavesquare",
+  "hasUi": true,
+  "status": "in_progress",
+  "progress": 30,
+  "summary": "社区波形流、分类筛选、波形试玩、收藏点赞与个人波形创作；首轮对齐开发中，待合入主线并采集 UI 截图。",
+  "description": "承接广场核心 UGC 波形生态，支持 TSD 波形在线试玩、按设备型号能力过滤、创作者主页与发布管理。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "开发中", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待验证", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待验证", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "波形广场列表、详情、试玩播放与收藏交互", "status": "in_progress", "scope": "Guest UI", "evidence": "首轮功能对齐分支开发中，待合入主线。" },
+    { "title": "设备型号标签匹配与 TSD 波形安全解析", "status": "not_started", "scope": "Wave Player", "evidence": "待完成跨型号兼容与播放停机校验。" },
+    { "title": "波形创作上传与自动探索截屏验收", "status": "not_started", "scope": "UGC / Visual", "evidence": "待合入主线并跑通全界面截屏。" }
+  ],
+  "blockers": [
+    "波形广场对齐分支待合入主线"
+  ],
+  "snapshots": []
+}

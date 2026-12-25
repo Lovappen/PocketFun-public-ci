@@ -1,0 +1,28 @@
+{
+  "id": "cosmetic-mall",
+  "title": "皮肤与场景装扮商城",
+  "category": "feature",
+  "batch": "batch-3",
+  "batchLabel": "批次 3 · 商业化与上线门禁",
+  "packageId": "cn.lovappen.pocketfun.mall",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将角色皮肤/场景装扮商城、画廊预览、换装穿戴、资源分组下载与结算购买接入 PocketFun。",
+  "description": "包含皮肤与场景橱窗、高清预览图/视频、已拥有衣橱管理、一键穿戴同步及商业化结算入口。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机 / IAP" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "皮肤/场景商品目录、画廊预览与试穿换装 UI", "status": "not_started", "scope": "Mall UI", "evidence": "待启动迁移并接入自动探索截屏。" },
+    { "title": "资源分组下载、完整性校验与离线缓存管理", "status": "not_started", "scope": "Asset Delivery", "evidence": "底座已具备断点下载与资源包校验能力。" },
+    { "title": "下单幂等、权益到账、退款回收与费用双审", "status": "not_started", "scope": "Commerce", "evidence": "批次 3 需与支付钱包联合双审验收。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

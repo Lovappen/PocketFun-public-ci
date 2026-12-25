@@ -1,0 +1,30 @@
+{
+  "id": "ai-chat",
+  "title": "AI 陪伴聊天 & 开放剧情",
+  "category": "feature",
+  "batch": "batch-3",
+  "batchLabel": "批次 3 · 商业化与上线门禁",
+  "packageId": "cn.lovappen.pocketfun.aichat",
+  "hasUi": true,
+  "status": "in_progress",
+  "progress": 35,
+  "summary": "SSE 流式对话、持续记忆、开放剧情续接、角色好感与按量计费保护；底座聊天桥接已入仓，对话子页与流式控制器开发中。",
+  "description": "提供角色日常陪伴对话、开放剧情分支推进、历史消息分页与语音播报入口；涉及第三方模型按量费用，上线前须通过独立双重 Review 与可计数费用回归。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "开发中", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待联调", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待联调", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "底座 AI 聊天会话桥接与消息体大小保护", "status": "passed", "scope": "Foundation SDK", "evidence": "底座聊天桥接与单测已合入主线。" },
+    { "title": "对话列表、SSE 流式渲染、记忆面板与断流重连 UI", "status": "in_progress", "scope": "Guest UI", "evidence": "AI 聊天子页对齐分支开发中，待合入主线并截屏。" },
+    { "title": "扣费/拒答/断流/重复投递边界回归与双重 Review", "status": "not_started", "scope": "Cost Guard", "evidence": "批次 3 强制费用边界自动化回归与独立双审。" }
+  ],
+  "blockers": [
+    "AI 聊天子页待合入主线；上线前须完成费用放大边界双审与长聊语义验收"
+  ],
+  "snapshots": []
+}

@@ -1,0 +1,27 @@
+{
+  "id": "toyc-rhythm",
+  "title": "音乐律动 · ToyC",
+  "category": "game",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.toyc",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将 ToyC / ToyC2 音乐节拍控制与曲库联动玩法迁移为独立 Pocket 包。",
+  "description": "覆盖男女版曲库浏览、音频实时包络分析/预置节拍脚本回放、设备律动联动及奖励曲目解锁。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "曲库加载、时间轴节拍解析与音频波形驱动适配", "status": "not_started", "scope": "Audio / Script", "evidence": "底座已具备音频波形与脚本播放器能力，待构建游戏包。" },
+    { "title": "播放交互 UI、设备节拍同步与暂停/切后台安全停机", "status": "not_started", "scope": "UI / BLE", "evidence": "待实现并接入自动化截屏与真机验证。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

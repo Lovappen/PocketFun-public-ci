@@ -236,6 +236,7 @@ function main() {
   let acceptedCount = 0;
   let readyForQaCount = 0;
   let inProgressCount = 0;
+  let notStartedCount = 0;
   let uiModuleCount = 0;
   let uiModulesWithShots = 0;
   let totalScreenshots = 0;
@@ -301,6 +302,7 @@ function main() {
     if (merged.status === "accepted") acceptedCount++;
     else if (merged.status === "ready_for_qa") readyForQaCount++;
     else if (merged.status === "in_progress") inProgressCount++;
+    else if (merged.status === "not_started") notStartedCount++;
 
     if (regEntry.category === "game") gameCount++;
     else businessCount++;
@@ -372,6 +374,7 @@ function main() {
       acceptedCount,
       readyForQaCount,
       inProgressCount,
+      notStartedCount,
       uiModuleCount,
       uiModulesWithShots,
       totalScreenshots,

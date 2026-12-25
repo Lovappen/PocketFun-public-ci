@@ -13,8 +13,9 @@ export const STATUS_META = {
 export const CATEGORY_META = {
   game: { label: "游戏验收", order: 1 },
   "app-tab": { label: "主应用 · 五 Tab", order: 2 },
-  workspace: { label: "桌面工作区", order: 3 },
-  infra: { label: "底座与工程能力", order: 4 },
+  feature: { label: "核心业务功能", order: 3 },
+  workspace: { label: "桌面工作区", order: 4 },
+  infra: { label: "底座与工程能力", order: 5 },
 };
 
 export const METRIC_SPECS = [
@@ -190,7 +191,9 @@ export async function mountSidebar(activeId) {
       const pct = typeof summary?.progress === "number" ? summary.progress : null;
       const fresh = summary ? computeFreshness(summary) : null;
       let pill = null;
-      if (mod.hasUi && fresh && fresh.state === "fresh") {
+      if (st === "not_started") {
+        pill = el("span", { class: "nav-pill", title: "待启动占坑" }, "未开始");
+      } else if (mod.hasUi && fresh && fresh.state === "fresh") {
         pill = el("span", { class: "nav-pill ok", title: fresh.label }, "UI✓");
       } else if (mod.hasUi && fresh && fresh.state !== "fresh") {
         pill = el("span", { class: "nav-pill warn", title: fresh.label }, "待图");

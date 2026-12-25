@@ -1,0 +1,27 @@
+{
+  "id": "meta-archive",
+  "title": "元力档案 · 记忆碎片与图鉴",
+  "category": "feature",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun.archive",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将元力档案、记忆碎片抽取/收集、稀有度图鉴与角色资料收集进度迁移至 PocketFun。",
+  "description": "提供记忆碎片图鉴展示、限定收集进度、稀有度概率说明及角色语音/CG 解锁回顾。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "图鉴网格、记忆碎片详情与筛选交互 UI", "status": "not_started", "scope": "Guest UI", "evidence": "待主线接入档案域模块并采集 UI 截图。" },
+    { "title": "解锁状态同步、空态/未解锁态表现与性能校验", "status": "not_started", "scope": "QA", "evidence": "待完成后补验。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

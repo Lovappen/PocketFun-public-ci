@@ -1,0 +1,27 @@
+{
+  "id": "pose-gacha",
+  "title": "Pose 扭蛋机",
+  "category": "game",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.posegacha",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将 Pose 扭蛋机趣味抽签与设备互动玩法迁移为独立 Pocket 小游戏包。",
+  "description": "轻量互动抽签小游戏，包含扭蛋动画、结果卡片展示、历史收藏与可选设备反馈联动。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "扭蛋抽签逻辑、动效与结果页 UI 实现", "status": "not_started", "scope": "Gameplay / UI", "evidence": "待启动独立包开发并接入截屏验收。" },
+    { "title": "多端适配与可选设备联动验收", "status": "not_started", "scope": "Multi-Platform", "evidence": "待完成后补验。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

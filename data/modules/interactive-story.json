@@ -1,0 +1,28 @@
+{
+  "id": "interactive-story",
+  "title": "星契 · 互动剧情与互动视频",
+  "category": "game",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.story",
+  "hasUi": true,
+  "status": "not_started",
+  "progress": 0,
+  "summary": "待启动迁移占位：将分支互动剧情、角色互动视频（部位字典联动）与独立剧情包体验接入 PocketFun 宇宙入口。",
+  "description": "整合分支选择演出、全屏视频预加载与缓存管理、互动部位触发反馈及章节进度持久化。",
+  "latestCommit": null,
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T07:12:00Z",
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "分支剧情状态机、资源包下载缓存与断点续播", "status": "not_started", "scope": "Story Engine", "evidence": "待将剧情包契约接入 PocketFun 主包目录。" },
+    { "title": "互动视频部位字典联动与全屏手势交互 UI", "status": "not_started", "scope": "UI / Video", "evidence": "待接入服务端部位字典并完成自动截屏。" },
+    { "title": "进度归档、双宿主兼容与弱网降级验收", "status": "not_started", "scope": "QA", "evidence": "待完成后补验。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}
