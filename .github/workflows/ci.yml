@@ -293,11 +293,12 @@ jobs:
                   }
                   return 0;
                 };
-                let lastP = 0, lastF = 0, lastFile = 0, eCount = 0;
+                let lastP = 0, lastF = 0, gPass = 0, gFail = 0, lastFile = 0, eCount = 0;
                 const seen = new Set();
                 const hits = [];
                 for (let i = 0; i < lines.length; i++) {
                   const line = lines[i];
+                  if (line.includes("\u2705")) gPass++;
                   const pm = line.match(/\+(\d+)(?:\s+~(\d+))?(?:\s+-(\d+))?:/);
                   if (pm) {
                     lastP = Number(pm[1]) || lastP;
@@ -307,27 +308,38 @@ jobs:
                   if (fi > 0) lastFile = fi;
                   const isFailLine =
                     line.includes("[E]") ||
+                    line.includes("\u274c") ||
                     line.includes("Failed to load") ||
+                    /\(failed\)\s*$/i.test(line) ||
+                    (line.startsWith("::group::") && /failed|error|\u274c/i.test(line)) ||
                     (pm && pm[3] && Number(pm[3]) > 0 && /\[E\]|failed|error/i.test(line));
                   if (!isFailLine) continue;
                   eCount++;
+                  if (line.includes("\u274c") || /\(failed\)\s*$/i.test(line)) gFail++;
                   if (hits.length >= 8) continue;
                   let hitFile = fi;
-                  if (hitFile === 0) {
-                    for (let j = Math.max(0, i - 3); j < Math.min(lines.length, i + 15); j++) {
-                      const cand = matchFileIdx(lines[j]);
-                      if (cand > 0) { hitFile = cand; break; }
+                  let hitLine = 0;
+                  const ctxEnd = Math.min(lines.length, i + 30);
+                  for (let j = i; j < ctxEnd; j++) {
+                    if (j > i && lines[j].startsWith("::endgroup::")) break;
+                    const cand = matchFileIdx(lines[j]);
+                    if (cand > 0) {
+                      if (hitFile === 0) hitFile = cand;
+                      if (hitLine === 0) {
+                        const lm = lines[j].match(/_test\.dart[:\s]+(\d+)/);
+                        if (lm) hitLine = Number(lm[1]) || 0;
+                      }
                     }
                   }
                   if (hitFile === 0) hitFile = lastFile;
-                  const ctx = lines.slice(i, Math.min(lines.length, i + 18)).join("\n");
+                  const ctx = lines.slice(i, ctxEnd).join("\n");
                   let kind = 0;
                   if (/A Timer is still pending/i.test(ctx)) kind = 3;
                   else if (/TimeoutException|Test timed out/i.test(ctx)) kind = 2;
                   else if (/Failed to load|Error: /i.test(ctx)) kind = 4;
                   else if (/Expected:|TestFailure|Actual:/i.test(ctx)) kind = 1;
                   else if (/Exception|StateError|ArgumentError|TypeError|RangeError|FormatException/i.test(ctx)) kind = 5;
-                  const tok = String(hitFile) + "/" + String(kind);
+                  const tok = String(hitFile) + "/" + String(hitLine) + "/" + String(kind);
                   if (!seen.has(tok) || hits.length < 4) {
                     seen.add(tok);
                     hits.push(tok);
@@ -335,6 +347,7 @@ jobs:
                 }
                 const summary = "B=" + String(raw.length) + " L=" + String(lines.length) +
                   " NF=" + String(files.length) + " P=" + String(lastP) + " F=" + String(lastF) +
+                  " GP=" + String(gPass) + " GF=" + String(gFail) +
                   " E=" + String(eCount) + " LAST=" + String(lastFile) +
                   (hits.length > 0 ? " HITS=" + hits.join(",") : "");
                 process.stdout.write(" " + summary);
