@@ -85,6 +85,7 @@ jobs:
             exit 1
           fi
           dest="$RUNNER_TEMP/pocketfun"
+          if [[ "$RUNNER_OS" == Windows ]]; then dest="$(cygpath -u "$dest")"; fi
           mkdir -p "$dest"
           git archive "$sha" 2>/dev/null | tar -xf - -C "$dest" 2>/dev/null
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
