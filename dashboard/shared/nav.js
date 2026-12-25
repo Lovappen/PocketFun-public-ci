@@ -34,16 +34,19 @@ export const METRIC_SPECS = [
   { key: "severeJankRatio", label: "严重卡顿率", unit: "%", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
 ];
 
-export function getRootPrefix() {
-  return document.documentElement.dataset.root || "./";
+// Capture canonical site root URL ONCE at initial boot so History API pushState
+// never breaks relative asset/data URLs across nested routes.
+export const SITE_BASE_URL = new URL(document.documentElement.dataset.root || "./", location.href).href;
+
+export function getSiteBaseUrl() {
+  return SITE_BASE_URL;
 }
 
 export function resolveSitePath(relPath) {
-  if (!relPath) return "";
+  if (relPath === null || relPath === undefined) return SITE_BASE_URL;
   if (/^https?:\/\//i.test(relPath)) return relPath;
-  const root = getRootPrefix();
   const clean = String(relPath).replace(/^\/+/, "");
-  return root + clean;
+  return new URL(clean, SITE_BASE_URL).href;
 }
 
 export function fmtTime(iso) {
@@ -84,11 +87,27 @@ export function fmtMetricVal(value, spec) {
   return spec.unit ? `${num} ${spec.unit}` : num;
 }
 
-export async function fetchJson(relPath) {
+const jsonCache = new Map();
+
+export function fetchJson(relPath, { bypassCache = false } = {}) {
   const url = resolveSitePath(relPath);
-  const res = await fetch(url, { cache: "no-cache" });
-  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${relPath}`);
-  return res.json();
+  if (!bypassCache && jsonCache.has(url)) {
+    return jsonCache.get(url);
+  }
+  const promise = fetch(url, { cache: bypassCache ? "no-cache" : "default" }).then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${relPath}`);
+    return res.json();
+  }).catch((err) => {
+    jsonCache.delete(url);
+    throw err;
+  });
+  jsonCache.set(url, promise);
+  return promise;
+}
+
+export function prefetchModule(moduleId) {
+  if (!moduleId || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(moduleId)) return;
+  void fetchJson(`data/modules/${moduleId}.json`).catch(() => {});
 }
 
 export function computeFreshness(mod) {
@@ -99,20 +118,37 @@ export function computeFreshness(mod) {
   return { state: "fresh", label: `${snapCount} 组实图` };
 }
 
-export async function mountSidebar(activeId) {
+let sidebarBound = false;
+let sidebarLinkMap = new Map();
+
+export function closeMobileSidebar() {
+  document.getElementById("sidebar")?.classList.remove("open");
+  document.getElementById("sidebar-backdrop")?.classList.remove("open");
+}
+
+/**
+ * Surgically updates only the `.active` class in the persistent sidebar without
+ * re-rendering or disturbing sidebar scroll position.
+ */
+export function setActiveNavItem(activeId) {
+  for (const [id, linkEl] of sidebarLinkMap.entries()) {
+    linkEl.classList.toggle("active", id === activeId);
+  }
+}
+
+export async function mountSidebarOnce(initialActiveId) {
   const sidebarEl = document.getElementById("sidebar");
   const backdropEl = document.getElementById("sidebar-backdrop");
   const menuBtn = document.getElementById("mobile-menu-btn");
 
-  const closeMenu = () => {
-    sidebarEl?.classList.remove("open");
-    backdropEl?.classList.remove("open");
-  };
-  menuBtn?.addEventListener("click", () => {
-    sidebarEl?.classList.toggle("open");
-    backdropEl?.classList.toggle("open");
-  });
-  backdropEl?.addEventListener("click", closeMenu);
+  if (!sidebarBound) {
+    sidebarBound = true;
+    menuBtn?.addEventListener("click", () => {
+      sidebarEl?.classList.toggle("open");
+      backdropEl?.classList.toggle("open");
+    });
+    backdropEl?.addEventListener("click", closeMobileSidebar);
+  }
 
   let registry;
   let overview = null;
@@ -137,10 +173,11 @@ export async function mountSidebar(activeId) {
 
   if (!sidebarEl) return { registry, overview };
   sidebarEl.innerHTML = "";
+  sidebarLinkMap = new Map();
 
   const brand = el(
     "a",
-    { class: "brand", href: getRootPrefix() },
+    { class: "brand", href: resolveSitePath(""), "data-spa-nav": "overview" },
     el("div", { class: "brand-mark" }, "PF"),
     el(
       "div",
@@ -151,27 +188,19 @@ export async function mountSidebar(activeId) {
   );
   sidebarEl.append(brand);
 
-  // Overview link
-  const topList = el(
-    "ul",
-    { class: "nav-list" },
-    el(
-      "li",
-      {},
-      el(
-        "a",
-        {
-          class: `nav-link${activeId === "overview" ? " active" : ""}`,
-          href: getRootPrefix(),
-        },
-        el("span", { class: "nav-link-left" }, el("span", { class: "status-dot accepted" }), el("span", { class: "nav-link-label" }, "项目总览 Dashboard")),
-        overview?.summary ? el("span", { class: "nav-pill ok" }, `${overview.summary.overallProgress}%`) : null,
-      ),
-    ),
+  const overviewLink = el(
+    "a",
+    {
+      class: `nav-link${initialActiveId === "overview" ? " active" : ""}`,
+      href: resolveSitePath(""),
+      "data-spa-nav": "overview",
+    },
+    el("span", { class: "nav-link-left" }, el("span", { class: "status-dot accepted" }), el("span", { class: "nav-link-label" }, "项目总览 Dashboard")),
+    overview?.summary ? el("span", { class: "nav-pill ok" }, `${overview.summary.overallProgress}%`) : null,
   );
-  sidebarEl.append(el("div", { class: "nav-section" }, topList));
+  sidebarLinkMap.set("overview", overviewLink);
+  sidebarEl.append(el("div", { class: "nav-section" }, el("ul", { class: "nav-list" }, el("li", {}, overviewLink))));
 
-  // Group modules by category
   const groups = new Map();
   for (const mod of registry.modules || []) {
     const cat = mod.category || "infra";
@@ -201,26 +230,24 @@ export async function mountSidebar(activeId) {
         pill = el("span", { class: "nav-pill" }, `${pct}%`);
       }
 
-      list.append(
+      const link = el(
+        "a",
+        {
+          class: `nav-link${initialActiveId === mod.id ? " active" : ""}`,
+          href: resolveSitePath(mod.route),
+          "data-spa-module": mod.id,
+          onPointerenter: () => prefetchModule(mod.id),
+        },
         el(
-          "li",
-          {},
-          el(
-            "a",
-            {
-              class: `nav-link${activeId === mod.id ? " active" : ""}`,
-              href: resolveSitePath(mod.route),
-            },
-            el(
-              "span",
-              { class: "nav-link-left" },
-              el("span", { class: `status-dot ${st}` }),
-              el("span", { class: "nav-link-label" }, mod.shortTitle || mod.title),
-            ),
-            pill,
-          ),
+          "span",
+          { class: "nav-link-left" },
+          el("span", { class: `status-dot ${st}` }),
+          el("span", { class: "nav-link-label" }, mod.shortTitle || mod.title),
         ),
+        pill,
       );
+      sidebarLinkMap.set(mod.id, link);
+      list.append(el("li", {}, link));
     }
     sidebarEl.append(
       el(
@@ -232,7 +259,6 @@ export async function mountSidebar(activeId) {
     );
   }
 
-  // Demos quick link (only when VoltWing sandbox is deployed)
   if (!overview || overview.hasVoltwingDemo !== false) {
     const demoList = el(
       "ul",

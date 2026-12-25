@@ -8,14 +8,22 @@ import {
   statusBadge,
 } from "./nav.js";
 
+const imagePromiseCache = new Map();
+
 function loadImage(src) {
-  return new Promise((resolve, reject) => {
+  if (imagePromiseCache.has(src)) return imagePromiseCache.get(src);
+  const p = new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`无法加载图片：${src}`));
+    img.onerror = () => {
+      imagePromiseCache.delete(src);
+      reject(new Error(`无法加载图片：${src}`));
+    };
     img.src = src;
   });
+  imagePromiseCache.set(src, p);
+  return p;
 }
 
 function computeDiff(imgA, imgB, canvas, gain) {
@@ -115,8 +123,10 @@ function ensureLightbox() {
 }
 
 /**
- * Mounts the generalized visual showcase wall, multi-scene explorer gallery,
- * and interactive Side-by-Side / Curtain Slider / Pixel Diff comparator.
+ * Mounts the generalized visual showcase wall & interactive comparator with
+ * minimal surgical DOM updates (wall selection, zoom toggle, diff gain, and
+ * scene switching patch existing DOM nodes in place instead of rebuilding).
+ * Returns a cleanup callback to detach window listeners on SPA route leave.
  */
 export function mountVisualSection(container, mod) {
   const snapshots = Array.isArray(mod.snapshots) ? mod.snapshots : [];
@@ -135,10 +145,9 @@ export function mountVisualSection(container, mod) {
         el("div", { style: { marginTop: "6px" } }, "触发 `Explore App UI & Publish` 或对应平台矩阵 CI 后，截图将自动归档到此页面并支持跨端/跨版本像素对比。"),
       ),
     );
-    return;
+    return () => {};
   }
 
-  // Collect all scene keys across snapshots preserving first-seen order
   const allSceneKeys = [];
   for (const snap of snapshots) {
     for (const k of Object.keys(snap.frames || {})) {
@@ -163,7 +172,7 @@ export function mountVisualSection(container, mod) {
 
   const getSnap = (id) => snapshots.find((s) => s.id === id) || snapshots[0];
 
-  // 1. Platform / Snapshot Overview Wall (when platforms or multiple snapshots exist)
+  // 1. Platform / Snapshot Overview Wall (built ONCE, patched in place!)
   const wallSection = el("div", { style: { marginBottom: "18px" } });
   const wallHead = el(
     "div",
@@ -172,7 +181,7 @@ export function mountVisualSection(container, mod) {
       "div",
       {},
       el("h3", { class: "section-title", style: { fontSize: "14.5px" } }, "全平台与探索画面总览墙"),
-      el("div", { class: "section-sub" }, "点击任意已采集卡片可快速载入下方对比器的左端 / 右端；点击放大图标可查看原图。"),
+      el("div", { class: "section-sub" }, "点击任意已采集卡片仅切换对比目标，不重建画面；点击「原图」放大查看。"),
     ),
   );
 
@@ -187,7 +196,7 @@ export function mountVisualSection(container, mod) {
     }
     sceneSel.addEventListener("change", () => {
       state.wallScene = sceneSel.value;
-      renderWall();
+      updateWallSceneImages();
     });
     wallControls.append(sceneSel);
   }
@@ -195,88 +204,106 @@ export function mountVisualSection(container, mod) {
   const wallGrid = el("div", { class: "wall-grid" });
   wallSection.append(wallHead, wallGrid);
 
-  function renderWall() {
-    wallGrid.innerHTML = "";
-    pickHint.textContent = `点击卡片载入：${state.pickTarget === "left" ? "左端" : "右端"}`;
+  const wallCardEntries = [];
+  const wallItems = [];
+  if (platforms.length > 0) {
+    for (const p of platforms) {
+      const snap = p.latestSnapshotId ? snapshots.find((s) => s.id === p.latestSnapshotId) : snapshots.find((s) => s.platform === p.platform);
+      wallItems.push({ platform: p, snap: snap || null });
+    }
+  } else {
+    for (const snap of snapshots) {
+      wallItems.push({ platform: { platform: snap.platform || "web", name: snap.label, status: "ready", statusLabel: "已采集", renderer: snap.renderer || snap.host }, snap });
+    }
+  }
 
-    // Build wall cards from platform catalog if present, otherwise from snapshots
-    const items = [];
-    if (platforms.length > 0) {
-      for (const p of platforms) {
-        const snap = p.latestSnapshotId ? snapshots.find((s) => s.id === p.latestSnapshotId) : snapshots.find((s) => s.platform === p.platform);
-        items.push({ platform: p, snap: snap || null });
-      }
+  for (const { platform, snap } of wallItems) {
+    const frameRel = snap?.frames?.[state.wallScene] || (snap ? Object.values(snap.frames || {})[0] : null);
+    const thumb = el("div", { class: "wall-thumb" });
+    let imgEl = null;
+    if (frameRel) {
+      imgEl = el("img", { src: resolveSitePath(frameRel), alt: platform.name || snap.label, loading: "lazy" });
+      thumb.append(imgEl);
     } else {
-      for (const snap of snapshots) {
-        items.push({ platform: { platform: snap.platform || "web", name: snap.label, status: "ready", statusLabel: "已采集", renderer: snap.renderer || snap.host }, snap });
-      }
+      thumb.append(el("div", { class: "module-thumb-placeholder" }, el("span", {}, platform.statusLabel || "待采集"), el("span", { style: { fontSize: "11px" } }, platform.environment || "")));
     }
 
-    for (const { platform, snap } of items) {
-      const frameRel = snap?.frames?.[state.wallScene] || (snap ? Object.values(snap.frames || {})[0] : null);
-      const isLeft = snap && snap.id === state.leftId;
-      const isRight = snap && snap.id === state.rightId;
-      const cls = `wall-card${snap ? "" : " pending"}${isLeft ? " selected-left" : ""}${isRight && !isLeft ? " selected-right" : ""}`;
+    const badgeEl = statusBadge(snap ? "ready" : (platform.status || "pending"), snap ? "已采集" : platform.statusLabel);
+    const rawBtn = snap
+      ? el(
+          "button",
+          {
+            type: "button",
+            class: "btn sm",
+            onClick: (ev) => {
+              ev.stopPropagation();
+              const curRel = snap.frames?.[state.wallScene] || Object.values(snap.frames || {})[0];
+              if (curRel) lightbox._open(resolveSitePath(curRel), `${snap.label} · ${sceneName(state.wallScene)}`);
+            },
+          },
+          "原图",
+        )
+      : null;
 
-      const thumb = el("div", { class: "wall-thumb" });
-      if (frameRel) {
-        const src = resolveSitePath(frameRel);
-        const img = el("img", { src, alt: platform.name || snap.label, loading: "lazy" });
-        thumb.append(img);
-      } else {
-        thumb.append(el("div", { class: "module-thumb-placeholder" }, el("span", {}, platform.statusLabel || "待采集"), el("span", { style: { fontSize: "11px" } }, platform.environment || "")));
-      }
-
-      const body = el(
+    const card = el(
+      "div",
+      { class: `wall-card${snap ? "" : " pending"}` },
+      thumb,
+      el(
         "div",
         { class: "wall-body" },
-        el(
-          "div",
-          { class: "inline-row", style: { justifyContent: "space-between" } },
-          el("strong", {}, platform.name || snap?.label || "未知平台"),
-          statusBadge(snap ? "ready" : (platform.status || "pending"), snap ? (isLeft ? "已选·左" : isRight ? "已选·右" : "已采集") : platform.statusLabel),
-        ),
+        el("div", { class: "inline-row", style: { justifyContent: "space-between" } }, el("strong", {}, platform.name || snap?.label || "未知平台"), badgeEl),
         el("div", { style: { color: "var(--muted)", fontSize: "11.5px" } }, platform.renderer || snap?.host || "—"),
         snap
           ? el(
               "div",
               { class: "inline-row", style: { justifyContent: "space-between", marginTop: "2px" } },
               el("code", { style: { fontSize: "11px", color: "var(--muted)" } }, (snap.commit || "").slice(0, 8) || "—"),
-              frameRel
-                ? el(
-                    "button",
-                    {
-                      type: "button",
-                      class: "btn sm",
-                      onClick: (ev) => {
-                        ev.stopPropagation();
-                        lightbox._open(resolveSitePath(frameRel), `${snap.label} · ${sceneName(state.wallScene)}`);
-                      },
-                    },
-                    "原图",
-                  )
-                : null,
+              rawBtn,
             )
           : null,
-      );
+      ),
+    );
 
-      const card = el("div", { class: cls }, thumb, body);
-      if (snap) {
-        card.addEventListener("click", () => {
-          if (state.pickTarget === "left") {
-            state.leftId = snap.id;
-            state.pickTarget = "right";
-          } else {
-            state.rightId = snap.id;
-            state.pickTarget = "left";
-          }
-          if (state.mode === "gallery") state.mode = "sbs";
-          syncControlStates();
-          renderWall();
-          renderComparator();
-        });
-      }
-      wallGrid.append(card);
+    if (snap) {
+      card.addEventListener("click", () => {
+        if (state.pickTarget === "left") {
+          state.leftId = snap.id;
+          state.pickTarget = "right";
+        } else {
+          state.rightId = snap.id;
+          state.pickTarget = "left";
+        }
+        if (state.mode === "gallery") state.mode = "sbs";
+        syncControlStates();
+        updateWallSelectionState();
+        renderComparator();
+      });
+    }
+
+    wallGrid.append(card);
+    wallCardEntries.push({ card, badgeEl, imgEl, snap });
+  }
+
+  function updateWallSelectionState() {
+    pickHint.textContent = `点击卡片载入：${state.pickTarget === "left" ? "左端" : "右端"}`;
+    for (const entry of wallCardEntries) {
+      if (!entry.snap) continue;
+      const isLeft = entry.snap.id === state.leftId;
+      const isRight = entry.snap.id === state.rightId;
+      entry.card.classList.toggle("selected-left", isLeft);
+      entry.card.classList.toggle("selected-right", isRight && !isLeft);
+      entry.badgeEl.textContent = isLeft ? "已选·左" : isRight ? "已选·右" : "已采集";
+    }
+  }
+
+  function updateWallSceneImages() {
+    for (const entry of wallCardEntries) {
+      if (!entry.snap || !entry.imgEl) continue;
+      const nextRel = entry.snap.frames?.[state.wallScene] || Object.values(entry.snap.frames || {})[0];
+      if (!nextRel) continue;
+      const nextSrc = resolveSitePath(nextRel);
+      if (entry.imgEl.src !== nextSrc) entry.imgEl.src = nextSrc;
     }
   }
 
@@ -290,12 +317,12 @@ export function mountVisualSection(container, mod) {
   }
   leftSelect.addEventListener("change", () => {
     state.leftId = leftSelect.value;
-    renderWall();
+    updateWallSelectionState();
     renderComparator();
   });
   rightSelect.addEventListener("change", () => {
     state.rightId = rightSelect.value;
-    renderWall();
+    updateWallSelectionState();
     renderComparator();
   });
 
@@ -307,7 +334,7 @@ export function mountVisualSection(container, mod) {
       onClick: () => {
         [state.leftId, state.rightId] = [state.rightId, state.leftId];
         syncControlStates();
-        renderWall();
+        updateWallSelectionState();
         renderComparator();
       },
     },
@@ -323,7 +350,7 @@ export function mountVisualSection(container, mod) {
   }
   sceneSelect.addEventListener("change", () => {
     state.compareScene = sceneSelect.value;
-    renderComparator();
+    renderViewerOnly();
   });
 
   const modeSeg = el("div", { class: "seg-group" });
@@ -340,9 +367,15 @@ export function mountVisualSection(container, mod) {
           type: "button",
           "data-mode": m,
           onClick: () => {
+            if (state.mode === m) return;
+            const prevMode = state.mode;
             state.mode = m;
             syncControlStates();
-            renderComparator();
+            if ((prevMode === "gallery") !== (m === "gallery")) {
+              renderComparator();
+            } else {
+              renderViewerOnly();
+            }
           },
         },
         label,
@@ -350,6 +383,7 @@ export function mountVisualSection(container, mod) {
     );
   }
 
+  let activeDiffJobs = [];
   const gainGroup = el("div", { class: "control-group" });
   const gainSeg = el("div", { class: "seg-group" });
   for (const g of [1, 4, 8]) {
@@ -360,9 +394,11 @@ export function mountVisualSection(container, mod) {
           type: "button",
           "data-gain": String(g),
           onClick: () => {
+            if (state.gain === g) return;
             state.gain = g;
             syncControlStates();
-            renderComparator();
+            // Surgically recompute ONLY the diff canvases in place (zero DOM rebuild!)
+            for (const job of activeDiffJobs) job(g);
           },
         },
         `${g}×`,
@@ -383,9 +419,11 @@ export function mountVisualSection(container, mod) {
           type: "button",
           "data-zoom": z,
           onClick: () => {
+            if (state.zoom === z) return;
             state.zoom = z;
             syncControlStates();
-            renderComparator();
+            // Surgically toggle CSS class ONLY — zero DOM teardown or image reload!
+            viewerEl.className = state.zoom === "raw" ? "raw-mode" : "fit-mode";
           },
         },
         label,
@@ -405,7 +443,7 @@ export function mountVisualSection(container, mod) {
 
   const infoCardsEl = el("div", { class: "info-cards" });
   const perfDeltaEl = el("div", {});
-  const viewerEl = el("div", {});
+  const viewerEl = el("div", { class: "fit-mode" });
 
   container.append(wallSection, controlsWrap, infoCardsEl, perfDeltaEl, viewerEl);
 
@@ -492,6 +530,11 @@ export function mountVisualSection(container, mod) {
 
   let sliderCleanups = [];
 
+  function cleanupSliders() {
+    for (const fn of sliderCleanups) fn();
+    sliderCleanups = [];
+  }
+
   function buildSliderScene(leftSrc, rightSrc, leftLabel, rightLabel) {
     let pct = 50;
     const baseImg = el("img", { src: rightSrc, alt: rightLabel });
@@ -546,15 +589,13 @@ export function mountVisualSection(container, mod) {
     return el("div", { class: "slider-wrap" }, el("div", { class: "slider-scroll" }, stage), range);
   }
 
-  async function renderComparator() {
-    for (const cleanup of sliderCleanups) cleanup();
-    sliderCleanups = [];
+  function renderViewerOnly() {
+    cleanupSliders();
+    activeDiffJobs = [];
     const leftSnap = getSnap(state.leftId);
     const rightSnap = getSnap(state.rightId);
-    renderInfoCards(leftSnap, rightSnap);
-    renderPerfDelta(leftSnap, rightSnap);
 
-    viewerEl.innerHTML = "";
+    const frag = document.createDocumentFragment();
     viewerEl.className = state.zoom === "raw" ? "raw-mode" : "fit-mode";
 
     if (state.mode === "gallery") {
@@ -564,27 +605,26 @@ export function mountVisualSection(container, mod) {
       for (const key of keys) {
         const src = resolveSitePath(frames[key]);
         const audit = leftSnap.sceneAudits?.[key];
-        const card = el(
-          "div",
-          { class: "gallery-card" },
+        grid.append(
           el(
             "div",
-            {
-              class: "gallery-img-wrap",
-              onClick: () => lightbox._open(src, `${leftSnap.label} · ${sceneName(key)}`),
-            },
-            el("img", { src, alt: sceneName(key), loading: "lazy" }),
-          ),
-          el(
-            "div",
-            { class: "gallery-meta" },
-            el("div", { class: "inline-row", style: { justifyContent: "space-between" } }, el("strong", {}, sceneName(key)), audit ? statusBadge(audit.passed ? "passed" : "failed", audit.passed ? "体检通过" : `${audit.issueCount || 1} 项异常`) : null),
-            el("span", { style: { color: "var(--muted)", fontSize: "11px" } }, key),
+            { class: "gallery-card" },
+            el(
+              "div",
+              { class: "gallery-img-wrap", onClick: () => lightbox._open(src, `${leftSnap.label} · ${sceneName(key)}`) },
+              el("img", { src, alt: sceneName(key), loading: "lazy" }),
+            ),
+            el(
+              "div",
+              { class: "gallery-meta" },
+              el("div", { class: "inline-row", style: { justifyContent: "space-between" } }, el("strong", {}, sceneName(key)), audit ? statusBadge(audit.passed ? "passed" : "failed", audit.passed ? "体检通过" : `${audit.issueCount || 1} 项异常`) : null),
+              el("span", { style: { color: "var(--muted)", fontSize: "11px" } }, key),
+            ),
           ),
         );
-        grid.append(card);
       }
-      viewerEl.append(grid);
+      frag.append(grid);
+      viewerEl.replaceChildren(frag);
       return;
     }
 
@@ -609,7 +649,7 @@ export function mountVisualSection(container, mod) {
             el("img", { src: onlySrc, alt: sceneName(key), onClick: () => lightbox._open(onlySrc, `${onlyLabel} · ${sceneName(key)}`) }),
           ),
         );
-        viewerEl.append(block);
+        frag.append(block);
         continue;
       }
 
@@ -618,48 +658,58 @@ export function mountVisualSection(container, mod) {
           el(
             "div",
             { class: "sbs-grid" },
-            el(
-              "div",
-              { class: "frame-box" },
-              el("div", { class: "frame-caption" }, el("span", {}, `左：${leftSnap.label}`)),
-              el("img", { src: lSrc, alt: leftSnap.label, onClick: () => lightbox._open(lSrc, `${leftSnap.label} · ${sceneName(key)}`) }),
-            ),
-            el(
-              "div",
-              { class: "frame-box" },
-              el("div", { class: "frame-caption" }, el("span", {}, `右：${rightSnap.label}`)),
-              el("img", { src: rSrc, alt: rightSnap.label, onClick: () => lightbox._open(rSrc, `${rightSnap.label} · ${sceneName(key)}`) }),
-            ),
+            el("div", { class: "frame-box" }, el("div", { class: "frame-caption" }, el("span", {}, `左：${leftSnap.label}`)), el("img", { src: lSrc, alt: leftSnap.label, onClick: () => lightbox._open(lSrc, `${leftSnap.label} · ${sceneName(key)}`) })),
+            el("div", { class: "frame-box" }, el("div", { class: "frame-caption" }, el("span", {}, `右：${rightSnap.label}`)), el("img", { src: rSrc, alt: rightSnap.label, onClick: () => lightbox._open(rSrc, `${rightSnap.label} · ${sceneName(key)}`) })),
           ),
         );
       } else if (state.mode === "slider") {
         block.append(buildSliderScene(lSrc, rSrc, `左：${leftSnap.label}`, `右：${rightSnap.label}`));
       } else if (state.mode === "diff") {
         const canvas = el("canvas", {});
+        const gainCaption = el("span", {}, `像素差异 (${state.gain}×)`);
         block.append(
           el(
             "div",
             { class: "diff-grid" },
             el("div", { class: "frame-box" }, el("div", { class: "frame-caption" }, el("span", {}, `左：${leftSnap.label}`)), el("img", { src: lSrc, alt: leftSnap.label })),
             el("div", { class: "frame-box" }, el("div", { class: "frame-caption" }, el("span", {}, `右：${rightSnap.label}`)), el("img", { src: rSrc, alt: rightSnap.label })),
-            el("div", { class: "frame-box" }, el("div", { class: "frame-caption" }, el("span", {}, `像素差异 (${state.gain}×)`)), canvas),
+            el("div", { class: "frame-box" }, el("div", { class: "frame-caption" }, gainCaption), canvas),
           ),
         );
-        Promise.all([loadImage(lSrc), loadImage(rSrc)])
-          .then(([imgA, imgB]) => {
-            const st = computeDiff(imgA, imgB, canvas, state.gain);
-            statsEl.textContent = `${st.width}×${st.height} · 差异像素 ${st.diffPct}% · 平均通道差 ${st.meanDelta} · 最大差 ${st.maxChannel}`;
-          })
-          .catch((err) => {
-            statsEl.textContent = err.message;
-          });
+        const runDiff = (gainVal) => {
+          gainCaption.textContent = `像素差异 (${gainVal}×)`;
+          Promise.all([loadImage(lSrc), loadImage(rSrc)])
+            .then(([imgA, imgB]) => {
+              const st = computeDiff(imgA, imgB, canvas, gainVal);
+              statsEl.textContent = `${st.width}×${st.height} · 差异像素 ${st.diffPct}% · 平均通道差 ${st.meanDelta} · 最大差 ${st.maxChannel}`;
+            })
+            .catch((err) => {
+              statsEl.textContent = err?.message || "像素差异计算失败";
+            });
+        };
+        activeDiffJobs.push(runDiff);
+        runDiff(state.gain);
       }
 
-      viewerEl.append(block);
+      frag.append(block);
     }
+    viewerEl.replaceChildren(frag);
+  }
+
+  function renderComparator() {
+    const leftSnap = getSnap(state.leftId);
+    const rightSnap = getSnap(state.rightId);
+    renderInfoCards(leftSnap, rightSnap);
+    renderPerfDelta(leftSnap, rightSnap);
+    renderViewerOnly();
   }
 
   syncControlStates();
-  renderWall();
+  updateWallSelectionState();
   renderComparator();
+
+  return () => {
+    cleanupSliders();
+    activeDiffJobs = [];
+  };
 }
