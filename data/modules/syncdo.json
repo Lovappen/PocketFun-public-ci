@@ -20,7 +20,7 @@
   ],
   "checklist": [
     { "title": "原生 Pocket Flutter 桌面薄宿主 QJBC/PAK 加载与 Release 构建", "status": "passed", "scope": "macOS / Windows / Linux", "evidence": "ci.yml 已验证 Windows / Ubuntu Release 产物与 Pocket DLL/SO 非空及 Debug 冒烟。" },
-    { "title": "底层媒体同步、波形脚本播放与屏幕捕获状态 Foundation 桥接", "status": "passed", "scope": "Foundation SDK", "evidence": "media-sync / script-player / screen-capture 桥接与单测已合入 main。" },
+    { "title": "底层媒体同步、波形脚本播放与屏幕捕获状态能力桥接", "status": "passed", "scope": "Foundation SDK", "evidence": "媒体同步、脚本播放与屏幕捕获桥接及单测已合入主线。" },
     { "title": "工作区多标签、本地视频/窗口采集追踪叠层与桌面 UI 截屏验收", "status": "not_started", "scope": "Workspace UI", "evidence": "待实现完整桌面工作区页面并接入 macOS/Windows 自动截屏。" },
     { "title": "与旧 SyncDo 同素材/同固件轨迹映射对比及断连安全停机验收", "status": "not_started", "scope": "Parity / Hardware", "evidence": "待桌面媒体插件与真机 BLE 独占租约联调。" }
   ],

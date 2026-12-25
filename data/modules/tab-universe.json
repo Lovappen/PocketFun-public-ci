@@ -24,9 +24,9 @@
     { "platform": "linux", "name": "Linux", "status": "ready", "statusLabel": "Surface 切入/返回通过", "renderer": "Pocket Flutter", "environment": "GitHub ubuntu-latest" }
   ],
   "checklist": [
-    { "title": "游戏目录卡片（3D 互动场 / 赛博之战 / 霆翼）与收藏状态持久化", "status": "passed", "scope": "Guest UI", "evidence": "web-smoke.mjs 覆盖宇宙 Tab 进入赛博之战、返回并在「我的」确认最近记录。" },
-    { "title": "桌面多 Guest Surface 挂载、焦点获取与返回 SystemUI", "status": "passed", "scope": "Desktop Host", "evidence": "ci-native.sh 在 macOS / Windows / Ubuntu 三平台验证通过。" },
-    { "title": "远程互动与 AI 聊天记忆子页对齐（Gate 1 Parity）", "status": "in_progress", "scope": "Remote / AI Chat", "evidence": "工作树 feat/parity-remote-interaction-aichat (ffc9065f) 待合入 main。" }
+    { "title": "游戏目录卡片（3D 互动场 / 赛博之战 / 霆翼）与收藏状态持久化", "status": "passed", "scope": "Guest UI", "evidence": "Chromium 冒烟已覆盖宇宙 Tab 进入赛博之战、返回并在「我的」确认最近记录。" },
+    { "title": "桌面多 Guest Surface 挂载、焦点获取与返回 SystemUI", "status": "passed", "scope": "Desktop Host", "evidence": "macOS / Windows / Ubuntu 三平台桌面宿主冒烟验证通过。" },
+    { "title": "远程互动与 AI 聊天记忆子页对齐（Gate 1 Parity）", "status": "in_progress", "scope": "Remote / AI Chat", "evidence": "远程互动与 AI 聊天子页开发中，待合入主线。" }
   ],
   "blockers": [
     "远程互动与 AI 聊天子页分支待合入 main 后补充全界面截图"

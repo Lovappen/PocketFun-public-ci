@@ -67,15 +67,14 @@ env:
     pocket-web.js
     pocket.config.json
 
-concurrency:
-  group: voltwing-pages
-  cancel-in-progress: false
-
 jobs:
   build:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.verify_flagship && 105 || 45 }}
+    concurrency:
+      group: pages-data-writer
+      cancel-in-progress: false
     environment: pocket-sdk-read
     permissions:
       contents: write
@@ -967,7 +966,9 @@ jobs:
           data_dir="$RUNNER_TEMP/pages-data"
           rm -rf "$data_dir"
           repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --heads "$repo_url" pages-data | grep -q 'refs/heads/pages-data'; then
+          ls_out="$(git ls-remote --heads "$repo_url" pages-data)"
+          old_sha="$(printf '%s\n' "$ls_out" | awk 'NR==1 {print $1}')"
+          if [[ -n "$old_sha" ]]; then
             git clone --depth 1 --branch pages-data "$repo_url" "$data_dir"
             rm -rf "$data_dir/.git"
           else
@@ -992,7 +993,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "chore(pages-data): update VoltWing sandbox (${SOURCE_SHA:0:8} · run $GITHUB_RUN_ID)"
-          git push --force "$repo_url" HEAD:refs/heads/pages-data
+          git push --force-with-lease="refs/heads/pages-data:${old_sha}" "$repo_url" HEAD:refs/heads/pages-data
           echo "Published verified VoltWing 13-file sandbox to pages-data (digest $actual_digest)."
 
   deploy:

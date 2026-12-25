@@ -19,7 +19,7 @@ async function initOverview() {
     if (!registry) registry = await fetchJson("data/registry.json");
     if (!overview) overview = await fetchJson("data/overview.json");
   } catch (err) {
-    rootEl.innerHTML = `<div class="banner error">无法加载验收总览数据：${err.message}</div>`;
+    rootEl.replaceChildren(el("div", { class: "banner error" }, `无法加载验收总览数据：${err?.message || "未知错误"}`));
     return;
   }
 
@@ -52,7 +52,9 @@ async function initOverview() {
         "div",
         { class: "hero-actions" },
         el("a", { class: "btn primary", href: resolveSitePath("games/arena-3d/") }, "3D 互动场对比"),
-        el("a", { class: "btn", href: resolveSitePath("demos/voltwing/"), target: "_blank", rel: "noopener" }, "霆翼在线试玩 ↗"),
+        overview.hasVoltwingDemo !== false
+          ? el("a", { class: "btn", href: resolveSitePath("demos/voltwing/"), target: "_blank", rel: "noopener" }, "霆翼在线试玩 ↗")
+          : null,
       ),
     ),
     el(

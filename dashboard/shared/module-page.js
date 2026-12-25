@@ -14,13 +14,16 @@ import {
 } from "./nav.js";
 import { mountVisualSection } from "./visual-compare.js";
 
+const SAFE_MODULE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+
 async function initModulePage() {
-  const moduleId = document.documentElement.dataset.module || new URLSearchParams(location.search).get("id") || "";
+  const rawId = document.documentElement.dataset.module || new URLSearchParams(location.search).get("id") || "";
+  const moduleId = SAFE_MODULE_ID_RE.test(rawId) ? rawId : "";
   const rootEl = document.getElementById("module-root");
   await mountSidebar(moduleId);
 
   if (!moduleId) {
-    rootEl.innerHTML = `<div class="banner error">未指定模块 ID。</div>`;
+    rootEl.replaceChildren(el("div", { class: "banner error" }, "未指定有效的模块 ID。"));
     return;
   }
 
@@ -28,7 +31,7 @@ async function initModulePage() {
   try {
     mod = await fetchJson(`data/modules/${moduleId}.json`);
   } catch (err) {
-    rootEl.innerHTML = `<div class="banner error">无法加载模块验收数据（${moduleId}）：${err.message}</div>`;
+    rootEl.replaceChildren(el("div", { class: "banner error" }, `无法加载模块验收数据（${moduleId}）：${err?.message || "未知错误"}`));
     return;
   }
 

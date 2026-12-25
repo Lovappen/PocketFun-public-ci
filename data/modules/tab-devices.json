@@ -26,7 +26,7 @@
     { "platform": "ohos", "name": "OHOS", "status": "in_progress", "statusLabel": "包校验通过", "renderer": "pocketfun_ble_ohos", "environment": "待鸿蒙真机实测" }
   ],
   "checklist": [
-    { "title": "U0–U4 合规门禁横幅、多设备槽位与急停控制 UI", "status": "passed", "scope": "Guest UI", "evidence": "apps/pocketfun/app.tsx 已接入合规评估与槽位管理，含单测。" },
+    { "title": "U0–U4 合规门禁横幅、多设备槽位与急停控制 UI", "status": "passed", "scope": "Guest UI", "evidence": "主包设备页已接入合规评估与多槽位管理，含自动化单测。" },
     { "title": "6 平台 BLE 协议一致性、故障注入、租约门禁与写入限流（Wave 32）", "status": "passed", "scope": "BLE Core", "evidence": "PR #274 / #280 等已合入 main，覆盖 DK03 帧/认证/OTA/限流。" },
     { "title": "真机 BLE 识别、锁屏切后台、断连恢复与失联设备侧安全停机", "status": "not_started", "scope": "Real Hardware", "evidence": "需真机与固件实测并记录停机时延证据。" }
   ],

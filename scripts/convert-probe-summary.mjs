@@ -8,8 +8,11 @@
  * `tab-activity`, `tab-profile`, `warofcyberspace`, `voltwing`, etc. based on URL / title hints.
  */
 
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, join, resolve, sep } from "node:path";
+
+const SAFE_VP_RE = /^\d{2,4}x\d{2,4}$/;
+const MAX_METRIC_VALUE = 1_000_000;
 
 function parseArgs(argv) {
   const opts = { probeDir: null, outDir: null, commit: "000000000000", runId: "0" };
@@ -24,6 +27,8 @@ function parseArgs(argv) {
   if (!opts.probeDir || !opts.outDir) {
     throw new Error("Usage: node scripts/convert-probe-summary.mjs --probe-dir <dir> --out <dir> --commit <sha> --run-id <id>");
   }
+  if (!/^[0-9a-f]{7,40}$/.test(opts.commit)) throw new Error(`Invalid --commit: ${opts.commit}`);
+  if (!/^[0-9]{1,20}$/.test(opts.runId)) throw new Error(`Invalid --run-id: ${opts.runId}`);
   return opts;
 }
 
@@ -64,20 +69,26 @@ function main() {
     return grouped.get(id);
   };
 
+  const realProbeDir = realpathSync(opts.probeDir);
   for (let i = 0; i < captures.length; i++) {
     const cap = captures[i];
     const relShot = cap.screenshot || cap.screenshotPath || cap.file;
-    if (!relShot) continue;
-    const src = existsSync(resolve(opts.probeDir, relShot))
-      ? resolve(opts.probeDir, relShot)
-      : resolve(opts.probeDir, "screenshots", basename(relShot));
+    if (typeof relShot !== "string" || !relShot) continue;
+    const cand1 = resolve(realProbeDir, relShot);
+    const cand2 = resolve(realProbeDir, "screenshots", basename(relShot));
+    const src = existsSync(cand1) ? cand1 : cand2;
     if (!existsSync(src)) continue;
+    const lst = lstatSync(src);
+    if (!lst.isFile() || lst.isSymbolicLink()) continue;
+    const realSrc = realpathSync(src);
+    if (!realSrc.startsWith(realProbeDir + sep)) continue;
 
     const modId = classifyCapture(cap);
-    const vp = sanitizeSeg(cap.viewport || "390x844");
+    const rawVp = String(cap.viewport || "390x844");
+    const vp = SAFE_VP_RE.test(rawVp) ? rawVp : "390x844";
     const sc = sanitizeSeg(cap.scenario || "default");
     const sceneKey = `${sc}_${vp}_${i}`;
-    const label = `${cap.scenario || "explore"} · ${cap.viewport || "390x844"} · #${i + 1}`;
+    const label = `${sc} · ${vp} · #${i + 1}`;
     const audit = {
       passed: (cap.issues?.length || 0) === 0 && !cap.blank,
       issueCount: (cap.issues?.length || 0) + (cap.blank ? 1 : 0),
@@ -99,12 +110,17 @@ function main() {
     }
   }
 
+  const safeViewports = Array.isArray(summary.viewports)
+    ? summary.viewports.map((v) => String(v)).filter((v) => SAFE_VP_RE.test(v)).slice(0, 6)
+    : [];
+  const viewportsOut = safeViewports.length ? safeViewports : ["390x844"];
+
   const perfSummary = summary.perfSummary || {};
   const metrics = {};
-  if (typeof perfSummary.p95FrameMs === "number" && Number.isFinite(perfSummary.p95FrameMs)) {
+  if (typeof perfSummary.p95FrameMs === "number" && Number.isFinite(perfSummary.p95FrameMs) && perfSummary.p95FrameMs >= 0 && perfSummary.p95FrameMs <= MAX_METRIC_VALUE) {
     metrics.frameMsP95 = perfSummary.p95FrameMs;
   }
-  if (typeof perfSummary.severeJankRatio === "number" && Number.isFinite(perfSummary.severeJankRatio)) {
+  if (typeof perfSummary.severeJankRatio === "number" && Number.isFinite(perfSummary.severeJankRatio) && perfSummary.severeJankRatio >= 0 && perfSummary.severeJankRatio <= 1) {
     metrics.severeJankRatio = Number((perfSummary.severeJankRatio * 100).toFixed(2));
   }
   if (Object.keys(metrics).length > 0) metrics.host = "web-pocket-probe";
@@ -123,7 +139,7 @@ function main() {
         platform: "web",
         renderer: "Pocket Web WASM (Full Probe)",
         gpuAccelerated: false,
-        environment: `GitHub Runner · ${(summary.viewports || ["390x844"]).join(" / ")}`,
+        environment: `GitHub Runner · ${viewportsOut.join(" / ")}`,
         label: `Full Probe 自动探索（${sha8} · Run ${opts.runId}）`,
         commit: opts.commit,
         runId: opts.runId,
@@ -140,7 +156,7 @@ function main() {
         commit: opts.commit,
         runId: opts.runId,
         exploredAt: nowIso,
-        viewports: summary.viewports || ["390x844"],
+        viewports: viewportsOut,
         statesVisited: g.count,
         actionsExecuted: g.count,
         captureCount: g.count,

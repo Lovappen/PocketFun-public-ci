@@ -13,7 +13,7 @@
  *   node scripts/validate-dashboard.mjs --site <assembled-site-dir> [--check-voltwing]
  */
 
-import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
 const ALLOWED_STATUSES = new Set([
@@ -118,6 +118,23 @@ function parseArgs(argv) {
   return opts;
 }
 
+function collectRelativeFiles(rootDir) {
+  const out = [];
+  const walk = (dir, prefix) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      const rel = prefix ? `${prefix}/${name}` : name;
+      const lst = lstatSync(full);
+      assert(!lst.isSymbolicLink(), `Symlink forbidden inside published site: ${rel}`);
+      if (lst.isDirectory()) walk(full, rel);
+      else if (lst.isFile()) out.push(rel);
+      else throw new Error(`Unsupported file entry: ${rel}`);
+    }
+  };
+  if (existsSync(rootDir)) walk(rootDir, "");
+  return out.sort();
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const siteRoot = opts.site;
@@ -178,11 +195,24 @@ function main() {
     if (m.previewImage) validateImageFile(siteRoot, m.previewImage);
   }
 
+  // Walk media/ to ensure zero unreferenced or unvalidated extra files can leak
+  const mediaFiles = collectRelativeFiles(join(siteRoot, "media")).map((rel) => `media/${rel}`);
+  for (const rel of mediaFiles) {
+    assert(checkedImages.has(rel), `Unreferenced extra file inside media/: ${rel}`);
+  }
+
   if (opts.checkVoltwing) {
     const vwRoot = join(siteRoot, "demos/voltwing");
+    const actualVwFiles = collectRelativeFiles(vwRoot);
+    const expectedVwFiles = [...VOLTWING_FILES].sort();
+    assert(
+      actualVwFiles.length === expectedVwFiles.length &&
+      actualVwFiles.every((f, idx) => f === expectedVwFiles[idx]),
+      `VoltWing sandbox file set does not match exact 13-file allowlist (found ${actualVwFiles.length} files)`,
+    );
     for (const rel of VOLTWING_FILES) {
       const f = join(vwRoot, rel);
-      assert(existsSync(f) && statSync(f).size > 0 && !lstatSync(f).isSymbolicLink(), `Missing or empty VoltWing demo file: demos/voltwing/${rel}`);
+      assert(statSync(f).size > 0, `Empty VoltWing demo file: demos/voltwing/${rel}`);
     }
   }
 

@@ -67,6 +67,12 @@ function parseArgs(argv) {
   if (!opts.sourceRoot || !opts.outDir) {
     throw new Error("Usage: node scripts/explore-pocketfun-ui.mjs --source <dir> --out <dir> --commit <sha> --run-id <id>");
   }
+  if (!/^[0-9a-f]{7,40}$/.test(opts.commit)) {
+    throw new Error(`Invalid --commit SHA: ${opts.commit}`);
+  }
+  if (!/^[0-9]{1,20}$/.test(opts.runId)) {
+    throw new Error(`Invalid --run-id: ${opts.runId}`);
+  }
   return opts;
 }
 
@@ -276,6 +282,7 @@ async function main() {
       const bounds = await canvas.boundingBox();
 
       for (const tab of TAB_ROUTES) {
+        const errorsBeforeTab = sysErrors;
         if (tab.index > 0 && bounds) {
           const x = 8 + ((tab.index + 0.5) * (bounds.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x, y: bounds.height - 27 } });
@@ -283,6 +290,7 @@ async function main() {
           shellMod.actionsExecuted++;
         }
 
+        const tabErrorsDelta = sysErrors - errorsBeforeTab;
         const audit = await auditCanvasAndTree(page);
         const tabMod = ensureMod(tab.moduleId);
         const tabRel = await saveShot(page, opts.outDir, tab.moduleId, opts.commit, opts.runId, tab.sceneKey);
@@ -294,7 +302,7 @@ async function main() {
         tabMod.sceneAudits[tab.sceneKey] = audit;
         tabMod.statesVisited++;
         tabMod.actionsExecuted++;
-        tabMod.errorCount += sysErrors + (audit.passed ? 0 : audit.issueCount);
+        tabMod.errorCount += tabErrorsDelta + (audit.passed ? 0 : audit.issueCount);
 
         shellMod.frames[tab.key] = shellRel;
         shellMod.sceneLabels[tab.key] = tab.label;

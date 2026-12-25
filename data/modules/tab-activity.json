@@ -8,8 +8,8 @@
   "hasUi": true,
   "status": "in_progress",
   "progress": 50,
-  "summary": "活动公告 Tab 骨架与底层 WebView/Legacy Bridge（tjintelligent MessagePack）安全校验模块已入仓；待完成国内活动页真实加载与深链回跳 UI 验收。",
-  "description": "负责活动落地页列表、内嵌受限 WebView 与国内 tjintelligent://webview/bridge/send MessagePack 契约兼容。",
+  "summary": "活动公告 Tab 骨架与底层 WebView/Legacy MessagePack Bridge 安全校验模块已入仓；待完成国内活动页真实加载与深链回跳 UI 验收。",
+  "description": "负责活动落地页列表、内嵌受限 WebView 与国内 H5 MessagePack 桥接契约兼容。",
   "latestCommit": "79ee68c6",
   "latestRunId": null,
   "updatedAt": "2026-12-25T06:00:00Z",
@@ -23,9 +23,9 @@
     { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待 WebView 联调", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "活动公告列表、空态与正文展开交互", "status": "passed", "scope": "Guest UI", "evidence": "apps/pocketfun/app.tsx 已完成并通过主包测试。" },
-    { "title": "WebView URL 白名单预检、Embedded Controller 与 Legacy MsgPack 校验", "status": "passed", "scope": "Foundation Bridge", "evidence": "Wave 4 / 10 / 11 foundation 模块与 Dart 宿主路由已合入 main。" },
-    { "title": "真实国内活动落地页加载、回调与深链跳转验收", "status": "not_started", "scope": "E2E / H5", "evidence": "待接入 pulseact.lovappen.cn 测试活动页实测。" }
+    { "title": "活动公告列表、空态与正文展开交互", "status": "passed", "scope": "Guest UI", "evidence": "主包活动公告 UI 已完成并通过自动化单测。" },
+    { "title": "WebView URL 白名单预检、Embedded Controller 与 Legacy MsgPack 校验", "status": "passed", "scope": "Foundation Bridge", "evidence": "Wave 4 / 10 / 11 桥接与宿主路由已合入主线。" },
+    { "title": "真实国内活动落地页加载、回调与深链跳转验收", "status": "not_started", "scope": "E2E / H5", "evidence": "待接入测试环境活动落地页完成联调实测。" }
   ],
   "blockers": [
     "国内 H5 活动页与 MessagePack Bridge 实机联调待补"

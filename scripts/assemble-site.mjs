@@ -13,12 +13,28 @@
  * including auto-generated per-module HTML pages and aggregated `data/overview.json`.
  */
 
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO_ROOT = resolve(SCRIPT_DIR, "..");
+const SAFE_MEDIA_RE = /^media\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(png|webp)$/;
+const VOLTWING_FILES = [
+  "app.pak",
+  "app.qjbc",
+  "assets/audio/cutin-freya-freeze.mp3",
+  "assets/audio/cutin-freya-hole.mp3",
+  "assets/audio/cutin-freya-skill.mp3",
+  "assets/audio/cutin-meta-freeze.mp3",
+  "assets/audio/cutin-meta-hole.mp3",
+  "assets/audio/cutin-meta-skill.mp3",
+  "engine/pocketjs.wasm",
+  "index.html",
+  "pocket-render-worker.js",
+  "pocket-web.js",
+  "pocket.config.json",
+];
 
 function parseArgs(argv) {
   const opts = {
@@ -92,10 +108,11 @@ function mergeModuleData(baseMod, dynMod) {
   if (Array.isArray(dynMod.highlights) && dynMod.highlights.length > 0) {
     merged.highlights = dynMod.highlights;
   }
-  if (typeof dynMod.progress === "number" && dynMod.overrideStatus) {
+  const dynIsNewer = !baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt);
+  if (typeof dynMod.progress === "number" && dynMod.overrideStatus && dynIsNewer) {
     merged.progress = dynMod.progress;
   }
-  if (dynMod.status && dynMod.overrideStatus) {
+  if (dynMod.status && dynMod.overrideStatus && dynIsNewer) {
     merged.status = dynMod.status;
   }
 
@@ -117,7 +134,8 @@ function copyMediaDir(srcDir, dstDir) {
   for (const name of readdirSync(srcDir)) {
     const src = join(srcDir, name);
     const dst = join(dstDir, name);
-    const st = statSync(src);
+    const st = lstatSync(src);
+    if (st.isSymbolicLink()) continue;
     if (st.isDirectory()) {
       count += copyMediaDir(src, dst);
     } else if (st.isFile() && /\.(png|webp)$/i.test(name)) {
@@ -126,6 +144,26 @@ function copyMediaDir(srcDir, dstDir) {
     }
   }
   return count;
+}
+
+function pruneUnreferencedMedia(outDir, referencedRelPaths) {
+  const mediaRoot = join(outDir, "media");
+  if (!existsSync(mediaRoot)) return;
+  const walk = (dir, relPrefix) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      const rel = `${relPrefix}/${name}`;
+      const st = lstatSync(full);
+      if (st.isSymbolicLink()) {
+        rmSync(full, { force: true });
+      } else if (st.isDirectory()) {
+        walk(full, rel);
+      } else if (!referencedRelPaths.has(rel)) {
+        rmSync(full, { force: true });
+      }
+    }
+  };
+  walk(mediaRoot, "media");
 }
 
 function pickPreviewImage(mod) {
@@ -165,12 +203,26 @@ function main() {
     mediaCount += copyMediaDir(join(pagesData, "media"), join(outDir, "media"));
   }
 
-  // 3. Copy VoltWing demo sandbox if available in pages-data
+  // 3. Copy ONLY the exact 13 allowlisted VoltWing files (rejecting symlinks & extras)
   let hasVoltwingDemo = false;
   if (pagesData && existsSync(join(pagesData, "demos/voltwing/index.html"))) {
-    mkdirSync(join(outDir, "demos"), { recursive: true });
-    cpSync(join(pagesData, "demos/voltwing"), join(outDir, "demos/voltwing"), { recursive: true });
-    hasVoltwingDemo = true;
+    const srcVw = join(pagesData, "demos/voltwing");
+    const dstVw = join(outDir, "demos/voltwing");
+    let allValid = true;
+    for (const rel of VOLTWING_FILES) {
+      const s = join(srcVw, rel);
+      if (!existsSync(s)) { allValid = false; break; }
+      const st = lstatSync(s);
+      if (!st.isFile() || st.isSymbolicLink() || st.size <= 0) { allValid = false; break; }
+    }
+    if (allValid) {
+      for (const rel of VOLTWING_FILES) {
+        const dst = join(dstVw, rel);
+        mkdirSync(dirname(dst), { recursive: true });
+        cpSync(join(srcVw, rel), dst);
+      }
+      hasVoltwingDemo = true;
+    }
   }
 
   // 4. Load registry, merge module manifests, generate dedicated subpages & overview.json
@@ -194,6 +246,8 @@ function main() {
   let businessCount = 0;
   let latestExploration = null;
 
+  const referencedMedia = new Set();
+
   for (const regEntry of registry.modules) {
     const baseModPath = join(repoRoot, "data/modules", `${regEntry.id}.json`);
     const baseMod = readJson(baseModPath);
@@ -201,12 +255,28 @@ function main() {
     const dynMod = dynModPath && existsSync(dynModPath) ? readJson(dynModPath) : null;
     const merged = mergeModuleData(baseMod, dynMod);
 
-    // Filter out any snapshot whose images are missing on disk (defensive)
+    // Filter out any snapshot with unsafe paths or missing images on disk
     merged.snapshots = (merged.snapshots || []).filter((snap) => {
       const frames = snap.frames || {};
       const rels = Object.values(frames);
-      return rels.length > 0 && rels.every((rel) => existsSync(join(outDir, rel)));
+      return rels.length > 0 && rels.every((rel) => typeof rel === "string" && SAFE_MEDIA_RE.test(rel) && existsSync(join(outDir, rel)));
     });
+    for (const snap of merged.snapshots) {
+      for (const rel of Object.values(snap.frames || {})) {
+        referencedMedia.add(rel);
+      }
+    }
+
+    const latestSnapCommit = merged.snapshots[0]?.commit || null;
+    const screenshotStale = Boolean(
+      merged.hasUi &&
+      merged.snapshots.length > 0 &&
+      merged.latestCommit &&
+      latestSnapCommit &&
+      !String(merged.latestCommit).startsWith(String(latestSnapCommit).slice(0, 8)) &&
+      !String(latestSnapCommit).startsWith(String(merged.latestCommit).slice(0, 8)),
+    );
+    merged.screenshotStale = screenshotStale;
 
     writeFileSync(join(outDir, "data/modules", `${regEntry.id}.json`), JSON.stringify(merged, null, 2) + "\n", "utf8");
 
@@ -256,16 +326,6 @@ function main() {
       }
     }
 
-    const latestSnapCommit = merged.snapshots[0]?.commit || null;
-    const screenshotStale = Boolean(
-      merged.hasUi &&
-      merged.snapshots.length > 0 &&
-      merged.latestCommit &&
-      latestSnapCommit &&
-      !String(merged.latestCommit).startsWith(String(latestSnapCommit).slice(0, 8)) &&
-      !String(latestSnapCommit).startsWith(String(merged.latestCommit).slice(0, 8)),
-    );
-
     overviewModules.push({
       id: regEntry.id,
       title: merged.title,
@@ -296,6 +356,8 @@ function main() {
       updatedAt: merged.updatedAt || null,
     });
   }
+
+  pruneUnreferencedMedia(outDir, referencedMedia);
 
   const overview = {
     schemaVersion: 1,

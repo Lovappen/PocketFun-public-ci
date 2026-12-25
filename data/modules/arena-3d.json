@@ -13,7 +13,7 @@
   "latestCommit": "bfd006f432d4",
   "latestRunId": "51704695742",
   "updatedAt": "2026-12-25T03:39:13Z",
-  "banner": "已上线 Wave 5R+4A 合流版双宿主实图（codex/arena-integrated-v4 · bfd006f4 · Run 51704695742），支持全平台总览墙、任意双端滑动/并排对比与全平台性能矩阵；macOS / Android / Windows / Linux / OHOS 待全平台矩阵跑通后自动点亮。",
+  "banner": "已上线 Wave 5R+4A 合流版双宿主实图（bfd006f4 · Run 51704695742），支持全平台总览墙、任意双端滑动/并排对比与全平台性能矩阵；macOS / Android / Windows / Linux / OHOS 待全平台矩阵跑通后自动点亮。",
   "notes": "所有截图均来自合成测试角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验跨平台光照、材质、HUD、特效与渲染后端性能表现。",
   "sceneLabels": {
     "scene1": "初始画面 Scene 1",
@@ -135,7 +135,7 @@
   ],
   "blockers": [
     "macOS / Android / Windows / Linux 全平台 GPU 矩阵截图待首轮跑通并同步点亮",
-    "PR #240 (codex/interaction-arena) 待完成最终合入 PocketFun main"
+    "3D 互动场主线合流 PR 待完成最终合入"
   ],
   "snapshots": [
     {
@@ -149,7 +149,7 @@
       "runId": "51704695742",
       "host": "iOS Simulator · Native ThreeRT (390×780)",
       "capturedAt": "2026-12-25T02:07:17Z",
-      "summary": "Wave 5R+4A 合流版（codex/arena-integrated-v4）：合入影棚光照/肤色/边缘光、全画幅构图与 HUD 去遮挡、深度透明排序、分辨率与 FXAA-lite 抗锯齿、mmap 缓存及右上宿主返回浮层隐藏修复。",
+      "summary": "Wave 5R+4A 合流版：合入影棚光照/肤色/边缘光、全画幅构图与 HUD 去遮挡、深度透明排序、分辨率与 FXAA-lite 抗锯齿、mmap 缓存及右上宿主返回浮层隐藏修复。",
       "frames": {
         "scene1": "media/arena-3d/bfd006f432d4-51704695742-1-ios-1.png",
         "scene2": "media/arena-3d/bfd006f432d4-51704695742-1-ios-2.png"

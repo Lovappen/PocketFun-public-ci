@@ -119,7 +119,7 @@ export async function mountSidebar(activeId) {
     registry = await fetchJson("data/registry.json");
   } catch (err) {
     if (sidebarEl) {
-      sidebarEl.innerHTML = `<div class="empty-state">导航加载失败：${err.message}</div>`;
+      sidebarEl.replaceChildren(el("div", { class: "empty-state" }, `导航加载失败：${err?.message || "未知错误"}`));
     }
     return null;
   }
@@ -229,23 +229,25 @@ export async function mountSidebar(activeId) {
     );
   }
 
-  // Demos quick link
-  const demoList = el(
-    "ul",
-    { class: "nav-list" },
-    el(
-      "li",
-      {},
+  // Demos quick link (only when VoltWing sandbox is deployed)
+  if (!overview || overview.hasVoltwingDemo !== false) {
+    const demoList = el(
+      "ul",
+      { class: "nav-list" },
       el(
-        "a",
-        { class: "nav-link", href: resolveSitePath("demos/voltwing/"), target: "_blank", rel: "noopener" },
-        el("span", { class: "nav-link-left" }, el("span", { class: "status-dot ready" }), el("span", { class: "nav-link-label" }, "霆翼 Web 在线试玩 ↗")),
+        "li",
+        {},
+        el(
+          "a",
+          { class: "nav-link", href: resolveSitePath("demos/voltwing/"), target: "_blank", rel: "noopener" },
+          el("span", { class: "nav-link-left" }, el("span", { class: "status-dot ready" }), el("span", { class: "nav-link-label" }, "霆翼 Web 在线试玩 ↗")),
+        ),
       ),
-    ),
-  );
-  sidebarEl.append(
-    el("div", { class: "nav-section" }, el("div", { class: "nav-section-title" }, "在线试玩沙箱"), demoList),
-  );
+    );
+    sidebarEl.append(
+      el("div", { class: "nav-section" }, el("div", { class: "nav-section-title" }, "在线试玩沙箱"), demoList),
+    );
+  }
 
   sidebarEl.append(
     el(

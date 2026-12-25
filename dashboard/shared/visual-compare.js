@@ -154,7 +154,7 @@ export function mountVisualSection(container, mod) {
         ? mod.defaultRight
         : (snapshots[1]?.id || snapshots[0].id),
     wallScene: allSceneKeys[0] || "",
-    compareScene: allSceneKeys.length <= 2 ? "all" : (allSceneKeys[0] || "all"),
+    compareScene: allSceneKeys.length === 2 ? "all" : (allSceneKeys[0] || "all"),
     mode: snapshots.length >= 2 ? "sbs" : "gallery",
     gain: 4,
     zoom: "fit",
@@ -490,6 +490,8 @@ export function mountVisualSection(container, mod) {
     perfDeltaEl.append(grid);
   }
 
+  let sliderCleanups = [];
+
   function buildSliderScene(leftSrc, rightSrc, leftLabel, rightLabel) {
     let pct = 50;
     const baseImg = el("img", { src: rightSrc, alt: rightLabel });
@@ -518,7 +520,11 @@ export function mountVisualSection(container, mod) {
       if (w > 0) topImg.style.width = `${w}px`;
     };
     baseImg.addEventListener("load", syncOverlayWidth);
+    if (baseImg.complete && baseImg.naturalWidth > 0) {
+      requestAnimationFrame(syncOverlayWidth);
+    }
     window.addEventListener("resize", syncOverlayWidth);
+    sliderCleanups.push(() => window.removeEventListener("resize", syncOverlayWidth));
 
     let dragging = false;
     const moveFromPointer = (clientX) => {
@@ -541,6 +547,8 @@ export function mountVisualSection(container, mod) {
   }
 
   async function renderComparator() {
+    for (const cleanup of sliderCleanups) cleanup();
+    sliderCleanups = [];
     const leftSnap = getSnap(state.leftId);
     const rightSnap = getSnap(state.rightId);
     renderInfoCards(leftSnap, rightSnap);

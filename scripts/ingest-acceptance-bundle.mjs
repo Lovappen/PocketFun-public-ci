@@ -8,8 +8,11 @@
  *   node scripts/ingest-acceptance-bundle.mjs --bundle <bundle-dir> --pages-data <pages-data-dir> [--max-per-platform 5]
  */
 
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, resolve, sep } from "node:path";
+
+const SAFE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+const SAFE_MEDIA_RE = /^media\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(png|webp)$/;
 
 function parseArgs(argv) {
   const opts = {
@@ -55,22 +58,34 @@ function main() {
   let updatedModules = 0;
   let copiedImages = 0;
 
+  const realBundleDir = realpathSync(opts.bundleDir);
   for (const item of bundle.modules || []) {
     const modId = item.moduleId;
-    if (!modId || !item.snapshot) continue;
+    if (typeof modId !== "string" || !SAFE_ID_RE.test(modId) || !item.snapshot) continue;
 
     const modJsonPath = join(opts.pagesDataDir, "modules", `${modId}.json`);
     const existing = existsSync(modJsonPath) ? JSON.parse(readFileSync(modJsonPath, "utf8")) : { id: modId, snapshots: [], platforms: [] };
 
-    // Copy new media files
+    // Copy new media files with strict allowlist & symlink/traversal guard
     const targetMediaDir = join(opts.pagesDataDir, "media", modId);
     mkdirSync(targetMediaDir, { recursive: true });
     for (const rel of Object.values(item.snapshot.frames || {})) {
-      const src = join(opts.bundleDir, rel);
-      const dst = join(opts.pagesDataDir, rel);
+      if (typeof rel !== "string" || !SAFE_MEDIA_RE.test(rel) || !rel.startsWith(`media/${modId}/`)) {
+        throw new Error(`Unsafe bundle image path for ${modId}: ${rel}`);
+      }
+      const src = resolve(realBundleDir, rel);
       if (!existsSync(src)) {
         throw new Error(`Bundle image missing: ${rel}`);
       }
+      const lst = lstatSync(src);
+      if (!lst.isFile() || lst.isSymbolicLink()) {
+        throw new Error(`Bundle image must be a regular non-symlink file: ${rel}`);
+      }
+      const realSrc = realpathSync(src);
+      if (!realSrc.startsWith(realBundleDir + sep)) {
+        throw new Error(`Bundle image escapes bundle dir: ${rel}`);
+      }
+      const dst = join(opts.pagesDataDir, rel);
       mkdirSync(join(dst, ".."), { recursive: true });
       cpSync(src, dst);
       copiedImages++;
@@ -112,14 +127,20 @@ function main() {
     if (idx >= 0) platforms[idx] = { ...platforms[idx], ...updatedPlat };
     else platforms.push(updatedPlat);
 
+    // Preserve curated cross-platform defaults for arena-3d unless explicitly absent
+    const keepCuratedDefaults = modId === "arena-3d" && existing.defaultLeft && existing.defaultRight;
     const nextMod = {
       ...existing,
       id: modId,
       latestCommit: item.snapshot.commit || existing.latestCommit,
       latestRunId: item.snapshot.runId || existing.latestRunId,
       updatedAt: item.snapshot.capturedAt || bundle.capturedAt,
-      defaultLeft: mergedSnaps[1]?.id || mergedSnaps[0]?.id,
-      defaultRight: mergedSnaps[0]?.id,
+      ...(keepCuratedDefaults
+        ? {}
+        : {
+            defaultLeft: mergedSnaps[1]?.id || mergedSnaps[0]?.id,
+            defaultRight: mergedSnaps[0]?.id,
+          }),
       sceneLabels: { ...(existing.sceneLabels || {}), ...(item.sceneLabels || {}) },
       platforms,
       snapshots: mergedSnaps,

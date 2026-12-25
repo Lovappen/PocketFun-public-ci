@@ -30,9 +30,9 @@
   "checklist": [
     { "title": "第一章 1-1 ~ 1-4 关卡、四首领与本地结算", "status": "passed", "scope": "Gameplay", "evidence": "已合入 main，Ludus 1800 步固定步回归与街机 900 步扰动回归已纳入 npm test。" },
     { "title": "剧情（136 页 / 91 语音）与机库 6 系 16 皮肤预览", "status": "passed", "scope": "Story / Hangar", "evidence": "离线模式可完整预览与训练等级调整。" },
-    { "title": "Web Chromium & 三端桌面宿主内嵌启动、交互与返回主包", "status": "passed", "scope": "Web / Desktop", "evidence": "web-smoke.mjs 与 ci-native.sh 已在三平台 Runner 持续校验。" },
+    { "title": "Web Chromium & 三端桌面宿主内嵌启动、交互与返回主包", "status": "passed", "scope": "Web / Desktop", "evidence": "Chromium 交互烟测与桌面三端冒烟已在托管 Runner 持续校验。" },
     { "title": "设备正式授权、真机 BLE 节奏联动与失联安全停机", "status": "in_progress", "scope": "BLE Hardware", "evidence": "离线时间轴与 Guest 租约状态机已入仓，默认关闭授权，待真机联调。" },
-    { "title": "双宿主同摘要免登与 auth.lovappen.cn 独立入口回跳", "status": "not_started", "scope": "Auth / Multi-Host", "evidence": "依赖统一认证扩展与第二宿主联合验证。" }
+    { "title": "双宿主同摘要免登与统一认证独立入口回跳", "status": "not_started", "scope": "Auth / Multi-Host", "evidence": "依赖统一认证扩展与第二宿主联合验证。" }
   ],
   "blockers": [
     "Unity 2-1 源数据与 TSD 任务表缺失，第二章暂不开放",

@@ -32,15 +32,14 @@ env:
     pocket-web.js
     pocket.config.json
 
-concurrency:
-  group: github-pages
-  cancel-in-progress: false
-
 jobs:
   assemble:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    concurrency:
+      group: pages-data-writer
+      cancel-in-progress: false
     permissions:
       contents: write
     outputs:
@@ -63,6 +62,7 @@ jobs:
           package-manager-cache: false
 
       - name: Fetch pages-data orphan branch (if present)
+        id: fetch_pages_data
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -70,12 +70,16 @@ jobs:
           data_dir="$RUNNER_TEMP/pages-data"
           rm -rf "$data_dir"
           repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --heads "$repo_url" pages-data | grep -q 'refs/heads/pages-data'; then
+          ls_out="$(git ls-remote --heads "$repo_url" pages-data)"
+          old_sha="$(printf '%s\n' "$ls_out" | awk 'NR==1 {print $1}')"
+          if [[ -n "$old_sha" ]]; then
             git clone --depth 1 --branch pages-data "$repo_url" "$data_dir"
             rm -rf "$data_dir/.git"
-            echo "Loaded existing pages-data snapshot."
+            echo "old_sha=$old_sha" >> "$GITHUB_OUTPUT"
+            echo "Loaded existing pages-data snapshot ($old_sha)."
           else
             mkdir -p "$data_dir"
+            echo "old_sha=" >> "$GITHUB_OUTPUT"
             echo "No pages-data branch yet; starting fresh."
           fi
 
@@ -83,6 +87,7 @@ jobs:
         id: bootstrap_voltwing
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLD_PAGES_DATA_SHA: ${{ steps.fetch_pages_data.outputs.old_sha }}
         run: |
           set -euo pipefail
           data_dir="$RUNNER_TEMP/pages-data"
@@ -140,7 +145,7 @@ jobs:
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git add -A
               git commit -q -m "chore(pages-data): bootstrap VoltWing demo sandbox (run $GITHUB_RUN_ID)"
-              git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/pages-data
+              git push --force-with-lease="refs/heads/pages-data:${OLD_PAGES_DATA_SHA}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/pages-data
               echo "Saved VoltWing sandbox to pages-data orphan branch."
             else
               rm -rf "$vw_dir"
@@ -182,6 +187,9 @@ jobs:
     needs: assemble
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

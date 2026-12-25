@@ -18,15 +18,14 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: pocketfun-ui-explore
-  cancel-in-progress: false
-
 jobs:
   explore:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    concurrency:
+      group: pages-data-writer
+      cancel-in-progress: false
     permissions:
       contents: write
     outputs:
@@ -126,11 +125,11 @@ jobs:
             --run-id "$GITHUB_RUN_ID" \
             --playwright-dir "$RUNNER_TEMP/pw-runtime"
 
-          # If PocketFun main also ships the full BFS probe harness, run & merge its captures too
+          # If PocketFun main also ships the full BFS probe harness, run isolated & merge captures
           if [[ -f "$RUNNER_TEMP/pocketfun/scripts/probe-harness/run-full-probe.mjs" ]]; then
-            echo "Detected native pocket-probe harness; running full BFS exploration..."
+            echo "Detected native pocket-probe harness; running isolated full BFS exploration..."
             probe_out="$RUNNER_TEMP/probe-out"
-            NODE_PATH="$RUNNER_TEMP/pw-runtime/node_modules" \
+            env -i PATH="$PATH" HOME="$HOME" CI=true NODE_PATH="$RUNNER_TEMP/pw-runtime/node_modules" \
               node "$RUNNER_TEMP/pocketfun/scripts/probe-harness/run-full-probe.mjs" \
               --mode=web --out="$probe_out" --perf-gate=warn >/dev/null 2>&1 || true
             if [[ -f "$probe_out/probe-summary.json" ]]; then
@@ -153,7 +152,9 @@ jobs:
           data_dir="$RUNNER_TEMP/pages-data"
           rm -rf "$data_dir"
           repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --heads "$repo_url" pages-data | grep -q 'refs/heads/pages-data'; then
+          ls_out="$(git ls-remote --heads "$repo_url" pages-data)"
+          old_sha="$(printf '%s\n' "$ls_out" | awk 'NR==1 {print $1}')"
+          if [[ -n "$old_sha" ]]; then
             git clone --depth 1 --branch pages-data "$repo_url" "$data_dir"
             rm -rf "$data_dir/.git"
           else
@@ -192,7 +193,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A
             git commit -q -m "chore(pages-data): sync UI exploration screenshots (${SOURCE_SHA:0:8} · run $GITHUB_RUN_ID)"
-            git push --force "$repo_url" HEAD:refs/heads/pages-data
+            git push --force-with-lease="refs/heads/pages-data:${old_sha}" "$repo_url" HEAD:refs/heads/pages-data
             echo "should_deploy=true" >> "$GITHUB_OUTPUT"
             echo "Pushed sanitized UI screenshots to pages-data orphan branch."
           else

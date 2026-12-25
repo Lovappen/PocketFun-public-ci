@@ -21,9 +21,9 @@
     { "platform": "windows", "name": "Windows", "status": "pending", "statusLabel": "待采集", "renderer": "Pocket Flutter", "environment": "Windows Desktop" }
   ],
   "checklist": [
-    { "title": "Wave 0 · 架构盘点与移植规格冻结", "status": "passed", "scope": "Spec", "evidence": "codex/arena2d-w3-ci (e3728aee) 已完成规格文档。" },
-    { "title": "Wave 1–2 · 核心状态、资产导入、HUD 与 Web/原生渲染", "status": "in_progress", "scope": "Guest / Host", "evidence": "各隔离分支并行开发中，待合流至主线。" },
-    { "title": "Wave 3 · 零泄露 CI 门禁（资产预算 / QuickJS 红线 / 视觉产物校验）", "status": "passed", "scope": "CI Gates", "evidence": "d906943d 已交付 check-assets-budget / check-quickjs-redlines / check-visual-gate-artifacts。" },
+    { "title": "Wave 0 · 架构盘点与移植规格冻结", "status": "passed", "scope": "Spec", "evidence": "已完成架构盘点与移植规格文档冻结。" },
+    { "title": "Wave 1–2 · 核心状态、资产导入、HUD 与 Web/原生渲染", "status": "in_progress", "scope": "Guest / Host", "evidence": "各子模块并行开发中，待合流至主线。" },
+    { "title": "Wave 3 · 零泄露 CI 门禁（资产预算 / QuickJS 红线 / 视觉产物校验）", "status": "passed", "scope": "CI Gates", "evidence": "已完成资产预算、QuickJS 红线与视觉产物校验门禁。" },
     { "title": "双宿主首轮 UI 自动化截屏与对比验收", "status": "not_started", "scope": "Web / Native", "evidence": "待主线合流后触发自动探索与平台矩阵截图同步。" }
   ],
   "blockers": [
