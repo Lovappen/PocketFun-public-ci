@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.unictrl",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 76,
-  "summary": "万能遥控器（手动滑杆 / 预设波形 / 音频律动 / 视频时间轴 / 体感摇一摇 + 一键急停归零）已全量接线；PR #316（8331e1d2，独立安全与合规审查 PASS）修复离线预览态入口跳转且保持线上合规与 BLE 硬件门禁 100% 严格；Run 51844153712 已采集并发布 universal_controller_home.png，达成 34/34（100%）UI 模块实机截图覆盖；Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 CI 100% 绿灯；待真机 BLE 控频与二级子模式深度实图验收。",
+  "progress": 78,
+  "summary": "万能遥控器（手动滑杆 / 预设波形 / 音频律动 / 视频时间轴 / 体感摇一摇 + 一键急停归零）已全量接线；PR #316（8331e1d2，独立安全与合规审查 PASS）修复离线预览态入口跳转且保持线上合规与 BLE 硬件门禁 100% 严格；Run 51844153712 已采集并发布 universal_controller_home.png，达成 34/34（100%）UI 模块实机截图覆盖；Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 CI 100% 绿灯；待真机 BLE 控频与二级子模式深度实图验收；Run 51857848289 已采齐主页与 100% 落位的手动多通道滑杆控频（universal_controller_manual）实图；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "面向多型号元力设备的通用自由控制器，支持滑杆/手绘波形实时下发、自定义预设保存、多通道联动与紧急停机。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "platforms": [
     {
       "platform": "web",

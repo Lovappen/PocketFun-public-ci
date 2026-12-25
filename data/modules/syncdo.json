@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.syncdo",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 75,
-  "summary": "SyncDo 桌面工作区（本地视频同步 / 屏幕采集追踪叠层 / 波形脚本播放三标签、单一 GATT 独占仲裁、安全上限停机钳位与全链路并发守卫）已由 PR #311（938cbd67）合入 main 并接入 Tab 0 与 BusinessDomainsHost；Run 51844153712（8331e1d2）已采集并发布实时 Web 工作区截图（syncdo_workspace_home.png），Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 + 1,621 项 Flutter 单测 100% 绿灯；待真机固件轨迹映射对照验收。",
+  "progress": 78,
+  "summary": "SyncDo 桌面工作区（本地视频同步 / 屏幕采集追踪叠层 / 波形脚本播放三标签、单一 GATT 独占仲裁、安全上限停机钳位与全链路并发守卫）已由 PR #311（938cbd67）合入 main 并接入 Tab 0 与 BusinessDomainsHost；Run 51844153712（8331e1d2）已采集并发布实时 Web 工作区截图（syncdo_workspace_home.png），Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 + 1,621 项 Flutter 单测 100% 绿灯；待真机固件轨迹映射对照验收；PR #320 工作区三标签切换接入 FunTabStage inline 动画，Run 51857848289 已采齐本地视频 / 屏幕采集 / 波形脚本全部 3 张实图；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "Windows / macOS 内置 SyncDo 工作区（严格排除 Electron）。提供本地视频解码、窗口/屏幕授权采集、运动追踪叠层、设备映射输出与与设备页共享的单一 GATT 独占会话。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "platforms": [
     {
       "platform": "macos",

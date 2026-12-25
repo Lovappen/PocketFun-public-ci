@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.rank",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 74,
-  "summary": "排行榜列表、成就徽章墙与隐私设置视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成设备页元力榜与 BusinessDomainsHost 5 Tab 导航及会话隔离总装；待自动探索采集 UI 实图；Run 51844153712 已采集并发布实时二级页面截图（power_rank_list），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯。",
+  "progress": 76,
+  "summary": "排行榜列表、成就徽章墙与隐私设置视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成设备页元力榜与 BusinessDomainsHost 5 Tab 导航及会话隔离总装；待自动探索采集 UI 实图；Run 51844153712 已采集并发布实时二级页面截图（power_rank_list），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #320 榜单隐私路由切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "整合设备页元力榜入口、周期榜单、成就进度统计与合规权限分级控制（未绑定设备与 U0–U4 展示规则一致）。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "platforms": [
     {
       "platform": "web",
