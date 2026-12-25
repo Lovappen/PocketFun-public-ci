@@ -47,129 +47,161 @@ const TAB_ROUTES = [
   { index: 4, key: "tab_profile", moduleId: "tab-profile", sceneKey: "profile_offline", label: "我的 Tab" },
 ];
 
-// Visible Chinese entry labels on each root tab -> Dashboard moduleId mapping.
-// Each entry is explored best-effort inside try/catch; missing entries never abort exploration.
-const TAB_SECONDARY_ROUTES = {
+// Secondary business domain pages identified via inspect() visible text diffs
+// after clicking Canvas-scanned card/button hit targets (zero layout-rect dependency).
+// Ordered most-specific first so sub-pages win over parent domain headers.
+const SECONDARY_TAB_BUDGET_MS = 15_000;
+const SECONDARY_MAX_CANDIDATES_PER_TAB = 12;
+
+const SECONDARY_SCENE_MATCHERS = [
+  {
+    moduleId: "universal-controller",
+    sceneKey: "universal_controller_home",
+    label: "万能遥控器（自由控频面板）",
+    exactAny: ["万能遥控器"],
+    anyText: ["多通道与多模态硬件控频", "手动多通道控频"],
+  },
+  {
+    moduleId: "power-rank",
+    sceneKey: "power_rank_list",
+    label: "元力排行榜与隐私设置",
+    anyText: ["排行榜与隐私控制", "榜单可见性与分享卡"],
+  },
+  {
+    moduleId: "meta-archive",
+    sceneKey: "meta_archive_achievements",
+    label: "元力档案 · 成就与记忆图鉴",
+    anyText: ["元力档案馆 · 成就总览"],
+  },
+  {
+    moduleId: "meta-archive",
+    sceneKey: "meta_archive_history",
+    label: "元力档案 · 设备连接历史",
+    anyText: ["设备连接历史 · ISO-8601 聚合", "设备连接历史"],
+  },
+  {
+    moduleId: "character-summon",
+    sceneKey: "character_summon_catalog",
+    label: "元梦天使 · 角色召唤图鉴",
+    anyText: ["角色召唤图鉴"],
+    noneText: ["秘密花园 · 卧室列表", "角色专属空间"],
+  },
+  {
+    moduleId: "scepter-garden",
+    sceneKey: "scepter_garden_home",
+    label: "女王的秘密花园（房间列表）",
+    anyText: ["秘密花园 · 卧室列表", "角色专属空间"],
+    subExplorer: "garden-summon",
+  },
+  {
+    moduleId: "remote-interaction",
+    sceneKey: "remote_interaction_hub",
+    label: "远程互动 · 口令建房主页",
+    anyText: ["异地远程互动", "创建远程互动房间", "输入口令加入房间"],
+  },
+  {
+    moduleId: "syncdo",
+    sceneKey: "syncdo_workspace_home",
+    label: "SyncDo 桌面工作区（视频同步 / 屏幕采集 / 波形脚本）",
+    anyText: ["LOCAL VIDEO SYNC", "SAFETY GUARD LOG", "WAVEFORM SCRIPT PLAYER", "本地视频 · 屏幕采集 · 波形脚本"],
+  },
+  {
+    moduleId: "wave-square",
+    sceneKey: "wave_square_feed",
+    label: "波形广场 · 社区波形库",
+    anyText: ["WAVE SQUARE", "用户生成内容使用条款", "社区波形筛选与试玩"],
+    hasWaveTerms: true,
+  },
+  {
+    moduleId: "meta-fire-spark",
+    sceneKey: "meta_fire_spark_list",
+    label: "元力火种 · 花火视频列表",
+    anyText: ["花火视频 · 波形同步流"],
+  },
+  {
+    moduleId: "intelligence-agency",
+    sceneKey: "intelligence_feed",
+    label: "元力情报局 · 资讯流",
+    anyText: ["元力情报局 · 分类图文流", "精选攻略与资讯", "情报局与花火"],
+    noneText: ["花火视频 · 波形同步流"],
+    subExplorer: "content-firespark",
+  },
+  {
+    moduleId: "ai-chat",
+    sceneKey: "ai_chat_characters",
+    label: "AI 陪伴 · 角色列表与记忆库",
+    anyText: ["AI 陪伴与记忆库", "我的 AI 伴侣"],
+  },
+  {
+    moduleId: "cosmetic-mall",
+    sceneKey: "cosmetic_mall_catalog",
+    label: "皮肤与场景装扮商城",
+    anyText: ["装扮与场景商城", "互动皮肤 · 主题场景与成就徽章"],
+  },
+  {
+    moduleId: "commerce-wallet",
+    sceneKey: "commerce_wallet_hub",
+    label: "会员与元力币钱包",
+    anyText: ["会员与元力钱包", "会员档位 · 元力币充值与订单对账", "元力币充值档位"],
+  },
+  {
+    moduleId: "tab-profile",
+    sceneKey: "profile_mine_ota",
+    label: "我的 · 固件 OTA 升级页",
+    anyText: ["固件 OTA · 单飞互斥锁与分包传输", "固件升级中心"],
+  },
+  {
+    moduleId: "tab-profile",
+    sceneKey: "profile_mine_center",
+    label: "我的 · 硬件与资料中心",
+    anyText: ["我的与硬件中心", "我的 · 个人资料"],
+    noneText: ["固件 OTA · 单飞互斥锁与分包传输"],
+    subExplorer: "mine-ota",
+  },
+  {
+    moduleId: "message-center",
+    sceneKey: "message_center_inbox",
+    label: "消息中心 · 收件箱",
+    anyText: ["消息中心 · 收件箱", "系统通知 · 未读角标与推送同步"],
+  },
+];
+
+// Target scene keys expected from each root tab (used for early exit once all are captured).
+const TAB_EXPECTED_SCENES = {
   tab_devices: [
-    {
-      texts: ["万能遥控"],
-      moduleId: "universal-controller",
-      sceneKey: "universal_controller_home",
-      label: "万能遥控器（自由控频面板）",
-    },
-    {
-      texts: ["元力榜"],
-      moduleId: "power-rank",
-      sceneKey: "power_rank_list",
-      label: "元力排行榜与隐私设置",
-    },
-    {
-      texts: ["更多玩法", "秘密花园"],
-      moduleId: "scepter-garden",
-      sceneKey: "scepter_garden_home",
-      label: "女王的秘密花园（房间列表）",
-      subEntries: [
-        {
-          texts: ["角色召唤图鉴 · NEW", "角色召唤图鉴"],
-          moduleId: "character-summon",
-          sceneKey: "character_summon_catalog",
-          label: "元梦天使 · 角色召唤图鉴",
-          popsOwnRoute: false,
-        },
-      ],
-    },
-    {
-      texts: ["远程互动 · 口令建房", "远程互动"],
-      moduleId: "remote-interaction",
-      sceneKey: "remote_interaction_hub",
-      label: "远程互动 · 口令建房主页",
-    },
-    {
-      texts: ["SyncDo 桌面工作区"],
-      moduleId: "syncdo",
-      sceneKey: "syncdo_workspace_home",
-      label: "SyncDo 桌面工作区（视频同步 / 屏幕采集 / 波形脚本）",
-    },
+    "universal-controller:universal_controller_home",
+    "power-rank:power_rank_list",
+    "scepter-garden:scepter_garden_home",
+    "character-summon:character_summon_catalog",
+    "remote-interaction:remote_interaction_hub",
+    "syncdo:syncdo_workspace_home",
   ],
   tab_square: [
-    {
-      texts: ["波形广场 · 社区波形库", "波形广场"],
-      moduleId: "wave-square",
-      sceneKey: "wave_square_feed",
-      label: "波形广场 · 社区波形库",
-    },
-    {
-      texts: ["情报局 & 花火视频", "情报局"],
-      moduleId: "intelligence-agency",
-      sceneKey: "intelligence_feed",
-      label: "元力情报局 · 资讯流",
-      subEntries: [
-        {
-          texts: ["花火视频"],
-          moduleId: "meta-fire-spark",
-          sceneKey: "meta_fire_spark_list",
-          label: "元力火种 · 花火视频列表",
-          popsOwnRoute: false,
-        },
-      ],
-    },
+    "wave-square:wave_square_feed",
+    "intelligence-agency:intelligence_feed",
+    "meta-fire-spark:meta_fire_spark_list",
   ],
   tab_universe: [
-    {
-      texts: ["进入陪伴", "AI 陪伴 · 角色记忆库", "AI 陪伴"],
-      moduleId: "ai-chat",
-      sceneKey: "ai_chat_characters",
-      label: "AI 陪伴 · 角色列表与记忆库",
-    },
+    "ai-chat:ai_chat_characters",
   ],
   tab_events: [
-    {
-      texts: ["皮肤与场景装扮商城", "装扮商城"],
-      moduleId: "cosmetic-mall",
-      sceneKey: "cosmetic_mall_catalog",
-      label: "皮肤与场景装扮商城",
-    },
-    {
-      texts: ["会员与元力币钱包", "会员钱包"],
-      moduleId: "commerce-wallet",
-      sceneKey: "commerce_wallet_hub",
-      label: "会员与元力币钱包",
-    },
+    "cosmetic-mall:cosmetic_mall_catalog",
+    "commerce-wallet:commerce_wallet_hub",
   ],
   tab_profile: [
-    {
-      texts: ["成就"],
-      moduleId: "meta-archive",
-      sceneKey: "meta_archive_achievements",
-      label: "元力档案 · 成就与记忆图鉴",
-    },
-    {
-      texts: ["元力存档"],
-      moduleId: "meta-archive",
-      sceneKey: "meta_archive_history",
-      label: "元力档案 · 设备连接历史",
-    },
-    {
-      texts: ["硬件与OTA"],
-      moduleId: "tab-profile",
-      sceneKey: "profile_mine_center",
-      label: "我的 · 硬件与资料中心",
-      subEntries: [
-        {
-          texts: ["OTA"],
-          moduleId: "tab-profile",
-          sceneKey: "profile_mine_ota",
-          label: "我的 · 固件 OTA 升级页",
-          popsOwnRoute: false,
-        },
-      ],
-    },
-    {
-      texts: ["消息中心"],
-      moduleId: "message-center",
-      sceneKey: "message_center_inbox",
-      label: "消息中心 · 收件箱",
-    },
+    "meta-archive:meta_archive_achievements",
+    "meta-archive:meta_archive_history",
+    "tab-profile:profile_mine_center",
+    "tab-profile:profile_mine_ota",
+    "message-center:message_center_inbox",
+    "ai-chat:ai_chat_characters",
+    "cosmetic-mall:cosmetic_mall_catalog",
+    "commerce-wallet:commerce_wallet_hub",
+    "scepter-garden:scepter_garden_home",
+    "character-summon:character_summon_catalog",
+    "remote-interaction:remote_interaction_hub",
+    "intelligence-agency:intelligence_feed",
+    "meta-fire-spark:meta_fire_spark_list",
   ],
 };
 
@@ -393,461 +425,686 @@ async function saveShot(page, outDir, moduleId, sha12, runId, sceneKey) {
   return `media/${moduleId}/${fileName}`;
 }
 
-async function readInspectFingerprint(page) {
+async function readVisibleTextList(page) {
   return page
     .evaluate(async () => {
-      if (!window.testRuntime?.inspect) return "";
+      if (!window.testRuntime?.inspect) return [];
       const res = await window.testRuntime.inspect();
       const nodes = Array.isArray(res?.nodes) ? res.nodes : [];
-      return nodes
-        .filter((n) => n && n.visible !== false && typeof n.text === "string" && n.text.trim())
-        .map((n) => n.text.trim())
-        .join("|");
-    })
-    .catch(() => "");
-}
-
-async function findTextNodeCenter(page, patterns, opts = {}) {
-  const minY = opts.minY ?? 4;
-  const maxY = opts.maxY ?? VIEWPORT.height - 64;
-  return page
-    .evaluate(
-      async ({ patterns: targets, minY: yMin, maxY: yMax }) => {
-        const runtime = window.testRuntime;
-        if (!runtime?.inspect && !runtime?.inspectTree && !runtime?.frame) {
-          return { pt: null, candidateCount: 0, diag: null };
-        }
-        const canvas = document.querySelector("#pocket");
-        if (!canvas) return { pt: null, candidateCount: 0, diag: null };
-        const rect = canvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return { pt: null, candidateCount: 0, diag: null };
-
-        const toFiniteNum = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
-        const extractBox = (node) => {
-          if (!node || typeof node !== "object") return null;
-          const sources = [
-            node.layout,
-            node.box,
-            node.bounds,
-            node.rect,
-            node.frame,
-            node.layoutRect,
-            node.computedLayout,
-            node,
-          ];
-          for (const src of sources) {
-            if (!src || typeof src !== "object") continue;
-            if (Array.isArray(src)) {
-              if (src.length >= 4) {
-                const x = toFiniteNum(src[0]);
-                const y = toFiniteNum(src[1]);
-                const w = toFiniteNum(src[2]);
-                const h = toFiniteNum(src[3]);
-                if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
-                  return { x, y, w, h };
-                }
-              }
-              continue;
-            }
-            const x = toFiniteNum(src.x ?? src.left);
-            const y = toFiniteNum(src.y ?? src.top);
-            let w = toFiniteNum(src.w ?? src.width);
-            let h = toFiniteNum(src.h ?? src.height);
-            const right = toFiniteNum(src.right);
-            const bottom = toFiniteNum(src.bottom);
-            if (!Number.isFinite(w) && Number.isFinite(right) && Number.isFinite(x)) {
-              w = right - x;
-            }
-            if (!Number.isFinite(h) && Number.isFinite(bottom) && Number.isFinite(y)) {
-              h = bottom - y;
-            }
-            if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
-              return { x, y, w, h };
-            }
-          }
-          return null;
-        };
-
-        const isFullViewportRoot = (box) =>
-          box.w >= rect.width * 0.98 && box.h >= rect.height * 0.85;
-
-        const pushCandidate = (list, text, box) => {
-          if (!text || !box || isFullViewportRoot(box)) return;
-          const cx = box.x + box.w / 2;
-          const cy = box.y + box.h / 2;
-          if (cx < 2 || cx > rect.width - 2 || cy < yMin || cy > yMax) return;
-          list.push({ text, x: rect.left + cx, y: rect.top + cy });
-        };
-
-        const inspected = runtime.inspect ? await runtime.inspect().catch(() => null) : null;
-        const nodes = Array.isArray(inspected?.nodes) ? inspected.nodes : [];
-
-        const byId = new Map();
-        const parentById = new Map();
-        for (const n of nodes) {
-          if (!n || typeof n !== "object") continue;
-          if (n.id !== undefined && n.id !== null) byId.set(n.id, n);
-        }
-        for (const n of nodes) {
-          if (!n || typeof n !== "object") continue;
-          if (Array.isArray(n.children)) {
-            for (const child of n.children) {
-              const childId = child && typeof child === "object" ? child.id : child;
-              if (childId !== undefined && childId !== null && !parentById.has(childId)) {
-                parentById.set(childId, n.id);
-              }
-            }
-          }
-          const explicitParent = n.parentId ?? n.parent;
-          if (explicitParent !== undefined && explicitParent !== null && n.id !== undefined && !parentById.has(n.id)) {
-            parentById.set(n.id, explicitParent);
-          }
-        }
-
-        const isHiddenInAncestors = (node) => {
-          let cur = node;
-          for (let depth = 0; depth <= 12 && cur; depth++) {
-            if (cur.visible === false || cur.hidden === true) return true;
-            const pid = parentById.get(cur.id);
-            if (pid === undefined) break;
-            cur = byId.get(pid);
-          }
-          return false;
-        };
-
-        const resolveBoxWithAncestors = (node, maxDepth = 6) => {
-          let cur = node;
-          for (let depth = 0; depth <= maxDepth && cur; depth++) {
-            const box = extractBox(cur);
-            if (box && !isFullViewportRoot(box)) return box;
-            const pid = parentById.get(cur.id);
-            if (pid === undefined) break;
-            cur = byId.get(pid);
-          }
-          return null;
-        };
-
-        const candidates = [];
-        for (const n of nodes) {
-          if (!n || typeof n.text !== "string") continue;
-          const text = n.text.trim();
-          if (!text || isHiddenInAncestors(n)) continue;
-          const box = resolveBoxWithAncestors(n, 6);
-          if (box) pushCandidate(candidates, text, box);
-        }
-
-        // Fallback 1: nested inspectTree() if flat inspect().nodes carried no geometry
-        if (candidates.length === 0 && typeof runtime.inspectTree === "function") {
-          try {
-            const tree = await runtime.inspectTree();
-            const walkTree = (node, ancestorBoxes) => {
-              if (!node || typeof node !== "object" || node.visible === false || node.hidden === true) return;
-              const ownBox = extractBox(node);
-              const nextAncestors = ownBox && !isFullViewportRoot(ownBox)
-                ? [ownBox, ...ancestorBoxes].slice(0, 6)
-                : ancestorBoxes;
-              if (typeof node.text === "string" && node.text.trim()) {
-                const box = nextAncestors[0] ?? null;
-                if (box) pushCandidate(candidates, node.text.trim(), box);
-              }
-              if (Array.isArray(node.children)) {
-                for (const child of node.children) {
-                  if (child && typeof child === "object") walkTree(child, nextAncestors);
-                }
-              }
-            };
-            if (Array.isArray(tree)) {
-              for (const root of tree) walkTree(root, []);
-            } else if (tree && typeof tree === "object") {
-              walkTree(tree.root ?? tree, []);
-            }
-          } catch {
-            // Non-fatal fallback
-          }
-        }
-
-        // Fallback 2: draw-op text coordinates from runtime.frame()?.ops
-        if (candidates.length === 0) {
-          try {
-            const frameFn = typeof runtime.frame === "function"
-              ? () => runtime.frame()
-              : typeof runtime.host?.frame === "function"
-                ? () => runtime.host.frame()
-                : null;
-            if (frameFn) {
-              const frameRes = await frameFn();
-              const ops = Array.isArray(frameRes?.ops)
-                ? frameRes.ops
-                : Array.isArray(frameRes)
-                  ? frameRes
-                  : [];
-              for (const op of ops) {
-                if (!op || typeof op !== "object") continue;
-                const rawText = op.text ?? op.label ?? op.value ?? op.str;
-                if (typeof rawText !== "string") continue;
-                const text = rawText.trim();
-                if (!text) continue;
-                const box = extractBox(op);
-                if (box) pushCandidate(candidates, text, box);
-              }
-            }
-          } catch {
-            // Non-fatal fallback
-          }
-        }
-
-        for (const target of targets) {
-          const exact = candidates.find((c) => c.text === target);
-          if (exact) return { pt: { x: exact.x, y: exact.y }, candidateCount: candidates.length, diag: null };
-        }
-        for (const target of targets) {
-          const partial = candidates.find((c) => c.text.includes(target));
-          if (partial) return { pt: { x: partial.x, y: partial.y }, candidateCount: candidates.length, diag: null };
-        }
-
-        let diag = null;
-        if (candidates.length === 0) {
-          const keySet = new Set();
-          for (const n of nodes.slice(0, 24)) {
-            if (!n || typeof n !== "object") continue;
-            for (const k of Object.keys(n)) {
-              if (/^[a-zA-Z0-9_]{1,32}$/.test(k)) keySet.add(k);
-            }
-          }
-          diag = {
-            nodeCount: nodes.length,
-            sampleKeys: [...keySet].sort(),
-            hasFrame: typeof runtime.frame === "function" || typeof runtime.host?.frame === "function",
-            hasInspectTree: typeof runtime.inspectTree === "function",
-          };
-        }
-        return { pt: null, candidateCount: candidates.length, diag };
-      },
-      { patterns, minY, maxY },
-    )
-    .catch(() => ({ pt: null, candidateCount: 0, diag: null }));
-}
-
-async function findTextNodeWithScroll(page, patterns, opts = {}) {
-  const direct = await findTextNodeCenter(page, patterns, opts);
-  if (direct.pt) return { pt: direct.pt, scrollDelta: 0, diag: null };
-  let totalScroll = 0;
-  try {
-    await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-    for (const step of [260, 260]) {
-      await page.mouse.wheel(0, step);
-      totalScroll += step;
-      await page.waitForTimeout(240);
-      const afterScroll = await findTextNodeCenter(page, patterns, opts);
-      if (afterScroll.pt) return { pt: afterScroll.pt, scrollDelta: totalScroll, diag: null };
-    }
-    if (totalScroll > 0) {
-      await page.mouse.wheel(0, -totalScroll);
-      await page.waitForTimeout(180);
-      totalScroll = 0;
-    }
-  } catch {
-    // Ignore scroll errors on non-scrollable views
-  }
-  return { pt: null, scrollDelta: totalScroll, diag: direct.diag };
-}
-
-async function findBackButtonCenter(page, bounds) {
-  const fromTree = await page
-    .evaluate(async () => {
-      const runtime = window.testRuntime;
-      if (!runtime?.inspect && !runtime?.inspectTree && !runtime?.frame) return null;
-      const canvas = document.querySelector("#pocket");
-      if (!canvas) return null;
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return null;
-
-      const toFiniteNum = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
-      const extractBox = (node) => {
-        if (!node || typeof node !== "object") return null;
-        const sources = [
-          node.layout,
-          node.box,
-          node.bounds,
-          node.rect,
-          node.frame,
-          node.layoutRect,
-          node.computedLayout,
-          node,
-        ];
-        for (const src of sources) {
-          if (!src || typeof src !== "object") continue;
-          if (Array.isArray(src)) {
-            if (src.length >= 4) {
-              const x = toFiniteNum(src[0]);
-              const y = toFiniteNum(src[1]);
-              const w = toFiniteNum(src[2]);
-              const h = toFiniteNum(src[3]);
-              if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
-                return { x, y, w, h };
-              }
-            }
-            continue;
-          }
-          const x = toFiniteNum(src.x ?? src.left);
-          const y = toFiniteNum(src.y ?? src.top);
-          let w = toFiniteNum(src.w ?? src.width);
-          let h = toFiniteNum(src.h ?? src.height);
-          const right = toFiniteNum(src.right);
-          const bottom = toFiniteNum(src.bottom);
-          if (!Number.isFinite(w) && Number.isFinite(right) && Number.isFinite(x)) {
-            w = right - x;
-          }
-          if (!Number.isFinite(h) && Number.isFinite(bottom) && Number.isFinite(y)) {
-            h = bottom - y;
-          }
-          if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && w > 1 && h > 1) {
-            return { x, y, w, h };
-          }
-        }
-        return null;
-      };
-
-      const isBackLabel = (text, debug) =>
-        text === "返回" || text === "‹" || text === "←" || text === "<" || /back/i.test(debug);
-
-      const isHeaderBackBox = (box) => {
-        if (!box || (box.w >= rect.width * 0.98 && box.h >= rect.height * 0.85)) return false;
-        const cx = box.x + box.w / 2;
-        const cy = box.y + box.h / 2;
-        return cx >= 2 && cx <= 110 && cy >= 2 && cy <= 88;
-      };
-
-      const inspected = runtime.inspect ? await runtime.inspect().catch(() => null) : null;
-      const nodes = Array.isArray(inspected?.nodes) ? inspected.nodes : [];
-
       const byId = new Map();
       const parentById = new Map();
       for (const n of nodes) {
-        if (!n || typeof n !== "object") continue;
-        if (n.id !== undefined && n.id !== null) byId.set(n.id, n);
+        if (n && typeof n === "object" && n.id !== undefined && n.id !== null) {
+          byId.set(n.id, n);
+        }
       }
       for (const n of nodes) {
         if (!n || typeof n !== "object") continue;
         if (Array.isArray(n.children)) {
           for (const child of n.children) {
-            const childId = child && typeof child === "object" ? child.id : child;
-            if (childId !== undefined && childId !== null && !parentById.has(childId)) {
-              parentById.set(childId, n.id);
+            const cid = child && typeof child === "object" ? child.id : child;
+            if (cid !== undefined && cid !== null && !parentById.has(cid)) {
+              parentById.set(cid, n.id);
             }
           }
         }
-        const explicitParent = n.parentId ?? n.parent;
-        if (explicitParent !== undefined && explicitParent !== null && n.id !== undefined && !parentById.has(n.id)) {
-          parentById.set(n.id, explicitParent);
-        }
       }
-
-      const resolveBoxWithAncestors = (node, maxDepth = 6) => {
+      const isHidden = (node) => {
         let cur = node;
-        for (let depth = 0; depth <= maxDepth && cur; depth++) {
-          const box = extractBox(cur);
-          if (box && isHeaderBackBox(box)) return box;
+        for (let d = 0; d <= 16 && cur; d++) {
+          if (
+            cur.visible === false ||
+            cur.hidden === true ||
+            cur.display === "none" ||
+            cur.style?.display === "none" ||
+            cur.style?.opacity === 0
+          ) {
+            return true;
+          }
           const pid = parentById.get(cur.id);
           if (pid === undefined) break;
           cur = byId.get(pid);
         }
-        return null;
+        return false;
       };
-
+      const out = [];
       for (const n of nodes) {
-        if (!n || n.visible === false || n.hidden === true) continue;
-        const text = typeof n.text === "string" ? n.text.trim() : "";
-        const debug = String(n.debugName ?? n.id ?? "");
-        if (!isBackLabel(text, debug)) continue;
-        const box = resolveBoxWithAncestors(n, 6);
-        if (box) {
-          return { x: rect.left + box.x + box.w / 2, y: rect.top + box.y + box.h / 2 };
-        }
+        if (!n || typeof n.text !== "string") continue;
+        const text = n.text.trim();
+        if (!text || isHidden(n)) continue;
+        out.push(text);
       }
-
-      if (typeof runtime.inspectTree === "function") {
-        try {
-          const tree = await runtime.inspectTree();
-          let hit = null;
-          const walk = (node, ancestorBoxes) => {
-            if (hit || !node || typeof node !== "object" || node.visible === false || node.hidden === true) return;
-            const ownBox = extractBox(node);
-            const nextAncestors = ownBox && isHeaderBackBox(ownBox)
-              ? [ownBox, ...ancestorBoxes].slice(0, 6)
-              : ancestorBoxes;
-            const text = typeof node.text === "string" ? node.text.trim() : "";
-            const debug = String(node.debugName ?? node.id ?? "");
-            if (isBackLabel(text, debug) && nextAncestors[0]) {
-              hit = {
-                x: rect.left + nextAncestors[0].x + nextAncestors[0].w / 2,
-                y: rect.top + nextAncestors[0].y + nextAncestors[0].h / 2,
-              };
-              return;
-            }
-            if (Array.isArray(node.children)) {
-              for (const child of node.children) {
-                if (child && typeof child === "object") walk(child, nextAncestors);
-              }
-            }
-          };
-          if (Array.isArray(tree)) {
-            for (const root of tree) walk(root, []);
-          } else if (tree && typeof tree === "object") {
-            walk(tree.root ?? tree, []);
-          }
-          if (hit) return hit;
-        } catch {
-          // Non-fatal fallback
-        }
-      }
-
-      try {
-        const frameFn = typeof runtime.frame === "function"
-          ? () => runtime.frame()
-          : typeof runtime.host?.frame === "function"
-            ? () => runtime.host.frame()
-            : null;
-        if (frameFn) {
-          const frameRes = await frameFn();
-          const ops = Array.isArray(frameRes?.ops)
-            ? frameRes.ops
-            : Array.isArray(frameRes)
-              ? frameRes
-              : [];
-          for (const op of ops) {
-            if (!op || typeof op !== "object") continue;
-            const rawText = op.text ?? op.label ?? op.value ?? op.str;
-            const text = typeof rawText === "string" ? rawText.trim() : "";
-            const debug = String(op.debugName ?? "");
-            if (!isBackLabel(text, debug)) continue;
-            const box = extractBox(op);
-            if (box && isHeaderBackBox(box)) {
-              return { x: rect.left + box.x + box.w / 2, y: rect.top + box.y + box.h / 2 };
-            }
-          }
-        }
-      } catch {
-        // Non-fatal fallback
-      }
-
-      return null;
+      return out;
     })
-    .catch(() => null);
-  if (fromTree) return fromTree;
-  if (!bounds) return null;
-  return { x: bounds.x + 34, y: bounds.y + 28 };
+    .catch(() => []);
 }
 
-async function clickBackToRoot(page, bounds, rootFp, maxPops = 2) {
-  for (let attempt = 0; attempt < maxPops; attempt++) {
-    const backPt = await findBackButtonCenter(page, bounds);
-    if (!backPt) break;
-    await page.mouse.click(backPt.x, backPt.y, { delay: 70 });
-    await page.waitForTimeout(420);
-    const currentFp = await readInspectFingerprint(page);
-    if (rootFp && currentFp === rootFp) break;
+async function readVisibleTextSet(page) {
+  const list = await readVisibleTextList(page);
+  return { list, set: new Set(list) };
+}
+
+function diffTextSets(beforeSet, afterSet) {
+  const added = [];
+  for (const t of afterSet) {
+    if (!beforeSet.has(t)) added.push(t);
   }
+  const removed = [];
+  for (const t of beforeSet) {
+    if (!afterSet.has(t)) removed.push(t);
+  }
+  return { added, removed };
+}
+
+function listHasKeyword(list, kw, exact = false) {
+  for (const t of list) {
+    if (exact ? t === kw : t.includes(kw)) return true;
+  }
+  return false;
+}
+
+function identifySecondaryScene(addedTexts, allTexts) {
+  const combined = addedTexts.length > 0 ? allTexts : [];
+  if (combined.length === 0) return null;
+  for (const matcher of SECONDARY_SCENE_MATCHERS) {
+    if (matcher.noneText && matcher.noneText.some((kw) => listHasKeyword(combined, kw))) {
+      continue;
+    }
+    const exactHit = matcher.exactAny
+      ? matcher.exactAny.some((kw) => listHasKeyword(combined, kw, true))
+      : false;
+    const partialHit = matcher.anyText
+      ? matcher.anyText.some((kw) => listHasKeyword(combined, kw, false))
+      : false;
+    if (exactHit || partialHit) return matcher;
+  }
+  return null;
+}
+
+/**
+ * Scan `#pocket` Web Canvas via offscreen 2D `getImageData` to locate interactive
+ * cards, banners, tiles, and buttons in logical viewport coordinates without
+ * depending on layout rectangles from `window.testRuntime.inspect()`.
+ */
+async function scanCanvasClickTargets(page, opts = {}) {
+  const {
+    tabKey = "",
+    mode = "tab",
+    minY = 52,
+    maxY = VIEWPORT.height - 64,
+  } = opts;
+  return page
+    .evaluate(
+      ({ tabKey: activeTab, mode: scanMode, minY: yMin, maxY: yMax }) => {
+        const canvas = document.querySelector("#pocket");
+        if (!canvas?.width || !canvas.height) return [];
+        const rect = canvas.getBoundingClientRect();
+        const W = Math.round(rect.width);
+        const H = Math.round(rect.height);
+        if (W < 100 || H < 100) return [];
+
+        const copy = document.createElement("canvas");
+        copy.width = W;
+        copy.height = H;
+        const ctx = copy.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(canvas, 0, 0, W, H);
+        const { data } = ctx.getImageData(0, 0, W, H);
+
+        const clampY0 = Math.max(0, Math.min(H - 1, Math.floor(yMin)));
+        const clampY1 = Math.max(clampY0 + 1, Math.min(H, Math.ceil(yMax)));
+
+        const colorDist = (r, g, b, tr, tg, tb) =>
+          Math.abs(r - tr) + Math.abs(g - tg) + Math.abs(b - tb);
+
+        const isTealGameHazard = (x0, y0, x1, y1) => {
+          const sx0 = Math.max(0, Math.floor(x0 + 8));
+          const sx1 = Math.min(W - 1, Math.ceil(x1 - 8));
+          const sy0 = Math.max(0, Math.floor(y0 + 8));
+          const sy1 = Math.min(H - 1, Math.ceil(y1 - 8));
+          let total = 0;
+          let teal = 0;
+          for (let py = sy0; py <= sy1; py += 4) {
+            for (let px = sx0; px <= sx1; px += 4) {
+              const idx = (py * W + px) * 4;
+              const r = data[idx];
+              const g = data[idx + 1];
+              const b = data[idx + 2];
+              total++;
+              if (g >= 70 && b >= 65 && r <= 48) teal++;
+            }
+          }
+          return total > 0 && teal / total >= 0.06;
+        };
+
+        const findComponents = (rule) => {
+          const step = rule.step ?? 2;
+          const ry0 = Math.max(clampY0, rule.minY ?? clampY0);
+          const ry1 = Math.min(clampY1, rule.maxY ?? clampY1);
+          const rx0 = Math.max(0, rule.minX ?? 0);
+          const rx1 = Math.min(W, rule.maxX ?? W);
+          const gw = Math.ceil((rx1 - rx0) / step);
+          const gh = Math.ceil((ry1 - ry0) / step);
+          if (gw <= 0 || gh <= 0) return [];
+
+          const mask = new Uint8Array(gw * gh);
+          for (let gy = 0; gy < gh; gy++) {
+            const py0 = ry0 + gy * step;
+            for (let gx = 0; gx < gw; gx++) {
+              const px0 = rx0 + gx * step;
+              let matched = false;
+              for (let dy = 0; dy < step && !matched; dy++) {
+                const py = py0 + dy;
+                if (py >= ry1) break;
+                for (let dx = 0; dx < step; dx++) {
+                  const px = px0 + dx;
+                  if (px >= rx1) break;
+                  const idx = (py * W + px) * 4;
+                  if (data[idx + 3] < 200) continue;
+                  if (rule.match(data[idx], data[idx + 1], data[idx + 2])) {
+                    matched = true;
+                    break;
+                  }
+                }
+              }
+              if (matched) mask[gy * gw + gx] = 1;
+            }
+          }
+
+          const visited = new Uint8Array(gw * gh);
+          const queue = new Int32Array(gw * gh);
+          const radius = rule.bridge ?? 1;
+          const comps = [];
+
+          for (let gy = 0; gy < gh; gy++) {
+            for (let gx = 0; gx < gw; gx++) {
+              const start = gy * gw + gx;
+              if (!mask[start] || visited[start]) continue;
+              let head = 0;
+              let tail = 0;
+              queue[tail++] = start;
+              visited[start] = 1;
+              let minGx = gx;
+              let maxGx = gx;
+              let minGy = gy;
+              let maxGy = gy;
+              let cells = 0;
+
+              while (head < tail) {
+                const cur = queue[head++];
+                const cx = cur % gw;
+                const cy = (cur - cx) / gw;
+                cells++;
+                if (cx < minGx) minGx = cx;
+                if (cx > maxGx) maxGx = cx;
+                if (cy < minGy) minGy = cy;
+                if (cy > maxGy) maxGy = cy;
+
+                const ny0 = Math.max(0, cy - radius);
+                const ny1 = Math.min(gh - 1, cy + radius);
+                const nx0 = Math.max(0, cx - radius);
+                const nx1 = Math.min(gw - 1, cx + radius);
+                for (let ny = ny0; ny <= ny1; ny++) {
+                  const row = ny * gw;
+                  for (let nx = nx0; nx <= nx1; nx++) {
+                    const ni = row + nx;
+                    if (mask[ni] && !visited[ni]) {
+                      visited[ni] = 1;
+                      queue[tail++] = ni;
+                    }
+                  }
+                }
+              }
+
+              const x0 = rx0 + minGx * step;
+              const y0 = ry0 + minGy * step;
+              const x1 = Math.min(rx1, rx0 + (maxGx + 1) * step);
+              const y1 = Math.min(ry1, ry0 + (maxGy + 1) * step);
+              const w = x1 - x0;
+              const h = y1 - y0;
+              const boxCells = Math.max(1, (maxGx - minGx + 1) * (maxGy - minGy + 1));
+              const fillRatio = cells / boxCells;
+
+              if (w < (rule.minW ?? 40) || h < (rule.minH ?? 20)) continue;
+              if (rule.maxW && w > rule.maxW) continue;
+              if (rule.maxH && h > rule.maxH) continue;
+              if (w >= W - 8 && h >= H * 0.5) continue;
+              if (rule.minFill && fillRatio < rule.minFill) continue;
+              if (rule.skipTealHazard && isTealGameHazard(x0, y0, x1, y1)) continue;
+
+              comps.push({
+                x0,
+                y0,
+                x1,
+                y1,
+                w,
+                h,
+                x: rect.left + x0 + w / 2,
+                y: rect.top + y0 + h / 2,
+                tag: rule.tag,
+              });
+            }
+          }
+          return comps;
+        };
+
+        const raw = [];
+        if (scanMode === "garden-sub") {
+          raw.push(
+            ...findComponents({
+              tag: "primary-btn",
+              step: 2,
+              bridge: 1,
+              minY: 80,
+              maxY: 540,
+              minW: 60,
+              minH: 22,
+              maxH: 64,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 126, 54, 255) <= 14,
+            }),
+          );
+        } else if (scanMode === "sub-tabs") {
+          raw.push(
+            ...findComponents({
+              tag: "sub-tab-pill",
+              step: 1,
+              bridge: 1,
+              minY: 56,
+              maxY: 160,
+              minW: 34,
+              maxW: 180,
+              minH: 20,
+              maxH: 48,
+              minFill: 0.25,
+              match: (r, g, b) => colorDist(r, g, b, 41, 29, 64) <= 9,
+            }),
+          );
+        } else if (scanMode === "wave-terms-read") {
+          raw.push(
+            ...findComponents({
+              tag: "primary-soft-btn",
+              step: 2,
+              bridge: 1,
+              minY: 120,
+              maxY: H - 30,
+              minW: 60,
+              minH: 20,
+              maxH: 64,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 53, 27, 107) <= 12,
+            }),
+          );
+        } else if (scanMode === "wave-terms-accept") {
+          raw.push(
+            ...findComponents({
+              tag: "primary-btn",
+              step: 2,
+              bridge: 1,
+              minY: 120,
+              maxY: H - 30,
+              minW: 48,
+              minH: 20,
+              maxH: 64,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 126, 54, 255) <= 14,
+            }),
+          );
+        } else if (scanMode === "game-return") {
+          raw.push(
+            ...findComponents({
+              tag: "game-return-btn",
+              step: 2,
+              bridge: 1,
+              minX: Math.floor(W * 0.45),
+              minY: 4,
+              maxY: 110,
+              minW: 48,
+              minH: 20,
+              maxH: 60,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 126, 54, 255) <= 14,
+            }),
+          );
+        } else if (activeTab === "tab_devices") {
+          const rankBanners = findComponents({
+            tag: "rank-banner",
+            step: 2,
+            bridge: 2,
+            minW: 160,
+            minH: 24,
+            maxH: 76,
+            match: (r, g, b) => r >= 100 && b >= 155 && g <= 85 && r + b >= 305,
+          });
+          const playBorders = findComponents({
+            tag: "play-grid-border",
+            step: 1,
+            bridge: 2,
+            minY: 64,
+            maxY: 480,
+            minW: 110,
+            maxW: 220,
+            minH: 64,
+            maxH: 132,
+            skipTealHazard: true,
+            match: (r, g, b) => colorDist(r, g, b, 74, 46, 122) <= 18,
+          });
+          const playDark = findComponents({
+            tag: "play-grid-dark",
+            step: 2,
+            bridge: 1,
+            minY: 120,
+            maxY: 480,
+            minW: 110,
+            maxW: 220,
+            minH: 56,
+            maxH: 132,
+            minFill: 0.2,
+            skipTealHazard: true,
+            match: (r, g, b) =>
+              colorDist(r, g, b, 42, 23, 77) <= 12 || colorDist(r, g, b, 35, 19, 65) <= 10,
+          });
+          const entryBars = findComponents({
+            tag: "card-241345",
+            step: 2,
+            bridge: 1,
+            minW: 140,
+            minH: 36,
+            maxH: 160,
+            minFill: 0.2,
+            match: (r, g, b) => colorDist(r, g, b, 36, 19, 69) <= 9,
+          });
+
+          raw.push(...rankBanners, ...playBorders, ...playDark, ...entryBars);
+
+          // Visual band fallback for 2x2 play grid (handles illustrated cover tiles whose
+          // artwork overlays the gradient fill/border) derived solely from detected neighbors.
+          if (rankBanners.length > 0 && entryBars.length > 0) {
+            const rankBox = rankBanners[0];
+            const firstBar = entryBars.reduce((a, b) => (a.y0 < b.y0 ? a : b));
+            const bandTop = rankBox.y1 + 10;
+            const bandBottom = firstBar.y0 - 10;
+            if (bandBottom - bandTop >= 150) {
+              const midX = (rankBox.x0 + rankBox.x1) / 2;
+              const midY = (bandTop + bandBottom) / 2;
+              const halfW = (rankBox.x1 - rankBox.x0) / 2;
+              const halfH = (bandBottom - bandTop) / 2;
+              const quadrants = [
+                { x0: rankBox.x0, y0: bandTop, x1: midX - 4, y1: midY - 4 },
+                { x0: midX + 4, y0: midY + 4, x1: rankBox.x1, y1: bandBottom },
+              ];
+              for (const q of quadrants) {
+                if (isTealGameHazard(q.x0, q.y0, q.x1, q.y1)) continue;
+                const qx = rect.left + (q.x0 + q.x1) / 2;
+                const qy = rect.top + (q.y0 + q.y1) / 2;
+                const covered = raw.some((item) => Math.hypot(item.x - qx, item.y - qy) < 36);
+                if (!covered) {
+                  raw.push({
+                    x0: q.x0,
+                    y0: q.y0,
+                    x1: q.x1,
+                    y1: q.y1,
+                    w: Math.round(halfW),
+                    h: Math.round(halfH),
+                    x: qx,
+                    y: qy,
+                    tag: "play-grid-band",
+                  });
+                }
+              }
+            }
+          }
+        } else if (activeTab === "tab_square") {
+          raw.push(
+            ...findComponents({
+              tag: "card-241345",
+              step: 2,
+              bridge: 1,
+              minW: 140,
+              minH: 36,
+              maxH: 180,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 36, 19, 69) <= 9,
+            }),
+          );
+        } else if (activeTab === "tab_universe") {
+          // Strictly scan only right-aligned compact tonal CTA buttons (#3B1F6E)
+          // and NEVER touch #7E36FF / #ACE3FF / #F4A6C8 / #47CC66 game launch buttons.
+          raw.push(
+            ...findComponents({
+              tag: "tonal-btn",
+              step: 2,
+              bridge: 1,
+              minX: Math.floor(W * 0.5),
+              minW: 40,
+              maxW: 160,
+              minH: 20,
+              maxH: 60,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 59, 31, 110) <= 9,
+            }),
+          );
+        } else if (activeTab === "tab_events") {
+          raw.push(
+            ...findComponents({
+              tag: "mall-grad-border",
+              step: 1,
+              bridge: 2,
+              minW: 180,
+              minH: 40,
+              maxH: 200,
+              match: (r, g, b) => colorDist(r, g, b, 90, 51, 156) <= 18,
+            }),
+            ...findComponents({
+              tag: "mall-grad-top",
+              step: 2,
+              bridge: 1,
+              minW: 180,
+              minH: 14,
+              maxH: 120,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 76, 29, 149) <= 16,
+            }),
+            ...findComponents({
+              tag: "card-241345",
+              step: 2,
+              bridge: 1,
+              minW: 180,
+              minH: 36,
+              maxH: 180,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 36, 19, 69) <= 9,
+            }),
+          );
+        } else if (activeTab === "tab_profile") {
+          raw.push(
+            ...findComponents({
+              tag: "mine-stat",
+              step: 2,
+              bridge: 1,
+              minW: 80,
+              maxW: 220,
+              minH: 28,
+              maxH: 90,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 46, 25, 87) <= 9,
+            }),
+            ...findComponents({
+              tag: "mine-archive",
+              step: 2,
+              bridge: 1,
+              minW: 180,
+              minH: 60,
+              maxH: 220,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 40, 23, 71) <= 8,
+            }),
+            ...findComponents({
+              tag: "mine-tile",
+              step: 2,
+              bridge: 1,
+              minW: 48,
+              maxW: 130,
+              minH: 48,
+              maxH: 110,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 51, 27, 99) <= 9,
+            }),
+          );
+        }
+
+        // Deduplicate centers within 32px
+        const deduped = [];
+        for (const item of raw) {
+          const dup = deduped.some((existing) => Math.hypot(existing.x - item.x, existing.y - item.y) < 32);
+          if (!dup) deduped.push(item);
+        }
+
+        // Group into horizontal rows (within 28px vertical band) and sort top-to-bottom, left-to-right
+        deduped.sort((a, b) => a.y - b.y);
+        const rows = [];
+        for (const item of deduped) {
+          const lastRow = rows[rows.length - 1];
+          if (!lastRow || item.y - lastRow.anchorY > 28) {
+            rows.push({ anchorY: item.y, items: [item] });
+          } else {
+            lastRow.items.push(item);
+          }
+        }
+        const ordered = [];
+        for (const row of rows) {
+          row.items.sort((a, b) => a.x - b.x);
+          for (const it of row.items) {
+            ordered.push({
+              x: Math.round(it.x * 10) / 10,
+              y: Math.round(it.y * 10) / 10,
+              w: Math.round(it.w),
+              h: Math.round(it.h),
+              tag: it.tag,
+            });
+          }
+        }
+        return ordered;
+      },
+      { tabKey, mode, minY, maxY },
+    )
+    .catch(() => []);
+}
+
+async function dismissWaveTermsModalIfPresent(page) {
+  const { list } = await readVisibleTextSet(page);
+  if (!listHasKeyword(list, "用户生成内容使用条款") && !listHasKeyword(list, "我已滑动阅读至底部")) {
+    return false;
+  }
+  const readTargets = await scanCanvasClickTargets(page, {
+    mode: "wave-terms-read",
+    minY: 120,
+    maxY: VIEWPORT.height - 30,
+  });
+  if (readTargets.length > 0) {
+    await page.mouse.click(readTargets[0].x, readTargets[0].y, { delay: 80 });
+    await page.waitForTimeout(280);
+  }
+  const acceptTargets = await scanCanvasClickTargets(page, {
+    mode: "wave-terms-accept",
+    minY: 120,
+    maxY: VIEWPORT.height - 30,
+  });
+  if (acceptTargets.length > 0) {
+    await page.mouse.click(acceptTargets[0].x, acceptTargets[0].y, { delay: 80 });
+    await page.waitForTimeout(420);
+    return true;
+  }
+  return false;
+}
+
+function isAtExpectedRoot(rootTextSet, currentSet) {
+  const { added, removed } = diffTextSets(rootTextSet, currentSet);
+  return added.length <= 2 && removed.length <= 4;
+}
+
+async function clickBottomTab(page, bounds, tabIndex) {
+  if (!bounds) return;
+  const x = bounds.x + 8 + ((tabIndex + 0.5) * (bounds.width - 16)) / 5;
+  const y = bounds.y + bounds.height - 27;
+  await page.mouse.click(x, y, { delay: 80 });
+  await page.waitForTimeout(450);
+}
+
+async function returnToRootTab(page, bounds, tab, rootTextSet) {
+  const cur0 = await readVisibleTextSet(page);
+  if (isAtExpectedRoot(rootTextSet, cur0.set)) return true;
+
+  // If a standalone GameSurface accidentally opened, click its floating "返回 PocketFun" button
+  if (listHasKeyword(cur0.list, "返回 PocketFun")) {
+    const retBtns = await scanCanvasClickTargets(page, {
+      mode: "game-return",
+      minY: 4,
+      maxY: 110,
+    });
+    if (retBtns.length > 0) {
+      await page.mouse.click(retBtns[0].x, retBtns[0].y, { delay: 80 });
+    } else if (bounds) {
+      await page.mouse.click(bounds.x + bounds.width - 68, bounds.y + 32, { delay: 80 });
+    }
+    await page.waitForTimeout(480);
+    const afterGame = await readVisibleTextSet(page);
+    if (isAtExpectedRoot(rootTextSet, afterGame.set)) return true;
+  }
+
+  // If a modal sheet (help / legal / wave terms) is open, dismiss via scrim
+  if (
+    listHasKeyword(cur0.list, "元力 FUN 使用指南") ||
+    listHasKeyword(cur0.list, "元力 FUN 用户协议") ||
+    listHasKeyword(cur0.list, "元力 FUN 隐私政策") ||
+    listHasKeyword(cur0.list, "用户生成内容使用条款")
+  ) {
+    if (bounds) {
+      await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + 80, { delay: 80 });
+      await page.waitForTimeout(380);
+    }
+    const afterScrim = await readVisibleTextSet(page);
+    if (isAtExpectedRoot(rootTextSet, afterScrim.set)) return true;
+  }
+
+  // If clicking a card switched root tabs (e.g., PlayGridCard -> universe), click back to current tab
+  const cur0Added = diffTextSets(rootTextSet, cur0.set).added;
+  const switchedToOtherTab =
+    !identifySecondaryScene(cur0Added, cur0.list) &&
+    (listHasKeyword(cur0Added, "诺亚纪年") ||
+      listHasKeyword(cur0Added, "独立互动游戏") ||
+      listHasKeyword(cur0Added, "类型 ▾") ||
+      listHasKeyword(cur0Added, "元力存档"));
+  if (switchedToOtherTab) {
+    await clickBottomTab(page, bounds, tab.index);
+    const afterTab = await readVisibleTextSet(page);
+    if (isAtExpectedRoot(rootTextSet, afterTab.set)) return true;
+  }
+
+  // Standard AnimatedPageStack back button at top-left (height 56px, px-3 -> center ~ (32, 28))
+  const backPoints = bounds
+    ? [
+        { x: bounds.x + 32, y: bounds.y + 28 },
+        { x: bounds.x + 36, y: bounds.y + 32 },
+        { x: bounds.x + 24, y: bounds.y + 28 },
+      ]
+    : [
+        { x: 32, y: 28 },
+        { x: 36, y: 32 },
+        { x: 24, y: 28 },
+      ];
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const pt = backPoints[attempt % backPoints.length];
+    await page.mouse.click(pt.x, pt.y, { delay: 70 });
+    await page.waitForTimeout(450);
+    const cur = await readVisibleTextSet(page);
+    if (isAtExpectedRoot(rootTextSet, cur.set)) return true;
+  }
+
+  // Final recovery: re-click current bottom tab
+  await clickBottomTab(page, bounds, tab.index);
+  const finalCheck = await readVisibleTextSet(page);
+  return isAtExpectedRoot(rootTextSet, finalCheck.set);
 }
 
 async function main() {
@@ -980,6 +1237,110 @@ async function main() {
         await page.waitForTimeout(550);
       }
 
+      const capturedSceneKeys = new Set();
+
+      const recordSecondaryCapture = async (matcher, errorsDelta) => {
+        const key = `${matcher.moduleId}:${matcher.sceneKey}`;
+        if (capturedSceneKeys.has(key)) return false;
+        const secAudit = await auditCanvasAndTree(page);
+        const secRel = await saveShot(page, opts.outDir, matcher.moduleId, opts.commit, opts.runId, matcher.sceneKey);
+        const secMod = ensureMod(matcher.moduleId);
+        totalCaptures++;
+
+        secMod.frames[matcher.sceneKey] = secRel;
+        secMod.sceneLabels[matcher.sceneKey] = `${matcher.label}（自动探索 390×844）`;
+        secMod.sceneAudits[matcher.sceneKey] = secAudit;
+        secMod.statesVisited++;
+        secMod.actionsExecuted++;
+        secMod.errorCount += Math.max(0, errorsDelta) + (secAudit.passed ? 0 : secAudit.issueCount);
+        capturedSceneKeys.add(key);
+        return true;
+      };
+
+      const exploreNestedSubScene = async (parentMatcher) => {
+        if (!parentMatcher?.subExplorer) return 0;
+        let subCaptured = 0;
+
+        if (parentMatcher.subExplorer === "garden-summon") {
+          if (capturedSceneKeys.has("character-summon:character_summon_catalog")) return 0;
+          const beforeSub = await readVisibleTextSet(page);
+          const targets = await scanCanvasClickTargets(page, {
+            mode: "garden-sub",
+            minY: 80,
+            maxY: 540,
+          });
+          if (targets.length > 0) {
+            const subErrorsBefore = sysErrors;
+            await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
+            await page.waitForTimeout(420);
+            const afterSub = await readVisibleTextSet(page);
+            const diff = diffTextSets(beforeSub.set, afterSub.set);
+            if (diff.added.length >= 1 || diff.removed.length >= 1) {
+              const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+              if (subMatch && (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore))) {
+                subCaptured++;
+              }
+            }
+          }
+          return subCaptured;
+        }
+
+        if (parentMatcher.subExplorer === "content-firespark") {
+          if (capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_list")) return 0;
+          const pills = await scanCanvasClickTargets(page, {
+            mode: "sub-tabs",
+            minY: 56,
+            maxY: 160,
+          });
+          // Rightmost inactive pill is "花火视频"
+          for (const pill of [...pills].reverse()) {
+            const beforeSub = await readVisibleTextSet(page);
+            const subErrorsBefore = sysErrors;
+            await page.mouse.click(pill.x, pill.y, { delay: 80 });
+            await page.waitForTimeout(400);
+            const afterSub = await readVisibleTextSet(page);
+            const diff = diffTextSets(beforeSub.set, afterSub.set);
+            const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+            if (subMatch?.moduleId === "meta-fire-spark") {
+              if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
+                subCaptured++;
+              }
+              break;
+            }
+          }
+          return subCaptured;
+        }
+
+        if (parentMatcher.subExplorer === "mine-ota") {
+          if (capturedSceneKeys.has("tab-profile:profile_mine_ota")) return 0;
+          const pills = await scanCanvasClickTargets(page, {
+            mode: "sub-tabs",
+            minY: 56,
+            maxY: 160,
+          });
+          // Try pill index 1 ("OTA") first, then remaining pills if layout shifted
+          const orderedPills = pills.length >= 2 ? [pills[1], ...pills.filter((_, i) => i !== 1)] : pills;
+          for (const pill of orderedPills.slice(0, 4)) {
+            const beforeSub = await readVisibleTextSet(page);
+            const subErrorsBefore = sysErrors;
+            await page.mouse.click(pill.x, pill.y, { delay: 80 });
+            await page.waitForTimeout(400);
+            const afterSub = await readVisibleTextSet(page);
+            const diff = diffTextSets(beforeSub.set, afterSub.set);
+            const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+            if (subMatch?.sceneKey === "profile_mine_ota") {
+              if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
+                subCaptured++;
+              }
+              break;
+            }
+          }
+          return subCaptured;
+        }
+
+        return 0;
+      };
+
       for (const tab of TAB_ROUTES) {
         const errorsBeforeTab = sysErrors;
         if (tab.index > 0 && bounds) {
@@ -1009,130 +1370,125 @@ async function main() {
         shellMod.statesVisited++;
         if (!audit.passed) shellMod.errorCount += audit.issueCount;
 
-        // 1b. Explore secondary business domain pages mounted under this root tab
-        const secondaryEntries = TAB_SECONDARY_ROUTES[tab.key] || [];
-        const rootFp = await readInspectFingerprint(page);
-        let tabDiagLogged = false;
-        for (const sec of secondaryEntries) {
-          let scrollDelta = 0;
-          let entered = false;
-          let extraPops = 0;
-          try {
-            const found = await findTextNodeWithScroll(page, sec.texts, {
-              minY: 4,
-              maxY: (bounds?.height ?? VIEWPORT.height) - 64,
-            });
-            scrollDelta = found.scrollDelta;
-            if (!found.pt) {
-              if (!tabDiagLogged && found.diag) {
-                tabDiagLogged = true;
-                console.log(
-                  `secondary explorer [${tab.key}]: 0 positioned text nodes (nodes=${found.diag.nodeCount}, sample keys: ${found.diag.sampleKeys.join(",") || "none"}, frame=${found.diag.hasFrame}, inspectTree=${found.diag.hasInspectTree})`,
-                );
-              }
-              continue;
-            }
+        // 1b. Explore secondary business domain pages via Canvas cluster scanning + inspect() text diff
+        const expectedForTab = TAB_EXPECTED_SCENES[tab.key] || [];
+        const allExpectedDone = () => expectedForTab.every((k) => capturedSceneKeys.has(k));
+        const rootSnap = await readVisibleTextSet(page);
+        const tabStartMs = Date.now();
+        let scannedTotal = 0;
+        let attempts = 0;
+        let capturedOnTab = 0;
+        let scrollDelta = 0;
+        let tabAborted = false;
 
-            const secErrorsBefore = sysErrors;
-            await page.mouse.click(found.pt.x, found.pt.y, { delay: 80 });
-            await page.waitForTimeout(420);
+        try {
+          for (let scrollPass = 0; scrollPass < 3 && !tabAborted; scrollPass++) {
+            if (allExpectedDone()) break;
+            if (attempts >= SECONDARY_MAX_CANDIDATES_PER_TAB) break;
+            if (Date.now() - tabStartMs >= SECONDARY_TAB_BUDGET_MS) break;
 
-            const afterFp = await readInspectFingerprint(page);
-            if (rootFp && afterFp && afterFp === rootFp) {
-              continue;
-            }
-            entered = true;
-
-            // Wave Square shows a UGC terms prompt on first entry: check & accept best-effort to capture the feed
-            if (sec.moduleId === "wave-square") {
-              try {
-                const readAllRes = await findTextNodeWithScroll(page, ["我已滑动阅读至底部"], {
-                  minY: 4,
-                  maxY: (bounds?.height ?? VIEWPORT.height) - 12,
-                });
-                if (readAllRes.pt) {
-                  await page.mouse.click(readAllRes.pt.x, readAllRes.pt.y, { delay: 80 });
-                  await page.waitForTimeout(260);
-                  const agreeRes = await findTextNodeWithScroll(page, ["阅读并同意"], {
-                    minY: 4,
-                    maxY: (bounds?.height ?? VIEWPORT.height) - 12,
-                  });
-                  if (agreeRes.pt) {
-                    await page.mouse.click(agreeRes.pt.x, agreeRes.pt.y, { delay: 80 });
-                    await page.waitForTimeout(420);
-                  }
-                }
-              } catch {
-                // Non-fatal: capture current wave-square view if terms dialog is absent or fails
-              }
-            }
-
-            const secErrorsDelta = sysErrors - secErrorsBefore;
-            const secAudit = await auditCanvasAndTree(page);
-            const secRel = await saveShot(page, opts.outDir, sec.moduleId, opts.commit, opts.runId, sec.sceneKey);
-            const secMod = ensureMod(sec.moduleId);
-            totalCaptures++;
-
-            secMod.frames[sec.sceneKey] = secRel;
-            secMod.sceneLabels[sec.sceneKey] = `${sec.label}（自动探索 390×844）`;
-            secMod.sceneAudits[sec.sceneKey] = secAudit;
-            secMod.statesVisited++;
-            secMod.actionsExecuted++;
-            secMod.errorCount += secErrorsDelta + (secAudit.passed ? 0 : secAudit.issueCount);
-
-            // Optional nested sub-tab / sub-page capture inside this secondary domain
-            for (const sub of sec.subEntries || []) {
-              try {
-                const subBeforeFp = await readInspectFingerprint(page);
-                const subRes = await findTextNodeCenter(page, sub.texts, {
-                  minY: 48,
-                  maxY: (bounds?.height ?? VIEWPORT.height) - 24,
-                });
-                if (!subRes.pt) continue;
-                const subErrorsBefore = sysErrors;
-                await page.mouse.click(subRes.pt.x, subRes.pt.y, { delay: 80 });
-                await page.waitForTimeout(420);
-
-                const subAfterFp = await readInspectFingerprint(page);
-                if (subBeforeFp && subAfterFp && subAfterFp === subBeforeFp) continue;
-                if (sub.popsOwnRoute) extraPops++;
-
-                const subErrorsDelta = sysErrors - subErrorsBefore;
-                const subAudit = await auditCanvasAndTree(page);
-                const subRel = await saveShot(page, opts.outDir, sub.moduleId, opts.commit, opts.runId, sub.sceneKey);
-                const subMod = ensureMod(sub.moduleId);
-                totalCaptures++;
-
-                subMod.frames[sub.sceneKey] = subRel;
-                subMod.sceneLabels[sub.sceneKey] = `${sub.label}（自动探索 390×844）`;
-                subMod.sceneAudits[sub.sceneKey] = subAudit;
-                subMod.statesVisited++;
-                subMod.actionsExecuted++;
-                subMod.errorCount += subErrorsDelta + (subAudit.passed ? 0 : subAudit.issueCount);
-              } catch {
-                // Non-fatal: continue remaining sub-entries
-              }
-            }
-          } catch {
-            // Non-fatal: single secondary entry failure must never abort exploration
-          } finally {
-            if (entered) {
-              try {
-                await clickBackToRoot(page, bounds, rootFp, 1 + extraPops);
-              } catch {
-                // Non-fatal
-              }
-            }
-            if (scrollDelta > 0) {
+            if (scrollPass > 0) {
               try {
                 await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-                await page.mouse.wheel(0, -scrollDelta);
-                await page.waitForTimeout(180);
+                await page.mouse.wheel(0, 320);
+                scrollDelta += 320;
+                await page.waitForTimeout(280);
               } catch {
-                // Non-fatal
+                break;
+              }
+            }
+
+            const targets = await scanCanvasClickTargets(page, {
+              tabKey: tab.key,
+              mode: "tab",
+              minY: 52,
+              maxY: (bounds?.height ?? VIEWPORT.height) - 64,
+            });
+            scannedTotal += targets.length;
+            if (targets.length === 0) continue;
+
+            // On tab_universe, only click the first #3B1F6E button ("进入陪伴") to avoid standalone game launches
+            const candidates = tab.key === "tab_universe" ? targets.slice(0, 1) : targets;
+            for (const pt of candidates) {
+              if (allExpectedDone()) break;
+              if (attempts >= SECONDARY_MAX_CANDIDATES_PER_TAB) break;
+              if (Date.now() - tabStartMs >= SECONDARY_TAB_BUDGET_MS) break;
+
+              attempts++;
+              const secErrorsBefore = sysErrors;
+              try {
+                await page.mouse.click(pt.x, pt.y, { delay: 80 });
+                await page.waitForTimeout(420);
+
+                const afterClick = await readVisibleTextSet(page);
+                const diff = diffTextSets(rootSnap.set, afterClick.set);
+                if (diff.added.length < 2 && diff.removed.length < 2) {
+                  continue;
+                }
+
+                // If a standalone game surface opened on tab_universe, exit safely and let tab_profile cover ai-chat
+                if (listHasKeyword(afterClick.list, "返回 PocketFun")) {
+                  const recovered = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                  if (!recovered || tab.key === "tab_universe") {
+                    tabAborted = true;
+                    break;
+                  }
+                  continue;
+                }
+
+                let matched = identifySecondaryScene(diff.added, afterClick.list);
+                if (matched?.hasWaveTerms) {
+                  try {
+                    const accepted = await dismissWaveTermsModalIfPresent(page);
+                    if (accepted) {
+                      const postTerms = await readVisibleTextSet(page);
+                      const refreshed = identifySecondaryScene(
+                        diffTextSets(rootSnap.set, postTerms.set).added,
+                        postTerms.list,
+                      );
+                      if (refreshed) matched = refreshed;
+                    }
+                  } catch {
+                    // Non-fatal: still capture wave-square even if terms modal remained
+                  }
+                }
+
+                if (matched) {
+                  const newlyCaptured = await recordSecondaryCapture(matched, sysErrors - secErrorsBefore);
+                  if (newlyCaptured) capturedOnTab++;
+                  if (matched.subExplorer) {
+                    capturedOnTab += await exploreNestedSubScene(matched);
+                  }
+                }
+
+                const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                if (!returned) {
+                  tabAborted = true;
+                  break;
+                }
+              } catch {
+                // Non-fatal: attempt recovery to root tab before continuing
+                const returned = await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => false);
+                if (!returned) {
+                  tabAborted = true;
+                  break;
+                }
               }
             }
           }
+        } finally {
+          if (scrollDelta > 0) {
+            try {
+              await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+              await page.mouse.wheel(0, -scrollDelta);
+              await page.waitForTimeout(200);
+            } catch {
+              // Non-fatal
+            }
+          }
+          console.log(
+            `secondary explorer [${tab.key}]: scanned ${scannedTotal} targets, tried ${attempts}, captured ${capturedOnTab} secondary scenes`,
+          );
         }
       }
       shellMod.errorCount += sysErrors;
