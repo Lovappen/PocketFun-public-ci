@@ -1,0 +1,46 @@
+name: Dashboard Schema & Assembly Check
+
+on:
+  pull_request:
+    paths:
+      - 'dashboard/**'
+      - 'data/**'
+      - 'scripts/*.mjs'
+      - '.github/workflows/deploy-dashboard.yml'
+      - '.github/workflows/explore-and-publish.yml'
+      - '.github/workflows/sync-module.yml'
+      - '.github/workflows/dashboard-pr-check.yml'
+
+permissions: {}
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Syntax-check scripts and shared ES modules
+        run: |
+          set -euo pipefail
+          for f in scripts/*.mjs dashboard/shared/*.js; do
+            node --check "$f"
+          done
+          echo "All JS/MJS syntax checks passed."
+
+      - name: Assemble and validate Dashboard site
+        run: |
+          set -euo pipefail
+          site_dir="$RUNNER_TEMP/pr-site-check"
+          node scripts/assemble-site.mjs --repo-root "$GITHUB_WORKSPACE" --out "$site_dir"
+          node scripts/validate-dashboard.mjs --site "$site_dir"

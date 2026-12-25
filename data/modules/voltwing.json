@@ -1,0 +1,40 @@
+{
+  "id": "voltwing",
+  "title": "霆翼 · VOLT WING",
+  "category": "game",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.voltwing",
+  "hasUi": true,
+  "status": "ready_for_qa",
+  "progress": 82,
+  "summary": "纵向街机射击独立包，已完成四关、半屏/全屏技能 Cut-in 语音、输入延迟与 CPU 采样 A/B 回归；Web 在线试玩已迁至独立沙箱 /demos/voltwing/。",
+  "description": "《霆翼》独立 Pocket 游戏包。支持 Pocket 纯画布模式与多维度帧耗/光栅/输入到达分解验证，公开试玩包受 13 文件白名单与 SHA-256 完整性校验保护。",
+  "demoUrl": "demos/voltwing/",
+  "demoLabel": "打开《霆翼》在线试玩 ↗",
+  "diagUrl": "demos/voltwing/?perf",
+  "latestCommit": "79ee68c6",
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T06:00:00Z",
+  "sceneLabels": {
+    "hangar": "出击 / 机库界面",
+    "battle": "STAGE 01 战斗画面",
+    "skill": "技能 Cut-in 演出"
+  },
+  "platforms": [
+    { "platform": "web", "name": "Web (WASM)", "status": "ready", "statusLabel": "已发布试玩", "renderer": "Pocket WASM", "environment": "GitHub ubuntu-24.04 · Chromium (390×650 DPR2)" },
+    { "platform": "macos", "name": "macOS", "status": "ready", "statusLabel": "原生包构建通过", "renderer": "Pocket Flutter", "environment": "GitHub macos-latest" },
+    { "platform": "windows", "name": "Windows", "status": "ready", "statusLabel": "原生包构建通过", "renderer": "Pocket Flutter", "environment": "GitHub windows-2022" },
+    { "platform": "linux", "name": "Linux", "status": "ready", "statusLabel": "原生包构建通过", "renderer": "Pocket Flutter", "environment": "GitHub ubuntu-latest" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "iOS 真机实测待补" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "Android 真机实测待补" }
+  ],
+  "checklist": [
+    { "title": "13 文件公开试玩白名单、Chromium 验证与 SHA-256 发布核验", "status": "passed", "scope": "Web Pages", "evidence": "pages.yml 持续验证 121 帧开场、325 帧扫射、276 帧技能与第四关旗舰回放。" },
+    { "title": "输入延迟分解、WASM 可重现构建与 CPU 栈采样回归", "status": "passed", "scope": "Performance CI", "evidence": "PR #20–#38 已补齐 A/B/B/A 采样、半屏窗口拆解与 repeat-build 审计。" },
+    { "title": "迁移试玩沙箱至 /demos/voltwing/ 并同步关键帧截图至验收页", "status": "in_progress", "scope": "Dashboard", "evidence": "已接入统一发布器，待首次运行新版 pages.yml / explore 工作流落盘实图。" },
+    { "title": "移动真机高刷触控与音频混音验收", "status": "not_started", "scope": "iOS / Android", "evidence": "待首批移动真机签包完成后补充。" }
+  ],
+  "blockers": [],
+  "snapshots": []
+}

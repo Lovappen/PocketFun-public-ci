@@ -1,0 +1,32 @@
+{
+  "id": "syncdo",
+  "title": "桌面 SyncDo 工作区",
+  "category": "workspace",
+  "batch": "batch-1",
+  "batchLabel": "批次 1 · 首批五端闭环",
+  "packageId": "cn.lovappen.pocketfun.syncdo",
+  "hasUi": true,
+  "status": "in_progress",
+  "progress": 30,
+  "summary": "原生 Pocket Flutter 薄宿主已跑通 macOS / Windows / Linux 桌面构建与冒烟，底层媒体同步、脚本播放与屏幕采帧能力桥接已入仓；工作区完整 UI 与真机轨迹对照待推进。",
+  "description": "Windows / macOS 内置 SyncDo 工作区（严格排除 Electron）。提供本地视频解码、窗口/屏幕授权采集、运动追踪叠层、设备映射输出与与设备页共享的单一 GATT 独占会话。",
+  "latestCommit": "79ee68c6",
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T06:00:00Z",
+  "platforms": [
+    { "platform": "macos", "name": "macOS (arm64)", "status": "in_progress", "statusLabel": "薄宿主冒烟通过", "renderer": "Pocket Flutter + WKWebView(受限)", "environment": "GitHub macos-latest" },
+    { "platform": "windows", "name": "Windows (x64)", "status": "in_progress", "statusLabel": "薄宿主冒烟通过", "renderer": "Pocket Flutter + WebView2(受限)", "environment": "GitHub windows-2022" },
+    { "platform": "linux", "name": "Linux (x64)", "status": "pending", "statusLabel": "首批仅宿主冒烟", "renderer": "Pocket Flutter", "environment": "产品功能单列验收" }
+  ],
+  "checklist": [
+    { "title": "原生 Pocket Flutter 桌面薄宿主 QJBC/PAK 加载与 Release 构建", "status": "passed", "scope": "macOS / Windows / Linux", "evidence": "ci.yml 已验证 Windows / Ubuntu Release 产物与 Pocket DLL/SO 非空及 Debug 冒烟。" },
+    { "title": "底层媒体同步、波形脚本播放与屏幕捕获状态 Foundation 桥接", "status": "passed", "scope": "Foundation SDK", "evidence": "media-sync / script-player / screen-capture 桥接与单测已合入 main。" },
+    { "title": "工作区多标签、本地视频/窗口采集追踪叠层与桌面 UI 截屏验收", "status": "not_started", "scope": "Workspace UI", "evidence": "待实现完整桌面工作区页面并接入 macOS/Windows 自动截屏。" },
+    { "title": "与旧 SyncDo 同素材/同固件轨迹映射对比及断连安全停机验收", "status": "not_started", "scope": "Parity / Hardware", "evidence": "待桌面媒体插件与真机 BLE 独占租约联调。" }
+  ],
+  "blockers": [
+    "桌面工作区 UI 尚未合入主线，暂无自动化 UI 截图",
+    "macOS 公证签名与 Windows 真实交互式 OS 焦点待桌面实机补充"
+  ],
+  "snapshots": []
+}

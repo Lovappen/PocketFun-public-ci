@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+/**
+ * Ingest an exploration bundle (from `explore-pocketfun-ui.mjs` or `run-full-probe.mjs`)
+ * into a `pages-data` directory, updating per-module dynamic JSON overlays and media files
+ * while pruning old snapshots beyond the per-platform retention cap so `pages-data` stays compact.
+ *
+ * Usage:
+ *   node scripts/ingest-acceptance-bundle.mjs --bundle <bundle-dir> --pages-data <pages-data-dir> [--max-per-platform 5]
+ */
+
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+
+function parseArgs(argv) {
+  const opts = {
+    bundleDir: null,
+    pagesDataDir: null,
+    maxPerPlatform: 5,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--bundle" && argv[i + 1]) opts.bundleDir = resolve(argv[++i]);
+    else if (a === "--pages-data" && argv[i + 1]) opts.pagesDataDir = resolve(argv[++i]);
+    else if (a === "--max-per-platform" && argv[i + 1]) opts.maxPerPlatform = Math.max(1, Number(argv[++i]) || 5);
+    else throw new Error(`Unknown argument: ${a}`);
+  }
+  if (!opts.bundleDir || !opts.pagesDataDir) {
+    throw new Error("Usage: node scripts/ingest-acceptance-bundle.mjs --bundle <dir> --pages-data <dir>");
+  }
+  return opts;
+}
+
+function pruneSnapshots(snapshots, maxPerPlatform) {
+  const counts = new Map();
+  const kept = [];
+  for (const snap of snapshots) {
+    const p = snap.platform || "web";
+    const c = counts.get(p) || 0;
+    if (c < maxPerPlatform) {
+      kept.push(snap);
+      counts.set(p, c + 1);
+    }
+  }
+  return kept;
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const bundlePath = join(opts.bundleDir, "bundle.json");
+  const bundle = JSON.parse(readFileSync(bundlePath, "utf8"));
+
+  mkdirSync(join(opts.pagesDataDir, "modules"), { recursive: true });
+  mkdirSync(join(opts.pagesDataDir, "media"), { recursive: true });
+
+  let updatedModules = 0;
+  let copiedImages = 0;
+
+  for (const item of bundle.modules || []) {
+    const modId = item.moduleId;
+    if (!modId || !item.snapshot) continue;
+
+    const modJsonPath = join(opts.pagesDataDir, "modules", `${modId}.json`);
+    const existing = existsSync(modJsonPath) ? JSON.parse(readFileSync(modJsonPath, "utf8")) : { id: modId, snapshots: [], platforms: [] };
+
+    // Copy new media files
+    const targetMediaDir = join(opts.pagesDataDir, "media", modId);
+    mkdirSync(targetMediaDir, { recursive: true });
+    for (const rel of Object.values(item.snapshot.frames || {})) {
+      const src = join(opts.bundleDir, rel);
+      const dst = join(opts.pagesDataDir, rel);
+      if (!existsSync(src)) {
+        throw new Error(`Bundle image missing: ${rel}`);
+      }
+      mkdirSync(join(dst, ".."), { recursive: true });
+      cpSync(src, dst);
+      copiedImages++;
+    }
+
+    // Merge snapshot & apply retention cap per platform
+    const prevSnaps = (existing.snapshots || []).filter((s) => s.id !== item.snapshot.id);
+    const mergedSnaps = pruneSnapshots([item.snapshot, ...prevSnaps], opts.maxPerPlatform);
+
+    // Prune unreferenced files inside targetMediaDir
+    const referencedFiles = new Set();
+    for (const s of mergedSnaps) {
+      for (const rel of Object.values(s.frames || {})) {
+        referencedFiles.add(basename(rel));
+      }
+    }
+    for (const file of readdirSync(targetMediaDir)) {
+      if (!referencedFiles.has(file)) {
+        rmSync(join(targetMediaDir, file), { force: true });
+      }
+    }
+
+    // Update platform status entry for this snapshot's platform
+    const platKey = item.snapshot.platform || "web";
+    const platforms = Array.isArray(existing.platforms) ? [...existing.platforms] : [];
+    const idx = platforms.findIndex((p) => p.platform === platKey);
+    const updatedPlat = {
+      platform: platKey,
+      name: platKey === "web" ? "Web" : platKey.toUpperCase(),
+      status: "ready",
+      statusLabel: "已采集",
+      latestSnapshotId: item.snapshot.id,
+      commit: item.snapshot.commit,
+      runId: item.snapshot.runId,
+      renderer: item.snapshot.renderer,
+      gpuAccelerated: Boolean(item.snapshot.gpuAccelerated),
+      environment: item.snapshot.environment,
+    };
+    if (idx >= 0) platforms[idx] = { ...platforms[idx], ...updatedPlat };
+    else platforms.push(updatedPlat);
+
+    const nextMod = {
+      ...existing,
+      id: modId,
+      latestCommit: item.snapshot.commit || existing.latestCommit,
+      latestRunId: item.snapshot.runId || existing.latestRunId,
+      updatedAt: item.snapshot.capturedAt || bundle.capturedAt,
+      defaultLeft: mergedSnaps[1]?.id || mergedSnaps[0]?.id,
+      defaultRight: mergedSnaps[0]?.id,
+      sceneLabels: { ...(existing.sceneLabels || {}), ...(item.sceneLabels || {}) },
+      platforms,
+      snapshots: mergedSnaps,
+      ...(item.exploration ? { exploration: item.exploration } : {}),
+    };
+
+    writeFileSync(modJsonPath, JSON.stringify(nextMod, null, 2) + "\n", "utf8");
+    updatedModules++;
+  }
+
+  console.log(`Ingested bundle into ${opts.pagesDataDir}: ${updatedModules} module(s) updated, ${copiedImages} screenshot(s) copied.`);
+}
+
+main();

@@ -1,0 +1,157 @@
+name: Sync Module Progress
+
+on:
+  workflow_dispatch:
+    inputs:
+      module_id:
+        description: "Module ID in data/registry.json (e.g. foundation, arena-2d, syncdo, ota-auth)"
+        required: true
+        type: string
+      status:
+        description: "Module status"
+        required: true
+        type: choice
+        options:
+          - in_progress
+          - ready_for_qa
+          - accepted
+          - blocked
+          - not_started
+      progress:
+        description: "Progress percentage (0-100)"
+        required: true
+        type: string
+      commit:
+        description: "Latest reviewed commit SHA (8-40 lowercase hex chars)"
+        required: false
+        default: ""
+        type: string
+      run_id:
+        description: "Related CI run ID (numeric)"
+        required: false
+        default: ""
+        type: string
+      banner:
+        description: "Optional short sanitized progress note"
+        required: false
+        default: ""
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: pocketfun-module-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Update module overlay in pages-data and validate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODULE_ID: ${{ inputs.module_id }}
+          STATUS: ${{ inputs.status }}
+          PROGRESS: ${{ inputs.progress }}
+          COMMIT_SHA: ${{ inputs.commit }}
+          RUN_ID: ${{ inputs.run_id }}
+          BANNER: ${{ inputs.banner }}
+        run: |
+          set -euo pipefail
+          data_dir="$RUNNER_TEMP/pages-data"
+          rm -rf "$data_dir"
+          repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --heads "$repo_url" pages-data | grep -q 'refs/heads/pages-data'; then
+            git clone --depth 1 --branch pages-data "$repo_url" "$data_dir"
+            rm -rf "$data_dir/.git"
+          else
+            mkdir -p "$data_dir"
+          fi
+
+          node - "$data_dir" <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const dataDir = process.argv[2];
+          const registry = JSON.parse(fs.readFileSync("data/registry.json", "utf8"));
+          const modId = (process.env.MODULE_ID || "").trim();
+          if (!registry.modules.some(m => m.id === modId)) {
+            throw new Error(`Unknown module_id: ${modId}`);
+          }
+          const progress = Number(process.env.PROGRESS);
+          if (!Number.isInteger(progress) || progress < 0 || progress > 100) {
+            throw new Error("progress must be an integer 0..100");
+          }
+          const commit = (process.env.COMMIT_SHA || "").trim();
+          if (commit && !/^[0-9a-f]{7,40}$/.test(commit)) {
+            throw new Error("commit must be 7-40 lowercase hex characters");
+          }
+          const runId = (process.env.RUN_ID || "").trim();
+          if (runId && !/^[0-9]{1,20}$/.test(runId)) {
+            throw new Error("run_id must be numeric");
+          }
+          const banner = (process.env.BANNER || "").trim().slice(0, 280);
+
+          const modDir = path.join(dataDir, "modules");
+          fs.mkdirSync(modDir, { recursive: true });
+          const modPath = path.join(modDir, `${modId}.json`);
+          const existing = fs.existsSync(modPath) ? JSON.parse(fs.readFileSync(modPath, "utf8")) : { id: modId };
+
+          const next = {
+            ...existing,
+            id: modId,
+            status: process.env.STATUS,
+            progress,
+            overrideStatus: true,
+            updatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+            ...(commit ? { latestCommit: commit } : {}),
+            ...(runId ? { latestRunId: runId } : {}),
+            ...(banner ? { banner } : {}),
+          };
+          fs.writeFileSync(modPath, JSON.stringify(next, null, 2) + "\n", "utf8");
+          console.log(`Updated module ${modId}: status=${next.status} progress=${next.progress}%`);
+          NODE
+
+          site_check="$RUNNER_TEMP/site-check"
+          node scripts/assemble-site.mjs \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --pages-data "$data_dir" \
+            --out "$site_check"
+          node scripts/validate-dashboard.mjs --site "$site_check"
+
+          push_dir="$RUNNER_TEMP/pages-data-push"
+          rm -rf "$push_dir"
+          mkdir -p "$push_dir"
+          cp -R "$data_dir"/. "$push_dir"/
+          cd "$push_dir"
+          git init -q
+          git checkout --orphan pages-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "chore(pages-data): update ${MODULE_ID} progress (${PROGRESS}%)"
+          git push --force "$repo_url" HEAD:refs/heads/pages-data
+
+  deploy:
+    needs: sync
+    uses: ./.github/workflows/deploy-dashboard.yml
+    permissions:
+      contents: write
+      pages: write
+      id-token: write

@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "projectName": "PocketFun 验收大盘",
+  "projectTitle": "PocketFun 全项目验收 Dashboard",
+  "description": "按游戏与业务功能独立分页同步 PocketFun 进度；有 UI 的模块由自动探索与跨平台矩阵 CI 自动截屏对比，非 UI 底座同步自动化测试与覆盖指标。",
+  "batches": [
+    {
+      "id": "batch-0",
+      "title": "批次 0 · 基线与底座",
+      "summary": "五 Tab 路由清点、QuickJS Foundation SDK、BLE 协议与 OHOS 隔离层基线"
+    },
+    {
+      "id": "batch-1",
+      "title": "批次 1 · 首批五端闭环",
+      "summary": "iOS / Android / Windows / macOS / Web 主流程、设备列表与 SyncDo 桌面工作区"
+    },
+    {
+      "id": "batch-2",
+      "title": "批次 2 · 游戏与内容生态",
+      "summary": "3D/2D 互动场、赛博之战、霆翼独立包、广场/活动/宇宙业务与双宿主免登"
+    },
+    {
+      "id": "batch-3",
+      "title": "批次 3 · 商业化与上线门禁",
+      "summary": "账号写入、AI 聊天、会员钱包支付、OTA 签名升级与全端正式发布"
+    }
+  ],
+  "modules": [
+    {
+      "id": "arena-3d",
+      "title": "3D 互动场",
+      "shortTitle": "3D 互动场",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/arena-3d/",
+      "packageId": "cn.lovappen.arena",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "arena-2d",
+      "title": "2D 互动场",
+      "shortTitle": "2D 互动场",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/arena-2d/",
+      "packageId": "cn.lovappen.arena2d",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "warofcyberspace",
+      "title": "赛博之战",
+      "shortTitle": "赛博之战",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/warofcyberspace/",
+      "packageId": "cn.lovappen.warofcyberspace",
+      "hasUi": true,
+      "defaultStatus": "ready_for_qa"
+    },
+    {
+      "id": "voltwing",
+      "title": "霆翼 · VOLT WING",
+      "shortTitle": "霆翼 VOLT WING",
+      "category": "game",
+      "batch": "batch-2",
+      "route": "games/voltwing/",
+      "packageId": "cn.lovappen.voltwing",
+      "hasUi": true,
+      "defaultStatus": "ready_for_qa"
+    },
+    {
+      "id": "app-shell",
+      "title": "主应用壳与导航总览",
+      "shortTitle": "主应用壳",
+      "category": "app-tab",
+      "batch": "batch-1",
+      "route": "modules/app-shell/",
+      "packageId": "cn.lovappen.pocketfun",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "tab-devices",
+      "title": "设备 Tab & BLE 链路",
+      "shortTitle": "设备 & BLE",
+      "category": "app-tab",
+      "batch": "batch-1",
+      "route": "modules/tab-devices/",
+      "packageId": "cn.lovappen.pocketfun",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "tab-square",
+      "title": "广场 Tab",
+      "shortTitle": "广场",
+      "category": "app-tab",
+      "batch": "batch-2",
+      "route": "modules/tab-square/",
+      "packageId": "cn.lovappen.pocketfun",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "tab-universe",
+      "title": "宇宙 Tab · 游戏目录",
+      "shortTitle": "宇宙",
+      "category": "app-tab",
+      "batch": "batch-2",
+      "route": "modules/tab-universe/",
+      "packageId": "cn.lovappen.pocketfun",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "tab-activity",
+      "title": "活动 Tab & H5 桥接",
+      "shortTitle": "活动",
+      "category": "app-tab",
+      "batch": "batch-2",
+      "route": "modules/tab-activity/",
+      "packageId": "cn.lovappen.pocketfun",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "tab-profile",
+      "title": "我的 Tab · 账号与更新",
+      "shortTitle": "我的",
+      "category": "app-tab",
+      "batch": "batch-3",
+      "route": "modules/tab-profile/",
+      "packageId": "cn.lovappen.pocketfun",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "syncdo",
+      "title": "桌面 SyncDo 工作区",
+      "shortTitle": "SyncDo 桌面",
+      "category": "workspace",
+      "batch": "batch-1",
+      "route": "modules/syncdo/",
+      "packageId": "cn.lovappen.pocketfun.syncdo",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
+      "id": "foundation",
+      "title": "底座 SDK · 插件 · OHOS",
+      "shortTitle": "底座 SDK & OHOS",
+      "category": "infra",
+      "batch": "batch-0",
+      "route": "modules/foundation/",
+      "packageId": "cn.lovappen.pocketfun.foundation",
+      "hasUi": false,
+      "defaultStatus": "ready_for_qa"
+    },
+    {
+      "id": "ota-auth",
+      "title": "热更新 OTA & 统一认证",
+      "shortTitle": "OTA & 统一登录",
+      "category": "infra",
+      "batch": "batch-3",
+      "route": "modules/ota-auth/",
+      "packageId": "cn.lovappen.pocketfun.ota-auth",
+      "hasUi": false,
+      "defaultStatus": "in_progress"
+    }
+  ]
+}

@@ -77,6 +77,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.verify_flagship && 105 || 45 }}
     environment: pocket-sdk-read
+    permissions:
+      contents: write
     outputs:
       pages_digest: ${{ steps.verify.outputs.pages_digest }}
     defaults:
@@ -949,70 +951,55 @@ jobs:
           }
           NODE
 
-      - name: Upload the verified public Pages bundle
+      - name: Publish verified 13-file VoltWing sandbox into pages-data
         if: ${{ !inputs.verify_only && !inputs.verify_flagship && !inputs.verify_rebuild }}
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
-        with:
-          path: ${{ runner.temp }}/voltwing-site
-          retention-days: 1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          EXPECTED_PAGES_DIGEST: ${{ steps.verify.outputs.pages_digest }}
+        run: |
+          set -euo pipefail
+          rm -rf pocketfun-source pocket-source "$RUNNER_TEMP/pocketfun" "$RUNNER_TEMP/pocket-sdk" "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/pocketfun-guest-baseline"
+          if ! [[ "$EXPECTED_PAGES_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Missing verified VoltWing bundle digest."
+            exit 1
+          fi
+          data_dir="$RUNNER_TEMP/pages-data"
+          rm -rf "$data_dir"
+          repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --heads "$repo_url" pages-data | grep -q 'refs/heads/pages-data'; then
+            git clone --depth 1 --branch pages-data "$repo_url" "$data_dir"
+            rm -rf "$data_dir/.git"
+          else
+            mkdir -p "$data_dir"
+          fi
+
+          rm -rf "$data_dir/demos/voltwing"
+          mkdir -p "$data_dir/demos/voltwing"
+          mapfile -t paths <<< "$PAGES_FILES"
+          [[ ${#paths[@]} == 13 ]]
+          for file in "${paths[@]}"; do
+            mkdir -p -- "$data_dir/demos/voltwing/$(dirname -- "$file")"
+            cp -- "$RUNNER_TEMP/voltwing-site/$file" "$data_dir/demos/voltwing/$file"
+          done
+          actual_digest="$(cd "$data_dir/demos/voltwing" && sha256sum -- "${paths[@]}" | sha256sum | cut -d ' ' -f 1)"
+          [[ "$actual_digest" == "$EXPECTED_PAGES_DIGEST" ]]
+
+          cd "$data_dir"
+          git init -q
+          git checkout --orphan pages-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "chore(pages-data): update VoltWing sandbox (${SOURCE_SHA:0:8} · run $GITHUB_RUN_ID)"
+          git push --force "$repo_url" HEAD:refs/heads/pages-data
+          echo "Published verified VoltWing 13-file sandbox to pages-data (digest $actual_digest)."
 
   deploy:
     if: inputs.verify_only == false && inputs.verify_flagship == false && inputs.verify_rebuild == false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    uses: ./.github/workflows/deploy-dashboard.yml
     permissions:
+      contents: write
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy the verified VoltWing bundle
-        id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
-      - name: Verify bytes of the deployed Pages bundle
-        # Three serial passes of 13 requests × 12 s, plus 9 s for retries.
-        timeout-minutes: 10
-        env:
-          PREVIEW_URL: ${{ steps.deployment.outputs.page_url }}
-          EXPECTED_PAGES_DIGEST: ${{ needs.build.outputs.pages_digest }}
-        run: |
-          set -euo pipefail
-          base="${PREVIEW_URL%/}"
-          if [[ "$base" != https://lovappen.github.io/PocketFun-public-ci ||
-                ! "$EXPECTED_PAGES_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Unexpected Pages deployment target or missing verified bundle digest."
-            exit 1
-          fi
-          mapfile -t paths <<< "$PAGES_FILES"
-          [[ ${#paths[@]} == 13 ]]
-          download_dir="$(mktemp -d "$RUNNER_TEMP/pages-integrity.XXXXXXXX")"
-          trap 'rm -rf -- "$download_dir"' EXIT
-          cd "$download_dir"
-          for attempt in 1 2 3; do
-            matched=true
-            for file in "${paths[@]}"; do
-              mkdir -p -- "$(dirname -- "$file")"
-              # Test the public entry URL for index.html.
-              request_path="$file"
-              if [[ "$file" == index.html ]]; then request_path=; fi
-              url="$base/$request_path?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT&probe=$attempt"
-              if ! status="$(curl --disable --proto '=https' --max-redirs 0 \
-                  --connect-timeout 5 --max-time 12 --max-filesize 268435456 --fail --silent \
-                  --header 'Accept-Encoding: identity' --header 'Cache-Control: no-cache' \
-                  --output "$file" --write-out '%{http_code}' "$url")" || [[ "$status" != 200 ]]; then
-                matched=false
-                break
-              fi
-            done
-            if [[ "$matched" == true ]] &&
-                actual_digest="$(sha256sum -- "${paths[@]}" | sha256sum | cut -d ' ' -f 1)" &&
-                [[ "$actual_digest" == "$EXPECTED_PAGES_DIGEST" ]]; then
-              echo "Pages integrity = 1"
-              exit 0
-            fi
-            if (( attempt < 3 )); then sleep "$(( attempt * 3 ))"; fi
-          done
-          echo "::error::The deployed Pages bundle does not match the Chromium-verified package."
-          exit 1

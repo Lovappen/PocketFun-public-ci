@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+/**
+ * Strict allowlist & security validator for the PocketFun Acceptance Dashboard.
+ *
+ * Enforces:
+ * - Valid registry & module JSON schemas
+ * - No disallowed/secret/log fields
+ * - Safe relative media paths (no path traversal, no symlinks)
+ * - Valid PNG or WebP magic headers and bounded file sizes
+ * - Finite bounded numeric metrics
+ *
+ * Usage:
+ *   node scripts/validate-dashboard.mjs --site <assembled-site-dir> [--check-voltwing]
+ */
+
+import { existsSync, lstatSync, readFileSync, statSync } from "node:fs";
+import { join, realpathSync, resolve, sep } from "node:path";
+
+const ALLOWED_STATUSES = new Set([
+  "accepted", "ready_for_qa", "in_progress", "blocked", "not_started",
+  "ready", "passed", "failed", "pending",
+]);
+const ALLOWED_CATEGORIES = new Set(["game", "app-tab", "workspace", "infra"]);
+const SAFE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+const SAFE_MEDIA_RE = /^media\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(png|webp)$/;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_METRIC_VALUE = 1_000_000;
+
+const ALLOWED_METRIC_KEYS = new Set([
+  "host", "fps", "frameMsP50", "frameMsP95", "firstFrameMs",
+  "drawCalls", "triangles", "samples", "gpuFrameMs",
+  "renderWidth", "renderHeight", "skinMs", "rasterMs", "uploadMs",
+  "peakMemoryMb", "inputToDrawP95Ms", "severeJankRatio", "stageMs",
+]);
+const FORBIDDEN_KEY_RE = /(token|secret|password|cookie|authorization|private_key|stack|consolelog|rawlog)/i;
+
+const VOLTWING_FILES = [
+  "app.pak",
+  "app.qjbc",
+  "assets/audio/cutin-freya-freeze.mp3",
+  "assets/audio/cutin-freya-hole.mp3",
+  "assets/audio/cutin-freya-skill.mp3",
+  "assets/audio/cutin-meta-freeze.mp3",
+  "assets/audio/cutin-meta-hole.mp3",
+  "assets/audio/cutin-meta-skill.mp3",
+  "engine/pocketjs.wasm",
+  "index.html",
+  "pocket-render-worker.js",
+  "pocket-web.js",
+  "pocket.config.json",
+];
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
+
+function scanForForbiddenKeys(obj, path = "") {
+  if (!obj || typeof obj !== "object") return;
+  if (Array.isArray(obj)) {
+    obj.forEach((v, idx) => scanForForbiddenKeys(v, `${path}[${idx}]`));
+    return;
+  }
+  for (const [k, v] of Object.entries(obj)) {
+    assert(!FORBIDDEN_KEY_RE.test(k), `Forbidden key "${k}" at ${path || "root"}`);
+    scanForForbiddenKeys(v, path ? `${path}.${k}` : k);
+  }
+}
+
+function validateImageFile(siteRoot, relPath) {
+  assert(typeof relPath === "string" && SAFE_MEDIA_RE.test(relPath), `Unsafe media path: ${relPath}`);
+  const full = resolve(siteRoot, relPath);
+  assert(existsSync(full), `Missing referenced image: ${relPath}`);
+  const lst = lstatSync(full);
+  assert(lst.isFile() && !lst.isSymbolicLink(), `Image must be a regular non-symlink file: ${relPath}`);
+  const realRoot = realpathSync(siteRoot);
+  const realFile = realpathSync(full);
+  assert(realFile.startsWith(realRoot + sep + "media" + sep), `Image path escapes media/: ${relPath}`);
+  const st = statSync(full);
+  assert(st.size > 16 && st.size <= MAX_IMAGE_BYTES, `Image size out of bounds (${st.size} bytes): ${relPath}`);
+  const hdr = readFileSync(full).subarray(0, 12);
+  const isPng =
+    hdr[0] === 0x89 && hdr[1] === 0x50 && hdr[2] === 0x4e && hdr[3] === 0x47 &&
+    hdr[4] === 0x0d && hdr[5] === 0x0a && hdr[6] === 0x1a && hdr[7] === 0x0a;
+  const isWebp =
+    hdr.subarray(0, 4).toString("ascii") === "RIFF" &&
+    hdr.subarray(8, 12).toString("ascii") === "WEBP";
+  assert(isPng || isWebp, `Invalid PNG/WebP header: ${relPath}`);
+}
+
+function validateMetrics(metrics, context) {
+  assert(metrics && typeof metrics === "object" && !Array.isArray(metrics), `Invalid metrics object in ${context}`);
+  for (const [k, v] of Object.entries(metrics)) {
+    assert(ALLOWED_METRIC_KEYS.has(k), `Disallowed metric field "${k}" in ${context}`);
+    if (k === "host") {
+      assert(typeof v === "string" && v.length > 0 && v.length <= 64, `Invalid metrics.host in ${context}`);
+      continue;
+    }
+    if (k === "stageMs") {
+      assert(v && typeof v === "object" && !Array.isArray(v), `Invalid stageMs in ${context}`);
+      for (const [sk, sv] of Object.entries(v)) {
+        assert(["skinning", "raster", "upload"].includes(sk), `Disallowed stageMs key "${sk}" in ${context}`);
+        assert(typeof sv === "number" && Number.isFinite(sv) && sv >= 0 && sv <= MAX_METRIC_VALUE, `Invalid stageMs.${sk} in ${context}`);
+      }
+      continue;
+    }
+    assert(typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_METRIC_VALUE, `Invalid metric "${k}" in ${context}`);
+  }
+}
+
+function parseArgs(argv) {
+  const opts = { site: null, checkVoltwing: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--site" && argv[i + 1]) opts.site = resolve(argv[++i]);
+    else if (argv[i] === "--check-voltwing") opts.checkVoltwing = true;
+    else throw new Error(`Unknown argument: ${argv[i]}`);
+  }
+  assert(opts.site, "Pass --site <dir>");
+  return opts;
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const siteRoot = opts.site;
+
+  assert(existsSync(join(siteRoot, "index.html")), "Missing root index.html");
+  assert(existsSync(join(siteRoot, "data/registry.json")), "Missing data/registry.json");
+  assert(existsSync(join(siteRoot, "data/overview.json")), "Missing data/overview.json");
+
+  const registry = JSON.parse(readFileSync(join(siteRoot, "data/registry.json"), "utf8"));
+  scanForForbiddenKeys(registry, "registry.json");
+  assert(Array.isArray(registry.modules) && registry.modules.length > 0, "registry.modules must be non-empty");
+
+  const seenIds = new Set();
+  const checkedImages = new Set();
+
+  for (const entry of registry.modules) {
+    assert(SAFE_ID_RE.test(entry.id), `Invalid module id: ${entry.id}`);
+    assert(!seenIds.has(entry.id), `Duplicate module id: ${entry.id}`);
+    seenIds.add(entry.id);
+    assert(ALLOWED_CATEGORIES.has(entry.category), `Invalid category for ${entry.id}: ${entry.category}`);
+    assert(typeof entry.route === "string" && /^(games|modules)\/[a-z0-9-]+\/$/.test(entry.route), `Unsafe route for ${entry.id}: ${entry.route}`);
+    assert(existsSync(join(siteRoot, entry.route, "index.html")), `Missing generated HTML page for ${entry.id}: ${entry.route}index.html`);
+
+    const modPath = join(siteRoot, "data/modules", `${entry.id}.json`);
+    assert(existsSync(modPath), `Missing module JSON: data/modules/${entry.id}.json`);
+    const mod = JSON.parse(readFileSync(modPath, "utf8"));
+    scanForForbiddenKeys(mod, `modules/${entry.id}.json`);
+    assert(mod.id === entry.id, `Module id mismatch in ${entry.id}.json`);
+    assert(ALLOWED_STATUSES.has(mod.status), `Invalid status "${mod.status}" in ${entry.id}.json`);
+
+    if (Array.isArray(mod.checklist)) {
+      for (const item of mod.checklist) {
+        assert(typeof item.title === "string" && item.title.length > 0, `Invalid checklist title in ${entry.id}`);
+        assert(ALLOWED_STATUSES.has(item.status), `Invalid checklist status "${item.status}" in ${entry.id}`);
+      }
+    }
+
+    if (Array.isArray(mod.snapshots)) {
+      for (const snap of mod.snapshots) {
+        assert(snap && typeof snap === "object", `Invalid snapshot in ${entry.id}`);
+        assert(typeof snap.id === "string" && snap.id.length > 0, `Missing snapshot id in ${entry.id}`);
+        assert(snap.frames && typeof snap.frames === "object", `Missing snapshot frames in ${entry.id}/${snap.id}`);
+        for (const rel of Object.values(snap.frames)) {
+          validateImageFile(siteRoot, rel);
+          checkedImages.add(rel);
+        }
+        if (snap.metrics) {
+          validateMetrics(snap.metrics, `${entry.id}/${snap.id}`);
+        }
+      }
+    }
+  }
+
+  const overview = JSON.parse(readFileSync(join(siteRoot, "data/overview.json"), "utf8"));
+  scanForForbiddenKeys(overview, "overview.json");
+  assert(Array.isArray(overview.modules) && overview.modules.length === registry.modules.length, "overview.modules length mismatch");
+  for (const m of overview.modules) {
+    if (m.previewImage) validateImageFile(siteRoot, m.previewImage);
+  }
+
+  if (opts.checkVoltwing) {
+    const vwRoot = join(siteRoot, "demos/voltwing");
+    for (const rel of VOLTWING_FILES) {
+      const f = join(vwRoot, rel);
+      assert(existsSync(f) && statSync(f).size > 0 && !lstatSync(f).isSymbolicLink(), `Missing or empty VoltWing demo file: demos/voltwing/${rel}`);
+    }
+  }
+
+  console.log(
+    `Dashboard validation passed: ${registry.modules.length} module page(s), ${checkedImages.size} verified screenshot(s)${opts.checkVoltwing ? ", VoltWing 13-file sandbox verified" : ""}.`,
+  );
+}
+
+main();
