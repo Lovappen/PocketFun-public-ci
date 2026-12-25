@@ -9,6 +9,7 @@ on:
     paths:
       - 'dashboard/**'
       - 'data/**'
+      - 'arena2d-compare/**'
       - 'scripts/assemble-site.mjs'
       - 'scripts/validate-dashboard.mjs'
       - '.github/workflows/deploy-dashboard.yml'
@@ -220,7 +221,7 @@ jobs:
             rm -rf "$dl"/*
             q="?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT&probe=$attempt"
             core_ok=true
-            for endpoint in "" "data/registry.json" "data/overview.json" "games/arena-3d/" "games/voltwing/" "modules/app-shell/" "arena-compare/"; do
+            for endpoint in "" "data/registry.json" "data/overview.json" "games/arena-3d/" "games/arena-2d/" "data/modules/arena-2d.json" "games/voltwing/" "modules/app-shell/" "arena-compare/"; do
               status="$(curl --disable --proto '=https' --max-redirs 0 --connect-timeout 10 --max-time 20 --fail --silent \
                 --header 'Cache-Control: no-cache' --output "$dl/probe.tmp" --write-out '%{http_code}' "$base/$endpoint$q" || echo 000)"
               if [[ "$status" != 200 || ! -s "$dl/probe.tmp" ]]; then

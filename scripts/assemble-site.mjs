@@ -193,11 +193,15 @@ function main() {
     cpSync(join(repoRoot, "dashboard/arena-compare/index.html"), join(outDir, "arena-compare/index.html"));
   }
 
-  // 2. Copy legacy arena-compare/images -> media/arena-3d/ first, then overlay pages-data/media/
+  // 2. Copy legacy arena-compare/images -> media/arena-3d/ and arena2d-compare/images -> media/arena-2d/, then overlay pages-data/media/
   let mediaCount = 0;
   const legacyArenaImgs = join(repoRoot, "arena-compare/images");
   if (existsSync(legacyArenaImgs)) {
     mediaCount += copyMediaDir(legacyArenaImgs, join(outDir, "media/arena-3d"));
+  }
+  const arena2dImgs = join(repoRoot, "arena2d-compare/images");
+  if (existsSync(arena2dImgs)) {
+    mediaCount += copyMediaDir(arena2dImgs, join(outDir, "media/arena-2d"));
   }
   if (pagesData && existsSync(join(pagesData, "media"))) {
     mediaCount += copyMediaDir(join(pagesData, "media"), join(outDir, "media"));

@@ -7,27 +7,164 @@
   "packageId": "cn.lovappen.arena2d",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 45,
+  "progress": 60,
   "summary": "已完成 Wave 0 架构规格冻结、Wave 1 核心/桥接/导入、Wave 2 HUD/原生/Web 分支与 Wave 3 零泄露 CI 门禁脚本；待合入 main 并跑通首批视觉截图采集。",
   "description": "2D 互动场独立 Pocket 包，采用与 3D 互动场对齐的跨端资产预算、QuickJS 红线检查与视觉门禁流水线。",
-  "latestCommit": "d906943d",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T03:36:29Z",
+  "latestCommit": "1eacb1f12f6c",
+  "latestRunId": "51762834287",
+  "updatedAt": "2026-12-25T09:29:30Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "开发中", "renderer": "Pocket Web / Canvas", "environment": "GitHub ubuntu-24.04 · Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待采集", "renderer": "Pocket Flutter", "environment": "iOS Simulator" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待采集", "renderer": "Pocket Flutter", "environment": "Android Emulator" },
-    { "platform": "macos", "name": "macOS", "status": "pending", "statusLabel": "待采集", "renderer": "Pocket Flutter", "environment": "macOS Desktop" },
-    { "platform": "windows", "name": "Windows", "status": "pending", "statusLabel": "待采集", "renderer": "Pocket Flutter", "environment": "Windows Desktop" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-1eacb1f1",
+      "commit": "1eacb1f12f6c",
+      "runId": "51762834287",
+      "renderer": "Spine 4.2 · WebGL2/Canvas",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "GitHub macos-15 · iOS Simulator"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "GitHub macos-15 · macOS Desktop"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "GitHub ubuntu-24.04 · Android Emulator (KVM)"
+    },
+    {
+      "platform": "windows",
+      "name": "Windows",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "GitHub windows-2022 · Windows Desktop"
+    },
+    {
+      "platform": "linux",
+      "name": "Linux",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Linux Desktop (Xvfb)"
+    },
+    {
+      "platform": "ohos",
+      "name": "OHOS",
+      "status": "pending",
+      "statusLabel": "待接入",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Pocket Flutter · Spine 4.2",
+      "gpuAccelerated": true,
+      "environment": "HarmonyOS NEXT · 真机 / GPU"
+    }
   ],
   "checklist": [
-    { "title": "Wave 0 · 架构盘点与移植规格冻结", "status": "passed", "scope": "Spec", "evidence": "已完成架构盘点与移植规格文档冻结。" },
-    { "title": "Wave 1–2 · 核心状态、资产导入、HUD 与 Web/原生渲染", "status": "in_progress", "scope": "Guest / Host", "evidence": "各子模块并行开发中，待合流至主线。" },
-    { "title": "Wave 3 · 零泄露 CI 门禁（资产预算 / QuickJS 红线 / 视觉产物校验）", "status": "passed", "scope": "CI Gates", "evidence": "已完成资产预算、QuickJS 红线与视觉产物校验门禁。" },
-    { "title": "双宿主首轮 UI 自动化截屏与对比验收", "status": "not_started", "scope": "Web / Native", "evidence": "待主线合流后触发自动探索与平台矩阵截图同步。" }
+    {
+      "title": "Wave 0 · 架构盘点与移植规格冻结",
+      "status": "passed",
+      "scope": "Spec",
+      "evidence": "已完成架构盘点与移植规格文档冻结。"
+    },
+    {
+      "title": "Wave 1–2 · 核心状态、资产导入、HUD 与 Web/原生渲染",
+      "status": "in_progress",
+      "scope": "Guest / Host",
+      "evidence": "各子模块并行开发中，待合流至主线。"
+    },
+    {
+      "title": "Wave 3 · 零泄露 CI 门禁（资产预算 / QuickJS 红线 / 视觉产物校验）",
+      "status": "passed",
+      "scope": "CI Gates",
+      "evidence": "已完成资产预算、QuickJS 红线与视觉产物校验门禁。"
+    },
+    {
+      "title": "双宿主首轮 UI 自动化截屏与对比验收",
+      "status": "in_progress",
+      "scope": "Web / Native",
+      "evidence": "已通过 arena2d-platform-matrix.yml 同步 Web 实图与白名单指标（1eacb1f1 · Run 51762834287）。"
+    }
   ],
   "blockers": [
-    "Wave 1–3 分支尚未合流进入 PocketFun main，首轮自动化 UI 截图待采集"
+    "非 Web 原生宿主（iOS / macOS / Android / Windows / Linux）待补齐 scripts/ci-arena2d-<platform>.sh 采集脚本并合入主线"
   ],
-  "snapshots": []
+  "snapshots": [
+    {
+      "id": "web-1eacb1f1",
+      "platform": "web",
+      "renderer": "Spine 4.2 · WebGL2/Canvas",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web Chromium Spine 4.2（1eacb1f1 · Run 51762834287）",
+      "commit": "1eacb1f12f6c",
+      "runId": "51762834287",
+      "host": "Web · Chromium Spine2D (390×780)",
+      "capturedAt": "2026-12-25T09:27:33Z",
+      "summary": "同提交（1eacb1f1）Web 端（Spine 4.2 · WebGL2/Canvas）2D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "web-chromium-spine2d",
+        "drawCalls": 2,
+        "firstFrameMs": 623,
+        "fps": 37.53,
+        "frameMsP50": 16.7,
+        "frameMsP95": 50,
+        "renderHeight": 780,
+        "renderWidth": 390,
+        "samples": 30,
+        "triangles": 20
+      },
+      "frames": {
+        "scene1": "media/arena-2d/1eacb1f12f6c-51762834287-1-web-1.png",
+        "scene2": "media/arena-2d/1eacb1f12f6c-51762834287-1-web-2.png"
+      }
+    }
+  ],
+  "banner": "已同步 Web 实图与白名单指标（最新提交 1eacb1f1 · Run 51762834287）；待接入/待采集平台（iOS：待采集、macOS：待采集、Android：待采集、Windows：待采集、Linux：待采集、OHOS：待接入）已标记占位。",
+  "notes": "所有截图均来自合成测试骨骼/角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验 2D 互动场 Spine 4.2 视口裁剪、HUD 避让与交互反馈表现。",
+  "sceneLabels": {
+    "scene1": "初始画面 Scene 1",
+    "scene2": "交互后画面 Scene 2"
+  },
+  "defaultLeft": "web-1eacb1f1",
+  "defaultRight": "web-1eacb1f1"
 }
