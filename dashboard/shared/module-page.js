@@ -1,0 +1,299 @@
+import {
+  CATEGORY_META,
+  METRIC_SPECS,
+  computeFreshness,
+  el,
+  fetchJson,
+  fmtMetricVal,
+  fmtTime,
+  getRootPrefix,
+  isFiniteNum,
+  mountSidebar,
+  resolveSitePath,
+  statusBadge,
+} from "./nav.js";
+import { mountVisualSection } from "./visual-compare.js";
+
+const SAFE_MODULE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+
+async function initModulePage() {
+  const rawId = document.documentElement.dataset.module || new URLSearchParams(location.search).get("id") || "";
+  const moduleId = SAFE_MODULE_ID_RE.test(rawId) ? rawId : "";
+  const rootEl = document.getElementById("module-root");
+  await mountSidebar(moduleId);
+
+  if (!moduleId) {
+    rootEl.replaceChildren(el("div", { class: "banner error" }, "未指定有效的模块 ID。"));
+    return;
+  }
+
+  let mod;
+  try {
+    mod = await fetchJson(`data/modules/${moduleId}.json`);
+  } catch (err) {
+    rootEl.replaceChildren(el("div", { class: "banner error" }, `无法加载模块验收数据（${moduleId}）：${err?.message || "未知错误"}`));
+    return;
+  }
+
+  document.title = `${mod.title} · PocketFun 项目验收 Dashboard`;
+  const checklist = Array.isArray(mod.checklist) ? mod.checklist : [];
+  const passedChecks = checklist.filter((c) => c.status === "accepted" || c.status === "passed").length;
+  const computedProgress = typeof mod.progress === "number" ? mod.progress : (checklist.length ? Math.round((passedChecks / checklist.length) * 100) : 0);
+  const fresh = computeFreshness(mod);
+
+  rootEl.innerHTML = "";
+
+  // Hero
+  const actions = el("div", { class: "hero-actions" });
+  if (mod.demoUrl) {
+    actions.append(
+      el("a", { class: "btn primary", href: resolveSitePath(mod.demoUrl), target: "_blank", rel: "noopener" }, mod.demoLabel || "打开在线试玩 ↗"),
+    );
+  }
+  if (mod.diagUrl) {
+    actions.append(
+      el("a", { class: "btn", href: resolveSitePath(mod.diagUrl), target: "_blank", rel: "noopener" }, "性能诊断模式 (?perf) ↗"),
+    );
+  }
+  actions.append(el("a", { class: "btn", href: getRootPrefix() }, "← 返回总览"));
+
+  const hero = el(
+    "section",
+    { class: "page-hero" },
+    el(
+      "div",
+      { class: "hero-top" },
+      el(
+        "div",
+        { class: "hero-title-group" },
+        el(
+          "div",
+          { class: "hero-breadcrumb" },
+          el("a", { href: getRootPrefix() }, "PocketFun 验收大盘"),
+          " / ",
+          el("span", {}, CATEGORY_META[mod.category]?.label || mod.category),
+          mod.packageId ? el("code", { style: { marginLeft: "6px" } }, mod.packageId) : null,
+        ),
+        el(
+          "h1",
+          { class: "hero-title" },
+          mod.title,
+          statusBadge(mod.status),
+          mod.hasUi ? el("span", { class: `badge ${fresh.state === "fresh" ? "accepted" : "warn"}` }, fresh.label) : el("span", { class: "badge purple" }, "非 UI 底座模块"),
+        ),
+        el("p", { class: "hero-desc" }, mod.description || mod.summary || ""),
+      ),
+      actions,
+    ),
+    el(
+      "div",
+      { style: { marginTop: "14px", maxWidth: "460px" } },
+      el(
+        "div",
+        { class: "inline-row", style: { justifyContent: "space-between", fontSize: "12px", color: "var(--muted)", marginBottom: "5px" } },
+        el("span", {}, `模块验收进度（${passedChecks}/${checklist.length} 项通过）`),
+        el("strong", { style: { color: "var(--text)" } }, `${computedProgress}%`),
+      ),
+      el("div", { class: "progress-track" }, el("div", { class: `progress-fill${mod.status === "blocked" ? " danger" : ""}`, style: { width: `${computedProgress}%` } })),
+    ),
+    el(
+      "div",
+      { class: "hero-meta-row" },
+      el("span", {}, "所属批次：", el("strong", {}, mod.batchLabel || mod.batch || "—")),
+      el("span", {}, "最近提交：", el("code", {}, mod.latestCommit || "—")),
+      el("span", {}, "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
+      el("span", {}, "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
+    ),
+  );
+  rootEl.append(hero);
+
+  if (mod.banner) {
+    rootEl.append(el("div", { class: "banner info", role: "status" }, mod.banner));
+  }
+  if (mod.hasUi && fresh.state !== "fresh") {
+    rootEl.append(
+      el(
+        "div",
+        { class: "banner", role: "status" },
+        fresh.state === "missing"
+          ? "⚠️ 当前模块包含 UI，但尚未同步最新自动化截图。请触发 `Explore App UI & Publish` 或对应平台矩阵工作流上传实图。"
+          : "⚠️ 当前 UI 截图的提交版本落后于最新进度记录，建议重新运行自动探索工作流刷新截图。",
+      ),
+    );
+  }
+
+  // Exploration / Layout Doctor summary (if present)
+  if (mod.exploration) {
+    const ex = mod.exploration;
+    rootEl.append(
+      el(
+        "section",
+        { class: "section-card" },
+        el(
+          "div",
+          { class: "section-head" },
+          el("h2", { class: "section-title" }, "全界面自动探索与 Layout Doctor 体检"),
+          statusBadge(ex.errorCount === 0 ? "passed" : "failed", ex.errorCount === 0 ? "零报错门禁通过" : `${ex.errorCount} 项异常`),
+        ),
+        el(
+          "div",
+          { class: "kpi-grid", style: { marginBottom: "0" } },
+          el("div", { class: "kpi-card" }, el("span", { class: "kpi-label" }, "自动探索界面/状态数"), el("div", { class: "kpi-value" }, String(ex.statesVisited ?? ex.captureCount ?? 0)), el("span", { class: "kpi-sub" }, `视口：${(ex.viewports || ["390x844"]).join(" / ")}`)),
+          el("div", { class: "kpi-card" }, el("span", { class: "kpi-label" }, "自动化交互动作"), el("div", { class: "kpi-value" }, String(ex.actionsExecuted ?? 0)), el("span", { class: "kpi-sub" }, `模式：${ex.engine || "pocket-web-explorer"}`)),
+          el("div", { class: "kpi-card" }, el("span", { class: "kpi-label" }, "白屏 / 脏文本 / 控制台错误"), el("div", { class: "kpi-value", style: { color: (ex.errorCount ?? 0) === 0 ? "var(--green)" : "var(--red)" } }, String(ex.errorCount ?? 0)), el("span", { class: "kpi-sub" }, `最近探索：${fmtTime(ex.exploredAt)}`)),
+          el("div", { class: "kpi-card" }, el("span", { class: "kpi-label" }, "采集截图数"), el("div", { class: "kpi-value" }, String(ex.captureCount ?? 0)), el("span", { class: "kpi-sub" }, `Run ${ex.runId || "—"}`)),
+        ),
+      ),
+    );
+  }
+
+  // UI Visual Section (for UI modules)
+  if (mod.hasUi) {
+    const visualHost = el("div", {});
+    rootEl.append(
+      el(
+        "section",
+        { class: "section-card", id: "sec-visual" },
+        el(
+          "div",
+          { class: "section-head" },
+          el("h2", { class: "section-title" }, "UI 视觉实图与跨端 / 跨版本对比"),
+          el("span", { class: "section-sub" }, "支持全屏画廊、并排对比、卷帘对比与像素级差异分析"),
+        ),
+        visualHost,
+      ),
+    );
+    mountVisualSection(visualHost, mod);
+  }
+
+  // Platform Matrix Table
+  const platforms = Array.isArray(mod.platforms) ? mod.platforms : [];
+  if (platforms.length > 0) {
+    const tbody = el("tbody", {});
+    for (const p of platforms) {
+      const snap = (mod.snapshots || []).find((s) => s.id === p.latestSnapshotId) || (mod.snapshots || []).find((s) => s.platform === p.platform);
+      const m = snap?.metrics || p.metrics || null;
+      const metricSummary = m
+        ? METRIC_SPECS.filter((sp) => isFiniteNum(m[sp.key]))
+            .slice(0, 4)
+            .map((sp) => `${sp.label}: ${fmtMetricVal(m[sp.key], sp)}`)
+            .join(" · ")
+        : "—";
+
+      tbody.append(
+        el(
+          "tr",
+          {},
+          el("td", {}, el("strong", {}, p.name || p.platform)),
+          el("td", {}, statusBadge(p.status || "pending", p.statusLabel)),
+          el("td", {}, p.renderer || "—"),
+          el("td", { style: { color: "var(--muted)", fontSize: "12px" } }, p.environment || "—"),
+          el("td", { class: "mono", style: { fontSize: "12px" } }, p.commit ? p.commit.slice(0, 8) : "—"),
+          el("td", { class: "mono", style: { fontSize: "12px" } }, metricSummary),
+        ),
+      );
+    }
+    rootEl.append(
+      el(
+        "section",
+        { class: "section-card" },
+        el("div", { class: "section-head" }, el("h2", { class: "section-title" }, "多平台适配与实测矩阵"), el("span", { class: "section-sub" }, `共 ${platforms.length} 个目标端`)),
+        el(
+          "div",
+          { class: "table-wrap" },
+          el(
+            "table",
+            { class: "data-table" },
+            el("thead", {}, el("tr", {}, el("th", {}, "平台"), el("th", {}, "状态"), el("th", {}, "后端 / 渲染"), el("th", {}, "测试环境"), el("th", {}, "提交"), el("th", {}, "关键数值指标"))),
+            tbody,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Non-UI / Engineering Highlights (if present)
+  if (Array.isArray(mod.highlights) && mod.highlights.length > 0) {
+    const kpiGrid = el("div", { class: "kpi-grid", style: { marginBottom: "0" } });
+    for (const h of mod.highlights) {
+      kpiGrid.append(
+        el(
+          "div",
+          { class: "kpi-card" },
+          el("span", { class: "kpi-label" }, h.label),
+          el("div", { class: "kpi-value" }, String(h.value)),
+          h.detail ? el("span", { class: "kpi-sub" }, h.detail) : null,
+        ),
+      );
+    }
+    rootEl.append(
+      el(
+        "section",
+        { class: "section-card" },
+        el("div", { class: "section-head" }, el("h2", { class: "section-title" }, "核心工程与自动化指标")),
+        kpiGrid,
+      ),
+    );
+  }
+
+  // Acceptance Checklist
+  if (checklist.length > 0) {
+    const tbody = el("tbody", {});
+    for (const item of checklist) {
+      tbody.append(
+        el(
+          "tr",
+          {},
+          el("td", {}, el("strong", {}, item.title)),
+          el("td", {}, statusBadge(item.status)),
+          el("td", { style: { fontSize: "12px", color: "var(--muted)" } }, item.scope || "—"),
+          el("td", { style: { fontSize: "12.5px" } }, item.evidence || "—"),
+        ),
+      );
+    }
+    rootEl.append(
+      el(
+        "section",
+        { class: "section-card" },
+        el(
+          "div",
+          { class: "section-head" },
+          el("h2", { class: "section-title" }, "功能验收清单"),
+          el("span", { class: "section-sub" }, `${passedChecks} / ${checklist.length} 项已通过`),
+        ),
+        el(
+          "div",
+          { class: "table-wrap" },
+          el(
+            "table",
+            { class: "data-table" },
+            el("thead", {}, el("tr", {}, el("th", {}, "验收项"), el("th", {}, "状态"), el("th", {}, "覆盖范围"), el("th", {}, "当前证据与完成条件"))),
+            tbody,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Blockers
+  if (Array.isArray(mod.blockers) && mod.blockers.length > 0) {
+    const list = el("ul", { class: "blocker-list" });
+    for (const b of mod.blockers) {
+      list.append(el("li", { class: "blocker-item" }, el("span", {}, b)));
+    }
+    rootEl.append(
+      el(
+        "section",
+        { class: "section-card" },
+        el("div", { class: "section-head" }, el("h2", { class: "section-title" }, "当前阻塞与待补项"), el("span", { class: "badge blocked" }, `${mod.blockers.length} 项`)),
+        list,
+      ),
+    );
+  }
+
+  rootEl.append(
+    el("footer", { class: "footer-note" }, mod.notes || "所有验收截图与指标均来自 GitHub-hosted Actions 隔离环境中的合成测试回放，不含私有源码或真实用户数据。"),
+  );
+}
+
+initModulePage();

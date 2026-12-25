@@ -1,0 +1,34 @@
+{
+  "id": "tab-activity",
+  "title": "活动 Tab & H5 Bridge",
+  "category": "app-tab",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun",
+  "hasUi": true,
+  "status": "in_progress",
+  "progress": 50,
+  "summary": "活动公告 Tab 骨架与底层 WebView/Legacy MessagePack Bridge 安全校验模块已入仓；待完成国内活动页真实加载与深链回跳 UI 验收。",
+  "description": "负责活动落地页列表、内嵌受限 WebView 与国内 H5 MessagePack 桥接契约兼容。",
+  "latestCommit": "79ee68c6",
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T06:00:00Z",
+  "sceneLabels": {
+    "events_offline": "活动页（访客 / 空态）",
+    "events_authed": "活动页（公告列表 / 展开态）"
+  },
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "主壳可探索", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待 WKWebView 联调", "renderer": "Pocket Flutter", "environment": "iOS 真机 / 模拟器" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待 WebView 联调", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+  ],
+  "checklist": [
+    { "title": "活动公告列表、空态与正文展开交互", "status": "passed", "scope": "Guest UI", "evidence": "主包活动公告 UI 已完成并通过自动化单测。" },
+    { "title": "WebView URL 白名单预检、Embedded Controller 与 Legacy MsgPack 校验", "status": "passed", "scope": "Foundation Bridge", "evidence": "Wave 4 / 10 / 11 桥接与宿主路由已合入主线。" },
+    { "title": "真实国内活动落地页加载、回调与深链跳转验收", "status": "not_started", "scope": "E2E / H5", "evidence": "待接入测试环境活动落地页完成联调实测。" }
+  ],
+  "blockers": [
+    "国内 H5 活动页与 MessagePack Bridge 实机联调待补"
+  ],
+  "snapshots": []
+}

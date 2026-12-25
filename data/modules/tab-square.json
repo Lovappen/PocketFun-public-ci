@@ -1,0 +1,35 @@
+{
+  "id": "tab-square",
+  "title": "广场 Tab · 社区与波形广场",
+  "category": "app-tab",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.pocketfun",
+  "hasUi": true,
+  "status": "in_progress",
+  "progress": 45,
+  "summary": "主包广场 Tab 列表与正文展开骨架已在主线跑通；波形广场与通用控制器功能对齐正在推进合入。",
+  "description": "负责国内元力 FUN 社区动态、波形广场浏览/试玩、内容详情与社交互动体验。",
+  "latestCommit": "79ee68c6",
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T06:00:00Z",
+  "sceneLabels": {
+    "square_offline": "广场页（空态 / 访客态）",
+    "square_authed": "广场页（内容流 / 展开态）"
+  },
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "主壳可探索", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "macos", "name": "macOS", "status": "in_progress", "statusLabel": "主壳冒烟通过", "renderer": "Pocket Flutter", "environment": "GitHub macos-latest" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待采集", "renderer": "Pocket Flutter", "environment": "待补" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待采集", "renderer": "Pocket Flutter", "environment": "待补" }
+  ],
+  "checklist": [
+    { "title": "社区动态列表、空态提示与展开正文交互", "status": "passed", "scope": "Guest UI", "evidence": "主包广场页面交互与单测已合入主线。" },
+    { "title": "波形广场、通用控制器与导航栈对齐（Gate 1 Parity）", "status": "in_progress", "scope": "Feature Parity", "evidence": "波形广场与通用控制器初版开发中，待合入主线。" },
+    { "title": "测试环境接口联调（只读业务场景）", "status": "not_started", "scope": "API Integration", "evidence": "待接入测试环境网关契约验收。" }
+  ],
+  "blockers": [
+    "波形广场与内容对齐分支待合入 main 后更新全界面截图"
+  ],
+  "snapshots": []
+}

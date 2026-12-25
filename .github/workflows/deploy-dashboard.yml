@@ -1,0 +1,263 @@
+name: Deploy Acceptance Dashboard
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches:
+      - main
+    paths:
+      - 'dashboard/**'
+      - 'data/**'
+      - 'scripts/assemble-site.mjs'
+      - 'scripts/validate-dashboard.mjs'
+      - '.github/workflows/deploy-dashboard.yml'
+
+permissions: {}
+
+env:
+  BASE_URL: https://lovappen.github.io/PocketFun-public-ci
+  VOLTWING_FILES: |-
+    app.pak
+    app.qjbc
+    assets/audio/cutin-freya-freeze.mp3
+    assets/audio/cutin-freya-hole.mp3
+    assets/audio/cutin-freya-skill.mp3
+    assets/audio/cutin-meta-freeze.mp3
+    assets/audio/cutin-meta-hole.mp3
+    assets/audio/cutin-meta-skill.mp3
+    engine/pocketjs.wasm
+    index.html
+    pocket-render-worker.js
+    pocket-web.js
+    pocket.config.json
+
+jobs:
+  assemble:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: pages-data-writer
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      has_voltwing: ${{ steps.bootstrap_voltwing.outputs.has_voltwing }}
+      voltwing_digest: ${{ steps.bootstrap_voltwing.outputs.voltwing_digest }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/main
+          fetch-depth: 1
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Fetch pages-data orphan branch (if present)
+        id: fetch_pages_data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          data_dir="$RUNNER_TEMP/pages-data"
+          rm -rf "$data_dir"
+          repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          ls_out="$(git ls-remote --heads "$repo_url" pages-data)"
+          old_sha="$(printf '%s\n' "$ls_out" | awk 'NR==1 {print $1}')"
+          if [[ -n "$old_sha" ]]; then
+            git clone --depth 1 --branch pages-data "$repo_url" "$data_dir"
+            rm -rf "$data_dir/.git"
+            echo "old_sha=$old_sha" >> "$GITHUB_OUTPUT"
+            echo "Loaded existing pages-data snapshot ($old_sha)."
+          else
+            mkdir -p "$data_dir"
+            echo "old_sha=" >> "$GITHUB_OUTPUT"
+            echo "No pages-data branch yet; starting fresh."
+          fi
+
+      - name: Preserve live VoltWing demo into pages-data (one-time bootstrap)
+        id: bootstrap_voltwing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLD_PAGES_DATA_SHA: ${{ steps.fetch_pages_data.outputs.old_sha }}
+        run: |
+          set -euo pipefail
+          data_dir="$RUNNER_TEMP/pages-data"
+          vw_dir="$data_dir/demos/voltwing"
+          mapfile -t paths <<< "$VOLTWING_FILES"
+          [[ ${#paths[@]} == 13 ]]
+
+          all_present=true
+          for file in "${paths[@]}"; do
+            if [[ ! -f "$vw_dir/$file" || ! -s "$vw_dir/$file" ]]; then
+              all_present=false
+              break
+            fi
+          done
+
+          if [[ "$all_present" == false ]]; then
+            mkdir -p "$vw_dir"
+            fetched=false
+            for prefix in "$BASE_URL/demos/voltwing" "$BASE_URL"; do
+              rm -rf "$vw_dir"/*
+              ok=true
+              for file in "${paths[@]}"; do
+                mkdir -p -- "$vw_dir/$(dirname -- "$file")"
+                req="$file"
+                if [[ "$file" == index.html ]]; then req=; fi
+                url="$prefix/$req?bootstrap=$GITHUB_RUN_ID"
+                status="$(curl --disable --proto '=https' --max-redirs 0 \
+                  --connect-timeout 10 --max-time 30 --max-filesize 268435456 --fail --silent \
+                  --header 'Accept-Encoding: identity' --header 'Cache-Control: no-cache' \
+                  --output "$vw_dir/$file" --write-out '%{http_code}' "$url" || echo 000)"
+                if [[ "$status" != 200 || ! -s "$vw_dir/$file" ]]; then
+                  ok=false
+                  break
+                fi
+              done
+              # Ensure index.html is actually the VoltWing runtime and not the Dashboard HTML
+              if [[ "$ok" == true ]] && grep -q 'PocketWebRuntime' "$vw_dir/index.html"; then
+                fetched=true
+                echo "Bootstrapped all 13 VoltWing files from $prefix."
+                break
+              fi
+            done
+
+            if [[ "$fetched" == true ]]; then
+              all_present=true
+              # Persist once to orphan pages-data branch so future deploys never curl live Pages
+              push_dir="$RUNNER_TEMP/pages-data-push"
+              rm -rf "$push_dir"
+              mkdir -p "$push_dir"
+              cp -R "$data_dir"/. "$push_dir"/
+              cd "$push_dir"
+              git init -q
+              git checkout --orphan pages-data
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add -A
+              git commit -q -m "chore(pages-data): bootstrap VoltWing demo sandbox (run $GITHUB_RUN_ID)"
+              git push --force-with-lease="refs/heads/pages-data:${OLD_PAGES_DATA_SHA}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/pages-data
+              echo "Saved VoltWing sandbox to pages-data orphan branch."
+            else
+              rm -rf "$vw_dir"
+              echo "No live VoltWing demo found to bootstrap; proceeding without /demos/voltwing/."
+            fi
+          fi
+
+          if [[ "$all_present" == true ]]; then
+            digest="$(cd "$vw_dir" && sha256sum -- "${paths[@]}" | sha256sum | cut -d ' ' -f 1)"
+            echo "has_voltwing=true" >> "$GITHUB_OUTPUT"
+            echo "voltwing_digest=$digest" >> "$GITHUB_OUTPUT"
+            echo "VoltWing sandbox verified (digest $digest)."
+          else
+            echo "has_voltwing=false" >> "$GITHUB_OUTPUT"
+            echo "voltwing_digest=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Assemble and validate unified Dashboard site
+        run: |
+          set -euo pipefail
+          site_dir="$RUNNER_TEMP/pages-site"
+          node scripts/assemble-site.mjs \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --pages-data "$RUNNER_TEMP/pages-data" \
+            --out "$site_dir"
+          extra=()
+          if [[ "${{ steps.bootstrap_voltwing.outputs.has_voltwing }}" == true ]]; then
+            extra+=(--check-voltwing)
+          fi
+          node scripts/validate-dashboard.mjs --site "$site_dir" ${extra[@]+"${extra[@]}"}
+
+      - name: Upload unified Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: ${{ runner.temp }}/pages-site
+          retention-days: 1
+
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy unified Dashboard to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+
+      - name: Verify live Dashboard, module pages, and VoltWing sandbox
+        timeout-minutes: 10
+        env:
+          PREVIEW_URL: ${{ steps.deployment.outputs.page_url }}
+          HAS_VOLTWING: ${{ needs.assemble.outputs.has_voltwing }}
+          EXPECTED_VOLTWING_DIGEST: ${{ needs.assemble.outputs.voltwing_digest }}
+        run: |
+          set -euo pipefail
+          base="${PREVIEW_URL%/}"
+          if [[ "$base" != "$BASE_URL" ]]; then
+            echo "::error::Unexpected Pages URL: $base"
+            exit 1
+          fi
+          dl="$RUNNER_TEMP/verify-pages"
+          mkdir -p "$dl"
+          for attempt in 1 2 3; do
+            rm -rf "$dl"/*
+            q="?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT&probe=$attempt"
+            core_ok=true
+            for endpoint in "" "data/registry.json" "data/overview.json" "games/arena-3d/" "games/voltwing/" "modules/app-shell/" "arena-compare/"; do
+              status="$(curl --disable --proto '=https' --max-redirs 0 --connect-timeout 10 --max-time 20 --fail --silent \
+                --header 'Cache-Control: no-cache' --output "$dl/probe.tmp" --write-out '%{http_code}' "$base/$endpoint$q" || echo 000)"
+              if [[ "$status" != 200 || ! -s "$dl/probe.tmp" ]]; then
+                core_ok=false
+                break
+              fi
+            done
+
+            vw_ok=true
+            if [[ "$core_ok" == true && "$HAS_VOLTWING" == true ]]; then
+              mapfile -t paths <<< "$VOLTWING_FILES"
+              mkdir -p "$dl/vw"
+              for file in "${paths[@]}"; do
+                mkdir -p -- "$dl/vw/$(dirname -- "$file")"
+                req="$file"
+                if [[ "$file" == index.html ]]; then req=; fi
+                status="$(curl --disable --proto '=https' --max-redirs 0 --connect-timeout 10 --max-time 20 --fail --silent \
+                  --header 'Accept-Encoding: identity' --header 'Cache-Control: no-cache' \
+                  --output "$dl/vw/$file" --write-out '%{http_code}' "$base/demos/voltwing/$req$q" || echo 000)"
+                if [[ "$status" != 200 || ! -s "$dl/vw/$file" ]]; then
+                  vw_ok=false
+                  break
+                fi
+              done
+              if [[ "$vw_ok" == true ]]; then
+                actual="$(cd "$dl/vw" && sha256sum -- "${paths[@]}" | sha256sum | cut -d ' ' -f 1)"
+                if [[ "$actual" != "$EXPECTED_VOLTWING_DIGEST" ]]; then
+                  vw_ok=false
+                fi
+              fi
+            fi
+
+            if [[ "$core_ok" == true && "$vw_ok" == true ]]; then
+              echo "Dashboard integrity = 1 (voltwing=$HAS_VOLTWING)"
+              exit 0
+            fi
+            if (( attempt < 3 )); then sleep "$(( attempt * 4 ))"; fi
+          done
+          echo "::error::Post-deploy Dashboard integrity verification failed."
+          exit 1

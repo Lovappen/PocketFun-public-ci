@@ -1,0 +1,38 @@
+{
+  "id": "ota-auth",
+  "title": "热更新 OTA & 统一认证 / 双宿主免登",
+  "category": "infra",
+  "batch": "batch-3",
+  "batchLabel": "批次 3 · 商业化与上线门禁",
+  "packageId": "cn.lovappen.pocketfun.ota-auth",
+  "hasUi": false,
+  "status": "in_progress",
+  "progress": 52,
+  "summary": "原生 Ed25519 签名更新与 Wave 32 OTA 预检桥接已入仓并通过回环验签测试；待部署正式更新源、演练启动崩溃回退并扩展统一认证服务游戏受众回调。",
+  "description": "负责主包与游戏包独立热更新（Ed25519 验签、cacheFirst、崩溃自动回退）以及双宿主免登、独立入口统一登录 PKCE 契约。",
+  "headlineMetric": "Ed25519 验签单测通过 · 正式源待部署",
+  "latestCommit": "79ee68c6",
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T06:00:00Z",
+  "highlights": [
+    { "label": "签名算法与校验", "value": "Ed25519", "detail": "本地回环验签与坏包拒绝验证通过" },
+    { "label": "OTA 预检能力", "value": "4 项", "detail": "Wave 32-5 (PR #283) 已合入主线" },
+    { "label": "统一认证模式", "value": "PKCE / SSO", "detail": "支持宿主免登与独立入口托管登录" }
+  ],
+  "platforms": [
+    { "platform": "macos", "name": "macOS", "status": "in_progress", "statusLabel": "回环验签通过", "renderer": "Dart Host", "environment": "签名更新回环单测" },
+    { "platform": "windows", "name": "Windows", "status": "in_progress", "statusLabel": "回环验签通过", "renderer": "Dart Host", "environment": "签名更新回环单测" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "App Store 仅内置", "renderer": "内置只读模式", "environment": "关闭远端代码下发" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机重启激活演练", "renderer": "Dart Host", "environment": "待补正式更新源" }
+  ],
+  "checklist": [
+    { "title": "主包/游戏包 Ed25519 签名校验、坏包拒绝与 OTA 预检桥接（Wave 32-5）", "status": "passed", "scope": "OTA Core", "evidence": "签名校验单测、配置校验与 PR #283 已合入主线。" },
+    { "title": "真机冷启激活、损坏/断网回退与跨包隔离演练", "status": "not_started", "scope": "OTA Rollback", "evidence": "当前未部署正式更新源，待测试源上线后实机演练。" },
+    { "title": "统一认证游戏受众注册、PKCE 回调与双宿主串游戏防护验收", "status": "not_started", "scope": "Shared Auth", "evidence": "需服务端扩展托管登录回调并完成两款游戏交错登录测试。" }
+  ],
+  "blockers": [
+    "尚未部署测试/正式 OTA 更新源，真机重启激活与崩溃回退未演练",
+    "共用认证服务需注册游戏业务受众并扩展托管登录固定回调"
+  ],
+  "snapshots": []
+}

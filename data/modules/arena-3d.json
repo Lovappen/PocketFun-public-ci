@@ -1,0 +1,308 @@
+{
+  "id": "arena-3d",
+  "title": "3D 互动场 · 全平台渲染效果与性能对比",
+  "category": "game",
+  "batch": "batch-2",
+  "batchLabel": "批次 2 · 游戏与内容生态",
+  "packageId": "cn.lovappen.arena",
+  "hasUi": true,
+  "status": "in_progress",
+  "progress": 72,
+  "summary": "Web Three.js 与非 Web 原生 Pocket ThreeRT 分端重写；已完成 Wave 5R+4A 合流双宿主实图与白名单性能采集，推进 macOS/Android/Windows/Linux/OHOS 全平台 GPU 矩阵。",
+  "description": "AngelPlayground / 3D 互动场独立 Pocket 包。共用状态机、GLB 资产、输入语义与波形面板；Web 使用 Three.js，所有非 Web 宿主使用 Pocket ThreeRT。",
+  "latestCommit": "bfd006f432d4",
+  "latestRunId": "51704695742",
+  "updatedAt": "2026-12-25T03:39:13Z",
+  "banner": "已上线 Wave 5R+4A 合流版双宿主实图（bfd006f4 · Run 51704695742），支持全平台总览墙、任意双端滑动/并排对比与全平台性能矩阵；macOS / Android / Windows / Linux / OHOS 待全平台矩阵跑通后自动点亮。",
+  "notes": "所有截图均来自合成测试角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验跨平台光照、材质、HUD、特效与渲染后端性能表现。",
+  "sceneLabels": {
+    "scene1": "初始画面 Scene 1",
+    "scene2": "交互后画面 Scene 2"
+  },
+  "defaultLeft": "web-bfd006f4",
+  "defaultRight": "ios-sim-bfd006f4",
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-bfd006f4",
+      "commit": "bfd006f432d4",
+      "runId": "51704695742",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "ios-sim-bfd006f4",
+      "commit": "bfd006f432d4",
+      "runId": "51704695742",
+      "renderer": "ThreeRT 软光栅",
+      "gpuAccelerated": false,
+      "environment": "GitHub macos-15 · iOS Simulator"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Metal GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub macos-15 · AppleParavirtGPU"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Vulkan GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub ubuntu-24.04 · Android Emulator (KVM)"
+    },
+    {
+      "platform": "windows",
+      "name": "Windows",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "DX12 GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub windows-2022 · Windows Desktop"
+    },
+    {
+      "platform": "linux",
+      "name": "Linux",
+      "status": "pending",
+      "statusLabel": "待采集",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "OpenGL GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub ubuntu-24.04 · Linux Desktop (EGL/Xvfb)"
+    },
+    {
+      "platform": "ohos",
+      "name": "OHOS",
+      "status": "pending",
+      "statusLabel": "待接入",
+      "latestSnapshotId": null,
+      "commit": null,
+      "runId": null,
+      "renderer": "Vulkan GPU",
+      "gpuAccelerated": true,
+      "environment": "HarmonyOS NEXT · 真机 / GPU"
+    }
+  ],
+  "checklist": [
+    {
+      "title": "里程碑 1 · Web Three.js 与 iOS 原生 ThreeRT 双宿主首帧出图",
+      "status": "passed",
+      "scope": "Web / iOS Sim",
+      "evidence": "Wave 5R+4A 合流版 bfd006f4 双宿主 CI (51704695742) 全绿，已发布实图与对比。"
+    },
+    {
+      "title": "里程碑 2 · 材质/肤色/影棚光照、深度透明排序、FXAA-lite 与六角色特效对齐",
+      "status": "passed",
+      "scope": "Web / iOS Sim",
+      "evidence": "已合入 Wave 5R+4A，HUD 去遮挡与宿主返回浮层隐藏已验证。"
+    },
+    {
+      "title": "里程碑 3 · 动态触摸网格三模式精度、切角防 OOM 与持续运行温升预算",
+      "status": "in_progress",
+      "scope": "全端真机 / GPU",
+      "evidence": "已实现 mmap 缓存与先释后载优化；待补移动真机帧耗 P50/P95 与温升实测。"
+    },
+    {
+      "title": "全平台 GPU 矩阵（macOS Metal / Android Vulkan / Windows DX12 / Linux EGL）",
+      "status": "in_progress",
+      "scope": "桌面 / 移动矩阵",
+      "evidence": "arena-platform-matrix.yml 已上线 tryjoy-public-ci，待各平台首轮出图同步。"
+    }
+  ],
+  "blockers": [
+    "macOS / Android / Windows / Linux 全平台 GPU 矩阵截图待首轮跑通并同步点亮",
+    "3D 互动场主线合流 PR 待完成最终合入"
+  ],
+  "snapshots": [
+    {
+      "id": "ios-sim-bfd006f4",
+      "platform": "ios",
+      "renderer": "ThreeRT 软光栅",
+      "gpuAccelerated": false,
+      "environment": "GitHub macos-15 · iOS Simulator",
+      "label": "iOS 模拟器原生 ThreeRT（bfd006f4 · Wave 5R+4A v4）",
+      "commit": "bfd006f432d4",
+      "runId": "51704695742",
+      "host": "iOS Simulator · Native ThreeRT (390×780)",
+      "capturedAt": "2026-12-25T02:07:17Z",
+      "summary": "Wave 5R+4A 合流版：合入影棚光照/肤色/边缘光、全画幅构图与 HUD 去遮挡、深度透明排序、分辨率与 FXAA-lite 抗锯齿、mmap 缓存及右上宿主返回浮层隐藏修复。",
+      "frames": {
+        "scene1": "media/arena-3d/bfd006f432d4-51704695742-1-ios-1.png",
+        "scene2": "media/arena-3d/bfd006f432d4-51704695742-1-ios-2.png"
+      }
+    },
+    {
+      "id": "web-bfd006f4",
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web 优化版 + FPS 采集（bfd006f4 · Wave 5R+4A v4）",
+      "commit": "bfd006f432d4",
+      "runId": "51704695742",
+      "host": "Web · Chromium SwiftShader (390×780)",
+      "capturedAt": "2026-12-25T02:07:19Z",
+      "summary": "Wave 5R+4A 合流版（bfd006f4）同提交 Web Chromium SwiftShader 渲染实图与白名单 FPS 指标（软件光栅，非真机）。",
+      "metrics": {
+        "drawCalls": 19,
+        "firstFrameMs": 4838.5,
+        "fps": 3.11,
+        "frameMsP50": 297.3,
+        "frameMsP95": 701.4,
+        "host": "web-chromium-swiftshader",
+        "samples": 36,
+        "triangles": 71694
+      },
+      "frames": {
+        "scene1": "media/arena-3d/bfd006f432d4-51704695742-1-web-1.png",
+        "scene2": "media/arena-3d/bfd006f432d4-51704695742-1-web-2.png"
+      }
+    },
+    {
+      "id": "ios-sim-3cbaecaa",
+      "platform": "ios",
+      "renderer": "ThreeRT 软光栅",
+      "gpuAccelerated": false,
+      "environment": "GitHub macos-15 · iOS Simulator",
+      "label": "iOS 模拟器原生 ThreeRT（3cbaecaa · Wave 4A）",
+      "commit": "3cbaecaaafbb",
+      "runId": "51523760990",
+      "host": "iOS Simulator · Native ThreeRT (390×780)",
+      "capturedAt": "2026-12-24T08:18:37Z",
+      "summary": "Wave 4A 首次产出 iOS Simulator（原生 ThreeRT）3D 互动场双帧实图，与同提交 Web 截图直接双宿主对比。",
+      "frames": {
+        "scene1": "media/arena-3d/3cbaecaaafbb-51523760990-1-ios-1.png",
+        "scene2": "media/arena-3d/3cbaecaaafbb-51523760990-1-ios-2.png"
+      }
+    },
+    {
+      "id": "web-3cbaecaa",
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web 优化版 + FPS 采集（3cbaecaa · Wave 4A）",
+      "commit": "3cbaecaaafbb",
+      "runId": "51523760990",
+      "host": "Web · Chromium SwiftShader (390×780)",
+      "capturedAt": "2026-12-24T08:18:41Z",
+      "summary": "Wave 4A 同提交（3cbaecaa）Web Chromium SwiftShader 渲染实图与 FPS 指标（软件光栅，非真机）。",
+      "metrics": {
+        "drawCalls": 19,
+        "firstFrameMs": 4295.7,
+        "fps": 4.25,
+        "frameMsP50": 217.2,
+        "frameMsP95": 400.7,
+        "host": "web-chromium-swiftshader",
+        "samples": 36,
+        "triangles": 71694
+      },
+      "frames": {
+        "scene1": "media/arena-3d/3cbaecaaafbb-51523760990-1-web-1.png",
+        "scene2": "media/arena-3d/3cbaecaaafbb-51523760990-1-web-2.png"
+      }
+    },
+    {
+      "id": "web-telemetry-48d39642",
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web 优化版 + FPS 采集（48d39642）",
+      "commit": "48d396421dff",
+      "runId": "51297662726",
+      "host": "Web · Chromium SwiftShader (390×780)",
+      "capturedAt": "2026-12-23T09:43:42Z",
+      "summary": "首批 CI 实测指标（SwiftShader 软件渲染，非真机）；渲染内容同 7936b8dd。",
+      "metrics": {
+        "drawCalls": 18,
+        "firstFrameMs": 4545.7,
+        "fps": 10.12,
+        "frameMsP50": 100.1,
+        "frameMsP95": 183.9,
+        "host": "web-chromium-swiftshader",
+        "samples": 36,
+        "triangles": 71692
+      },
+      "frames": {
+        "scene1": "media/arena-3d/48d396421dff-51297662726-1-web-1.png",
+        "scene2": "media/arena-3d/48d396421dff-51297662726-1-web-2.png"
+      }
+    },
+    {
+      "id": "web-integrated-7936b8dd",
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web 四路优化合入版（7936b8dd）",
+      "commit": "7936b8ddbde9",
+      "runId": "51280656000",
+      "host": "Web · Chromium (390×780)",
+      "capturedAt": "2026-12-23T08:14:59Z",
+      "summary": "合入四路优化并修复原生 VFX 释放与 Web 池化材质 dirty 标记。",
+      "frames": {
+        "scene1": "media/arena-3d/7936b8ddbde9-51280656000-1-web-1.png",
+        "scene2": "media/arena-3d/7936b8ddbde9-51280656000-1-web-2.png"
+      }
+    },
+    {
+      "id": "web-baseline-5a911442",
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web 优化前基线（5a911442）",
+      "commit": "5a911442c323",
+      "runId": "51274913348",
+      "host": "Web · Chromium (390×780)",
+      "capturedAt": "2026-12-23T07:44:59Z",
+      "summary": "四路优化合入前的最新 Web 基线截图。",
+      "frames": {
+        "scene1": "media/arena-3d/5a911442c323-51274913348-1-web-1.png",
+        "scene2": "media/arena-3d/5a911442c323-51274913348-1-web-2.png"
+      }
+    },
+    {
+      "id": "web-early-ad79d62d",
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web 早期基线（ad79d62d）",
+      "commit": "ad79d62d110b",
+      "runId": "51225146945",
+      "host": "Web · Chromium (390×780)",
+      "capturedAt": "2026-12-23T02:11:22Z",
+      "summary": "早期移植阶段 Web 截图，用于直观观察后续天空盒色调与场景对齐变化。",
+      "frames": {
+        "scene1": "media/arena-3d/ad79d62d110b-51225146945-1-web-1.png",
+        "scene2": "media/arena-3d/ad79d62d110b-51225146945-1-web-2.png"
+      }
+    }
+  ]
+}

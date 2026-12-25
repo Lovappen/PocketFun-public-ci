@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN" data-root="__ROOT_PREFIX__" data-module="__MODULE_ID__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__MODULE_TITLE__ · PocketFun 项目验收 Dashboard</title>
+  <link rel="stylesheet" href="__ROOT_PREFIX__shared/theme.css">
+</head>
+<body>
+  <div class="mobile-topbar">
+    <strong>__MODULE_TITLE__</strong>
+    <button type="button" id="mobile-menu-btn" class="mobile-menu-btn">☰ 模块导航</button>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="模块导航"></aside>
+    <div class="main-col">
+      <main id="module-root" class="content-wrap">
+        <div class="empty-state">正在加载 __MODULE_TITLE__ 验收数据…</div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="__ROOT_PREFIX__shared/module-page.js"></script>
+</body>
+</html>

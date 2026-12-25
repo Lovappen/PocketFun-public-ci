@@ -1,0 +1,215 @@
+name: Explore App UI & Publish Dashboard
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: "Optional full lowercase PocketFun main SHA (leave empty for latest main)"
+        required: false
+        default: ""
+        type: string
+      publish:
+        description: "Sync captured UI screenshots to pages-data and deploy Dashboard"
+        required: false
+        default: true
+        type: boolean
+  schedule:
+    - cron: "0 2 * * *"
+
+permissions: {}
+
+jobs:
+  explore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    concurrency:
+      group: pages-data-writer
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      should_deploy: ${{ steps.publish_data.outputs.should_deploy }}
+    steps:
+      - name: Checkout PocketFun-public-ci main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/main
+          fetch-depth: 1
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Fetch PocketFun main (read-only)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Lovappen/PocketFun
+          ref: refs/heads/main
+          ssh-key: ${{ secrets.POCKETFUN_READ_KEY }}
+          ssh-strict: true
+          path: pocketfun-source
+          fetch-depth: 0
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Resolve approved commit and export isolated source
+        id: source
+        working-directory: pocketfun-source
+        env:
+          REQUESTED_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          sha="$REQUESTED_SHA"
+          if [[ -z "$sha" ]]; then
+            sha="$(git rev-parse HEAD)"
+          fi
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::source_sha must be a lowercase 40-character commit SHA."
+            exit 1
+          fi
+          if ! git cat-file -e "$sha^{commit}" 2>/dev/null ||
+             ! git merge-base --is-ancestor "$sha" HEAD >/dev/null 2>&1; then
+            echo "::error::Selected commit must be reachable from PocketFun main."
+            exit 1
+          fi
+          dest="$RUNNER_TEMP/pocketfun"
+          mkdir -p "$dest"
+          git archive "$sha" 2>/dev/null | tar -xf - -C "$dest" 2>/dev/null
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Exported PocketFun ${sha:0:12} for UI auto-exploration."
+
+      - name: Remove private checkout immediately
+        run: rm -rf pocketfun-source
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Build PocketFun Web bundles (isolated)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pocketfun"
+          isolated=(env -i PATH="$PATH" HOME="$HOME" CI=true)
+          rc=0
+          "${isolated[@]}" npm run build:web >/dev/null 2>&1 || rc=$?
+          if (( rc != 0 )); then
+            echo "::error::PocketFun Web bundle build failed (exit $rc)."
+            exit 1
+          fi
+          echo "PocketFun Web bundles built."
+
+      - name: Install Playwright 1.57.0 and Chromium in temp
+        run: |
+          set -euo pipefail
+          pw_dir="$RUNNER_TEMP/pw-runtime"
+          mkdir -p "$pw_dir"
+          npm install --no-audit --no-fund --no-package-lock --ignore-scripts --prefix "$pw_dir" playwright@1.57.0 >/dev/null 2>&1
+          "$pw_dir/node_modules/.bin/playwright" install --with-deps chromium >/dev/null 2>&1
+
+      - name: Run full-app UI auto-exploration and capture sanitized screenshots
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          bundle_dir="$RUNNER_TEMP/explore-bundle"
+          mkdir -p "$bundle_dir"
+
+          # Run built-in zero-leak Web Explorer (covers 5 tabs + War of Cyberspace + VoltWing)
+          node scripts/explore-pocketfun-ui.mjs \
+            --source "$RUNNER_TEMP/pocketfun" \
+            --out "$bundle_dir" \
+            --commit "$SOURCE_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --playwright-dir "$RUNNER_TEMP/pw-runtime"
+
+          # If PocketFun main also ships the full BFS probe harness, run isolated & merge captures
+          if [[ -f "$RUNNER_TEMP/pocketfun/scripts/probe-harness/run-full-probe.mjs" ]]; then
+            echo "Detected native pocket-probe harness; running isolated full BFS exploration..."
+            probe_out="$RUNNER_TEMP/probe-out"
+            env -i PATH="$PATH" HOME="$HOME" CI=true NODE_PATH="$RUNNER_TEMP/pw-runtime/node_modules" \
+              node "$RUNNER_TEMP/pocketfun/scripts/probe-harness/run-full-probe.mjs" \
+              --mode=web --out="$probe_out" --perf-gate=warn >/dev/null 2>&1 || true
+            if [[ -f "$probe_out/probe-summary.json" ]]; then
+              node scripts/convert-probe-summary.mjs \
+                --probe-dir "$probe_out" \
+                --out "$RUNNER_TEMP/probe-bundle" \
+                --commit "$SOURCE_SHA" \
+                --run-id "$GITHUB_RUN_ID"
+            fi
+          fi
+
+      - name: Ingest screenshots into pages-data, validate, and push
+        id: publish_data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISH_ENABLED: ${{ inputs.publish != false && 'true' || 'false' }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          data_dir="$RUNNER_TEMP/pages-data"
+          rm -rf "$data_dir"
+          repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          ls_out="$(git ls-remote --heads "$repo_url" pages-data)"
+          old_sha="$(printf '%s\n' "$ls_out" | awk 'NR==1 {print $1}')"
+          if [[ -n "$old_sha" ]]; then
+            git clone --depth 1 --branch pages-data "$repo_url" "$data_dir"
+            rm -rf "$data_dir/.git"
+          else
+            mkdir -p "$data_dir"
+          fi
+
+          node scripts/ingest-acceptance-bundle.mjs \
+            --bundle "$RUNNER_TEMP/explore-bundle" \
+            --pages-data "$data_dir" \
+            --max-per-platform 5
+
+          if [[ -f "$RUNNER_TEMP/probe-bundle/bundle.json" ]]; then
+            node scripts/ingest-acceptance-bundle.mjs \
+              --bundle "$RUNNER_TEMP/probe-bundle" \
+              --pages-data "$data_dir" \
+              --max-per-platform 5
+          fi
+
+          # Strict pre-push assembly & allowlist validation
+          site_check="$RUNNER_TEMP/site-check"
+          node scripts/assemble-site.mjs \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --pages-data "$data_dir" \
+            --out "$site_check"
+          node scripts/validate-dashboard.mjs --site "$site_check"
+
+          if [[ "$PUBLISH_ENABLED" == true ]]; then
+            push_dir="$RUNNER_TEMP/pages-data-push"
+            rm -rf "$push_dir"
+            mkdir -p "$push_dir"
+            cp -R "$data_dir"/. "$push_dir"/
+            cd "$push_dir"
+            git init -q
+            git checkout --orphan pages-data
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -q -m "chore(pages-data): sync UI exploration screenshots (${SOURCE_SHA:0:8} · run $GITHUB_RUN_ID)"
+            git push --force-with-lease="refs/heads/pages-data:${old_sha}" "$repo_url" HEAD:refs/heads/pages-data
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Pushed sanitized UI screenshots to pages-data orphan branch."
+          else
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Dry-run complete (publish=false)."
+          fi
+
+      - name: Clean ephemeral private build tree
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/pocketfun" "$RUNNER_TEMP/probe-out" "$RUNNER_TEMP/explore-bundle" "$RUNNER_TEMP/probe-bundle"
+
+  deploy:
+    needs: explore
+    if: needs.explore.outputs.should_deploy == 'true'
+    uses: ./.github/workflows/deploy-dashboard.yml
+    permissions:
+      contents: write
+      pages: write
+      id-token: write

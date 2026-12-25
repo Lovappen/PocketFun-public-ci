@@ -1,0 +1,40 @@
+{
+  "id": "foundation",
+  "title": "底座 SDK · Flutter 插件 · OHOS 隔离层",
+  "category": "infra",
+  "batch": "batch-0",
+  "batchLabel": "批次 0 · 基线与底座",
+  "packageId": "cn.lovappen.pocketfun.foundation",
+  "hasUi": false,
+  "status": "ready_for_qa",
+  "progress": 90,
+  "summary": "已推进至 Wave 32（PR #284）：导出桶达 107 个 Foundation 模块、81+ Flutter SystemUI 插件、6 平台 BLE 测试框架与 OHOS API 12+ 61 方法原生插件。",
+  "description": "PocketFun 跨端基础能力底座（无 UI）：TypeScript QuickJS 0.1.49 Guest SDK、Flutter 原生宿主插件注册体系、HarmonyOS NEXT opt-in 原生包与零 Node 依赖红线门禁。",
+  "headlineMetric": "107 SDK 模块 · Wave 32 已合入",
+  "latestCommit": "79ee68c6",
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T02:18:19Z",
+  "highlights": [
+    { "label": "Guest Foundation SDK 模块", "value": "107", "detail": "Wave 32-1 (PR #284) 统一导出桶" },
+    { "label": "Flutter SystemUI 插件", "value": "81+", "detail": "小写插件 ID + 唯一能力归属门禁" },
+    { "label": "OHOS 平台插件方法数", "value": "61+", "detail": "pocketfun_{ble,vault,platform}_ohos" },
+    { "label": "QuickJS 0.1.49 运行红线", "value": "100%", "detail": "零 Node 内置/动态 import/裸定时器" }
+  ],
+  "platforms": [
+    { "platform": "web", "name": "QuickJS / WASM", "status": "ready", "statusLabel": "红线门禁通过", "renderer": "Node 24 + QuickJS 0.1.49", "environment": "SDK 红线自动化单测" },
+    { "platform": "macos", "name": "Flutter Host (macOS)", "status": "ready", "statusLabel": "分析与单测通过", "renderer": "Flutter 3.50.3", "environment": "插件注册与宿主单测" },
+    { "platform": "windows", "name": "Flutter Host (Windows)", "status": "ready", "statusLabel": "分析与单测通过", "renderer": "Flutter 3.50.3", "environment": "Windows 宿主 CI 校验" },
+    { "platform": "linux", "name": "Flutter Host (Linux)", "status": "ready", "statusLabel": "分析与单测通过", "renderer": "Flutter 3.50.3", "environment": "Linux 宿主 CI 校验" },
+    { "platform": "ohos", "name": "HarmonyOS NEXT", "status": "in_progress", "statusLabel": "静态包校验通过", "renderer": "ArkTS API 12+", "environment": "OHOS 包结构门禁，待真机实跑" }
+  ],
+  "checklist": [
+    { "title": "Wave 1–32 Guest Foundation SDK 导出桶、边界校验与 Manifest 对齐", "status": "passed", "scope": "TypeScript SDK", "evidence": "PR #284 (79ee68c6) 已合入主线，107 模块全部通过 SDK 红线测试。" },
+    { "title": "Flutter SystemUI 宿主插件注册与能力防冲突检查", "status": "passed", "scope": "Dart Host", "evidence": "宿主注册测试持续校验小写插件 ID、能力唯一性与 manifest 匹配。" },
+    { "title": "OHOS API 12+ 三套 opt-in 插件包结构与单测校验", "status": "passed", "scope": "OHOS Package", "evidence": "OHOS 包校验门禁持续通过。" },
+    { "title": "HarmonyOS NEXT 真机 QJBC 执行、BLE 与安全存储实测", "status": "not_started", "scope": "OHOS Hardware", "evidence": "待鸿蒙真机与签名流水线到位后补验。" }
+  ],
+  "blockers": [
+    "HarmonyOS NEXT 真机运行、签名分发与真机 BLE/ThreeRT 待硬件环境验收"
+  ],
+  "snapshots": []
+}

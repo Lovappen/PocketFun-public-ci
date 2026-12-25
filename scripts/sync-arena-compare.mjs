@@ -749,8 +749,8 @@ function buildSnapshotForPlatform({ platform, target, metrics, dims, png1Asset, 
     summary: `同提交（${sha8}）${spec.name} 端（${accelText}）3D 互动场双帧实图${metrics ? "与白名单性能指标" : ""}。`,
     ...(metrics ? { metrics } : {}),
     frames: {
-      scene1: `images/${png1Asset.name}`,
-      scene2: `images/${png2Asset.name}`,
+      scene1: `media/arena-3d/${png1Asset.name}`,
+      scene2: `media/arena-3d/${png2Asset.name}`,
     },
   };
 }
@@ -803,7 +803,7 @@ function main() {
     );
   }
 
-  const manifestPath = join(opts.targetRoot, "arena-compare", "manifest.json");
+  const manifestPath = join(opts.targetRoot, "data", "modules", "arena-3d.json");
   const imagesDir = join(opts.targetRoot, "arena-compare", "images");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
@@ -902,6 +902,8 @@ function main() {
     leftCandidate;
 
   manifest.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  manifest.latestCommit = target.sha12;
+  manifest.latestRunId = target.runId;
   manifest.banner = `已同步 ${readyNames} 实图与白名单指标（${sha8} · Run ${target.runId}）${pendingSummary}。`;
   if (leftCandidate) manifest.defaultLeft = leftCandidate.id;
   if (rightCandidate) manifest.defaultRight = rightCandidate.id;
