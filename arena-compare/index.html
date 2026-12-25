@@ -3,21 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PocketFun 3D 互动场 · 视觉与宿主对比</title>
+  <title>PocketFun 3D 互动场 · 全平台渲染效果与性能对比</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0f1115;
-      --panel: #171a21;
-      --panel-2: #1f2430;
-      --border: #2c3344;
-      --text: #e8ecf4;
-      --muted: #98a2b8;
+      --bg: #0c0e13;
+      --panel: #151922;
+      --panel-2: #1c2230;
+      --panel-3: #232a3b;
+      --border: #2b3346;
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --text: #ebf0f8;
+      --muted: #94a0b8;
       --accent: #5b9cff;
       --accent-soft: rgba(91, 156, 255, 0.16);
+      --gpu-bg: rgba(34, 197, 94, 0.15);
+      --gpu-border: rgba(34, 197, 94, 0.45);
+      --gpu-text: #86efac;
+      --cpu-bg: rgba(148, 160, 184, 0.14);
+      --cpu-border: rgba(148, 160, 184, 0.36);
+      --cpu-text: #cbd5e1;
+      --left-bg: rgba(52, 211, 153, 0.15);
+      --left-border: rgba(52, 211, 153, 0.48);
+      --left-text: #6ee7b7;
+      --right-bg: rgba(91, 156, 255, 0.16);
+      --right-border: rgba(91, 156, 255, 0.48);
+      --right-text: #93c5fd;
       --warn-bg: rgba(245, 178, 66, 0.12);
       --warn-border: rgba(245, 178, 66, 0.4);
       --warn-text: #f7c976;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.42);
+      --danger-text: #fca5a5;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,18 +45,23 @@
       line-height: 1.5;
     }
     header {
-      padding: 20px 24px 16px;
+      padding: 18px 24px 16px;
       border-bottom: 1px solid var(--border);
-      background: var(--panel);
+      background: linear-gradient(180deg, #171c27 0%, var(--panel) 100%);
     }
     .header-row {
-      max-width: 1360px;
+      max-width: 1440px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 10px 18px;
+    }
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
     h1 {
       margin: 0;
@@ -47,35 +69,400 @@
       font-weight: 600;
       letter-spacing: 0.2px;
     }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .header-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+    }
+    .nav-pill {
+      display: inline-block;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .nav-pill:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
     .meta-updated {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
     }
     main {
-      max-width: 1360px;
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 18px 24px 40px;
+      padding: 18px 24px 44px;
+    }
+    @media (max-width: 640px) {
+      header { padding: 14px 14px; }
+      main { padding: 14px 14px 36px; }
     }
     .banner {
       display: none;
       margin-bottom: 16px;
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--warn-bg);
       border: 1px solid var(--warn-border);
       color: var(--warn-text);
       font-size: 13px;
     }
     .banner.visible { display: block; }
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      padding: 14px;
+
+    .section-card {
       background: var(--panel);
       border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin-bottom: 14px;
+    }
+    .section-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .section-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .toolbar-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    select { min-width: 0; }
+    button {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #cfe2ff;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-group button {
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .seg-group button.active {
+      background: var(--accent-soft);
+      border-color: rgba(91, 156, 255, 0.45);
+      color: #d7e7ff;
+    }
+
+    /* Backend & Status Badges */
+    .backend-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .backend-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .backend-badge.gpu {
+      background: var(--gpu-bg);
+      border: 1px solid var(--gpu-border);
+      color: var(--gpu-text);
+    }
+    .backend-badge.gpu::before { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .backend-badge.cpu {
+      background: var(--cpu-bg);
+      border: 1px solid var(--cpu-border);
+      color: var(--cpu-text);
+    }
+    .backend-badge.cpu::before { background: #94a3b8; }
+    .backend-badge.pending {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+    }
+    .backend-badge.pending::before { background: #64748b; }
+
+    .side-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .side-pill.left {
+      background: var(--left-bg);
+      border: 1px solid var(--left-border);
+      color: var(--left-text);
+    }
+    .side-pill.right {
+      background: var(--right-bg);
+      border: 1px solid var(--right-border);
+      color: var(--right-text);
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .status-pill.ready {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      color: #7dd3fc;
+    }
+    .status-pill.pending {
+      background: rgba(148, 160, 184, 0.1);
+      border: 1px dashed rgba(148, 160, 184, 0.35);
+      color: var(--muted);
+    }
+
+    /* 7-Platform Overview Wall */
+    .pick-hint {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .pick-hint strong {
+      color: var(--text);
+    }
+    .wall-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1380px) {
+      .wall-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    }
+    @media (max-width: 380px) {
+      .wall-grid { grid-template-columns: 1fr; }
+    }
+    .p-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      margin-bottom: 16px;
+      overflow: hidden;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+    }
+    .p-card.ready {
+      cursor: pointer;
+    }
+    .p-card.ready:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .p-card.selected-left {
+      border-color: rgba(52, 211, 153, 0.85);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+    }
+    .p-card.selected-right {
+      border-color: rgba(91, 156, 255, 0.9);
+      box-shadow: 0 0 0 1px rgba(91, 156, 255, 0.35);
+    }
+    .p-card.selected-both {
+      border-color: #c084fc;
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.4);
+    }
+    .p-card.pending {
+      border-style: dashed;
+      background: rgba(28, 34, 48, 0.52);
+    }
+    .p-card-top {
+      padding: 9px 10px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .p-card-name {
+      font-weight: 600;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .p-sha {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .p-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.35;
+      background: #080a0e;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .p-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .p-placeholder {
+      padding: 16px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .p-placeholder-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .p-card-body {
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .p-env {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+      min-height: 29px;
+    }
+    .p-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    .p-kpi {
+      display: flex;
+      flex-direction: column;
+      background: rgba(12, 14, 19, 0.55);
+      border-radius: 5px;
+      padding: 4px 5px;
+    }
+    .p-kpi span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .p-kpi strong {
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 0 10px 9px;
+    }
+    .p-card-actions button {
+      padding: 4px 6px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+    .p-card-actions button.active-left {
+      background: var(--left-bg);
+      border-color: var(--left-border);
+      color: var(--left-text);
+    }
+    .p-card-actions button.active-right {
+      background: var(--right-bg);
+      border-color: var(--right-border);
+      color: var(--right-text);
+    }
+
+    /* Dual-Platform Controls */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      padding: 13px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
     }
     .control-group {
       display: flex;
@@ -83,7 +470,7 @@
       gap: 6px;
     }
     .control-label {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       font-weight: 500;
     }
@@ -93,31 +480,16 @@
       flex-wrap: wrap;
       align-items: center;
     }
-    select, button {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 13px;
-      font-family: inherit;
-    }
-    select { width: 100%; min-width: 0; }
-    button { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-    button:hover { border-color: var(--accent); }
-    button.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #c7ddff;
-    }
+    .controls select { width: 100%; }
+
     .info-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .card {
-      background: var(--panel);
+      background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
@@ -126,23 +498,22 @@
     .card-head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
-    .badge {
-      display: inline-block;
-      padding: 1px 7px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--accent-soft);
-      color: #c7ddff;
-      border: 1px solid rgba(91, 156, 255, 0.35);
+    .card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
     }
-    .badge.left { background: rgba(111, 207, 151, 0.14); color: #9ce8bc; border-color: rgba(111, 207, 151, 0.35); }
     .kv { color: var(--muted); font-size: 12px; margin: 2px 0; }
-    .kv code { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .kv code {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
     .metrics-strip {
       margin-top: 10px;
       padding-top: 8px;
@@ -157,7 +528,7 @@
       gap: 5px;
       padding: 3px 8px;
       border-radius: 6px;
-      background: var(--panel-2);
+      background: var(--bg);
       border: 1px solid var(--border);
       font-size: 11px;
       color: var(--muted);
@@ -175,9 +546,11 @@
       font-size: 12px;
       color: var(--muted);
     }
+
+    /* Performance Delta Panel */
     .perf-compare {
       margin-bottom: 16px;
-      background: var(--panel);
+      background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
@@ -202,7 +575,7 @@
     .perf-warn {
       display: inline-block;
       margin-left: 8px;
-      padding: 1px 7px;
+      padding: 1px 8px;
       border-radius: 999px;
       font-size: 11px;
       background: var(--warn-bg);
@@ -215,7 +588,7 @@
       gap: 8px;
     }
     .perf-item {
-      background: var(--panel-2);
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
@@ -229,8 +602,9 @@
     }
     .perf-item-vals {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text);
+      font-weight: 600;
     }
     .delta-badge {
       align-self: flex-start;
@@ -243,30 +617,32 @@
       border: 1px solid transparent;
     }
     .delta-badge.improved {
-      background: rgba(34, 197, 94, 0.14);
-      border-color: rgba(34, 197, 94, 0.4);
-      color: #86efac;
+      background: var(--gpu-bg);
+      border-color: var(--gpu-border);
+      color: var(--gpu-text);
     }
     .delta-badge.regressed {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
     }
     .delta-badge.neutral {
-      background: rgba(152, 162, 184, 0.14);
-      border-color: rgba(152, 162, 184, 0.35);
+      background: var(--cpu-bg);
+      border-color: var(--cpu-border);
       color: var(--muted);
     }
     .perf-empty {
       font-size: 12px;
       color: var(--muted);
     }
+
+    /* Scene Viewer (Slider / SBS / Diff) */
     .scene-block {
-      margin-bottom: 24px;
-      background: var(--panel);
+      margin-top: 14px;
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: 10px;
+      padding: 14px;
     }
     .scene-title {
       display: flex;
@@ -275,7 +651,7 @@
       flex-wrap: wrap;
       gap: 8px;
       margin: 0 0 12px;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 600;
     }
     .diff-stats {
@@ -294,7 +670,7 @@
       .sbs-grid { grid-template-columns: 1fr; }
     }
     .frame-box {
-      background: #0a0c10;
+      background: #080a0e;
       border: 1px solid var(--border);
       border-radius: 8px;
       overflow: auto;
@@ -307,7 +683,9 @@
       margin-bottom: 6px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .frame-box img, .frame-box canvas {
       display: block;
@@ -319,7 +697,7 @@
       max-width: 100%;
       width: auto;
       height: auto;
-      max-height: 78vh;
+      max-height: 76vh;
     }
     .raw-mode img, .raw-mode canvas {
       max-width: none;
@@ -336,7 +714,7 @@
       overflow: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: #0a0c10;
+      background: #080a0e;
       padding: 8px;
     }
     .slider-stage {
@@ -349,9 +727,9 @@
     }
     .slider-stage img {
       display: block;
-      max-height: 78vh;
+      max-height: 76vh;
       width: auto;
-      max-width: min(100vw - 90px, 100%);
+      max-width: min(100vw - 84px, 100%);
       pointer-events: none;
     }
     .raw-mode .slider-stage img {
@@ -379,7 +757,7 @@
       bottom: 0;
       width: 2px;
       background: #ffffff;
-      box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 0 10px rgba(0,0,0,0.8);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.8);
       pointer-events: none;
     }
     .slider-handle::after {
@@ -403,12 +781,14 @@
     .slider-label {
       position: absolute;
       top: 8px;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 3px 8px;
+      border-radius: 5px;
       font-size: 11px;
-      background: rgba(15, 17, 21, 0.78);
+      background: rgba(12, 14, 19, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       color: #fff;
       pointer-events: none;
+      line-height: 1.3;
     }
     .slider-label.left { left: 8px; }
     .slider-label.right { right: 8px; }
@@ -425,8 +805,74 @@
     @media (max-width: 980px) {
       .diff-grid { grid-template-columns: 1fr; }
     }
+
+    /* Full-Platform Matrix Tables */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--panel-2);
+    }
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 860px;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      padding: 9px 11px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+    .matrix-table th {
+      background: rgba(12, 14, 19, 0.65);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .matrix-table tr:last-child td { border-bottom: none; }
+    .matrix-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .matrix-table tr.pending-row td { color: var(--muted); }
+    .matrix-table .sticky-col {
+      position: sticky;
+      left: 0;
+      background: var(--panel-2);
+      z-index: 1;
+      font-weight: 600;
+    }
+    .matrix-table th.sticky-col {
+      background: #10131b;
+      z-index: 2;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+    .table-actions {
+      display: inline-flex;
+      gap: 5px;
+    }
+    .table-actions button {
+      padding: 3px 8px;
+      font-size: 11px;
+    }
+    .sub-block-title {
+      margin: 18px 0 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
     footer {
-      max-width: 1360px;
+      max-width: 1440px;
       margin: 0 auto;
       padding: 0 24px 36px;
       font-size: 12px;
@@ -445,105 +891,311 @@
 <body>
   <header>
     <div class="header-row">
-      <h1 id="page-title">PocketFun 3D 互动场 · 视觉与宿主对比</h1>
-      <span class="meta-updated" id="updated-at">正在加载清单…</span>
+      <div class="title-group">
+        <h1 id="page-title">PocketFun 3D 互动场 · 全平台渲染效果与性能对比</h1>
+        <span class="subtitle">Web · iOS · macOS · Android · Windows · Linux · OHOS 脱敏合成角色实图与白名单指标总览</span>
+      </div>
+      <div class="header-nav">
+        <a class="nav-pill" href="#sec-overview">全平台总览墙</a>
+        <a class="nav-pill" href="#sec-compare">任意双平台对比</a>
+        <a class="nav-pill" href="#sec-matrix">全平台性能矩阵</a>
+        <span class="meta-updated" id="updated-at">正在加载清单…</span>
+      </div>
     </div>
   </header>
 
   <main>
     <div id="banner" class="banner" role="status"></div>
 
-    <section class="controls" aria-label="对比控制">
-      <div class="control-group">
-        <span class="control-label">左侧（参考 / 基线）</span>
-        <select id="left-select"></select>
-      </div>
-      <div class="control-group">
-        <span class="control-label">右侧（候选 / 对比）</span>
-        <select id="right-select"></select>
-      </div>
-      <div class="control-group">
-        <span class="control-label">画面与快捷操作</span>
-        <div class="inline-row">
-          <select id="scene-select" style="flex:1;min-width:140px;">
-            <option value="scene1">初始画面 Scene 1</option>
-            <option value="scene2">交互后画面 Scene 2</option>
-            <option value="all" selected>全部并列</option>
-          </select>
-          <button type="button" id="swap-btn" title="交换左右快照">⇄ 交换</button>
+    <!-- 1. 顶部：全平台效果总览墙 -->
+    <section class="section-card" id="sec-overview" aria-label="全平台效果总览墙">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">全平台效果总览墙</h2>
+          <span class="section-desc">并排展示七大平台最新实图、GPU 硬件渲染 / CPU 软光栅后端状态、运行环境与核心帧率指标；点击任意两个已采集平台卡片即可载入下方左/右对比。</span>
+        </div>
+        <div class="toolbar-inline">
+          <span class="pick-hint" id="pick-hint">下次点击卡片载入：<strong>左端</strong></span>
+          <label class="control-label" for="wall-commit-select">版本范围</label>
+          <select id="wall-commit-select" aria-label="总览墙版本筛选"></select>
+          <div class="seg-group" id="wall-scene-buttons" role="group" aria-label="总览墙缩略图动作">
+            <button type="button" data-wall-scene="scene1" class="active">动作 1</button>
+            <button type="button" data-wall-scene="scene2">动作 2</button>
+          </div>
         </div>
       </div>
-      <div class="control-group">
-        <span class="control-label">对比模式</span>
-        <div class="inline-row" id="mode-buttons">
-          <button type="button" data-mode="sbs" class="active">并排</button>
-          <button type="button" data-mode="slider">卷帘</button>
-          <button type="button" data-mode="diff">像素差异</button>
-        </div>
-      </div>
-      <div class="control-group" id="gain-group" style="display:none;">
-        <span class="control-label">差异增益</span>
-        <div class="inline-row" id="gain-buttons">
-          <button type="button" data-gain="1">1×</button>
-          <button type="button" data-gain="4" class="active">4×</button>
-          <button type="button" data-gain="8">8×</button>
-        </div>
-      </div>
-      <div class="control-group">
-        <span class="control-label">缩放</span>
-        <div class="inline-row" id="zoom-buttons">
-          <button type="button" data-zoom="fit" class="active">适应屏幕</button>
-          <button type="button" data-zoom="raw">100% 原始像素</button>
-        </div>
-      </div>
+      <div class="wall-grid" id="wall-grid"></div>
     </section>
 
-    <section class="info-cards" id="info-cards"></section>
-    <section class="perf-compare" id="perf-compare" aria-label="性能对比（左 vs 右）"></section>
-    <section id="viewer"></section>
+    <!-- 2. 中部：任意双平台对比视图 -->
+    <section class="section-card" id="sec-compare" aria-label="任意双平台对比视图">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">任意双平台对比视图</h2>
+          <span class="section-desc">支持跨平台或跨历史提交进行滑动分屏、并排双图与像素差异热力图对比，并实时计算 FPS 提升倍率、帧耗时差、分辨率与几何负载 Delta。</span>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="对比控制">
+        <div class="control-group">
+          <span class="control-label">左端（基线 / 平台 A）</span>
+          <select id="left-select"></select>
+        </div>
+        <div class="control-group">
+          <span class="control-label">右端（候选 / 平台 B）</span>
+          <div class="inline-row" style="flex-wrap:nowrap;">
+            <select id="right-select" style="flex:1;"></select>
+            <button type="button" id="swap-btn" title="交换左右平台快照">⇄ 交换</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">动作切换</span>
+          <div class="seg-group" id="scene-buttons" role="group" aria-label="对比动作切换">
+            <button type="button" data-scene="scene1">动作 1</button>
+            <button type="button" data-scene="scene2">动作 2</button>
+            <button type="button" data-scene="all" class="active">动作 1 + 2</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">对比模式</span>
+          <div class="inline-row">
+            <div class="seg-group" id="mode-buttons" role="group" aria-label="对比模式">
+              <button type="button" data-mode="slider" class="active">滑动分屏</button>
+              <button type="button" data-mode="sbs">并排双图</button>
+              <button type="button" data-mode="diff">像素差异</button>
+            </div>
+            <div class="seg-group" id="gain-buttons" style="display:none;" aria-label="差异增益">
+              <button type="button" data-gain="1">1×</button>
+              <button type="button" data-gain="4" class="active">4×</button>
+              <button type="button" data-gain="8">8×</button>
+            </div>
+            <div class="seg-group" id="zoom-buttons" aria-label="画面缩放">
+              <button type="button" data-zoom="fit" class="active">适应屏幕</button>
+              <button type="button" data-zoom="raw">100%</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-cards" id="info-cards"></div>
+      <div class="perf-compare" id="perf-compare" aria-label="左右端性能参数 Delta"></div>
+      <div id="viewer"></div>
+    </section>
+
+    <!-- 3. 底部：全平台性能矩阵表与历史演进 -->
+    <section class="section-card" id="sec-matrix" aria-label="全平台性能矩阵表">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">全平台性能矩阵表</h2>
+          <span class="section-desc">汇总同一提交或各平台最新实测指标，以及跨版本历史性能演进趋势（窄屏支持横向滚动）。</span>
+        </div>
+        <div class="toolbar-inline">
+          <label class="control-label" for="matrix-commit-select">矩阵基准</label>
+          <select id="matrix-commit-select" aria-label="性能矩阵提交筛选"></select>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="matrix-table" id="platform-matrix-table">
+          <thead>
+            <tr>
+              <th class="sticky-col">平台</th>
+              <th>状态 / Commit</th>
+              <th>渲染后端</th>
+              <th>运行环境</th>
+              <th>分辨率</th>
+              <th>FPS</th>
+              <th>P50 / P95 帧耗</th>
+              <th>GPU 帧耗</th>
+              <th>首帧耗时</th>
+              <th>DrawCalls / 三角面</th>
+              <th>载入对比</th>
+            </tr>
+          </thead>
+          <tbody id="platform-matrix-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="sub-block-title">
+        <span>历史版本演进对比</span>
+        <div class="seg-group" id="history-filter-buttons" role="group" aria-label="历史版本平台筛选"></div>
+      </div>
+      <div class="table-scroll">
+        <table class="matrix-table" id="history-matrix-table">
+          <thead>
+            <tr>
+              <th class="sticky-col">快照版本</th>
+              <th>平台</th>
+              <th>渲染后端</th>
+              <th>Commit / Run</th>
+              <th>FPS（较前版演进）</th>
+              <th>P50 / P95 帧耗</th>
+              <th>首帧耗时</th>
+              <th>DrawCalls / 三角面</th>
+              <th>采集时间</th>
+              <th>载入对比</th>
+            </tr>
+          </thead>
+          <tbody id="history-matrix-tbody"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <footer>
     <p id="notes-text"></p>
-    <p>本页面为独立静态对比视图，与根目录 <a href="../">《霆翼》演示</a> 相互隔离、互不影响。</p>
+    <p>本页面为独立零泄露静态对比视图（仅托管合成角色脱敏实图与白名单数值指标），与根目录 <a href="../">《霆翼》演示</a> 相互隔离、互不影响。</p>
   </footer>
 
   <script>
     (function () {
+      const CANONICAL_PLATFORMS = [
+        {
+          platform: "web",
+          name: "Web",
+          shortIcon: "W",
+          defaultStatusLabel: "待采集",
+          defaultRenderer: "WebGL2",
+          defaultGpuAccelerated: false,
+          defaultEnvironment: "GitHub ubuntu-24.04 · Chromium SwiftShader",
+        },
+        {
+          platform: "ios",
+          name: "iOS",
+          shortIcon: "iOS",
+          defaultStatusLabel: "待采集",
+          defaultRenderer: "Metal GPU",
+          defaultGpuAccelerated: true,
+          defaultEnvironment: "GitHub macos-15 · iOS Simulator (AppleParavirtGPU)",
+        },
+        {
+          platform: "macos",
+          name: "macOS",
+          shortIcon: "Mac",
+          defaultStatusLabel: "待采集",
+          defaultRenderer: "Metal GPU",
+          defaultGpuAccelerated: true,
+          defaultEnvironment: "GitHub macos-15 · AppleParavirtGPU",
+        },
+        {
+          platform: "android",
+          name: "Android",
+          shortIcon: "And",
+          defaultStatusLabel: "待采集",
+          defaultRenderer: "Vulkan GPU",
+          defaultGpuAccelerated: true,
+          defaultEnvironment: "GitHub ubuntu-24.04 · Android Emulator (KVM)",
+        },
+        {
+          platform: "windows",
+          name: "Windows",
+          shortIcon: "Win",
+          defaultStatusLabel: "待采集",
+          defaultRenderer: "DX12 GPU",
+          defaultGpuAccelerated: true,
+          defaultEnvironment: "GitHub windows-2022 · Windows Desktop",
+        },
+        {
+          platform: "linux",
+          name: "Linux",
+          shortIcon: "Lin",
+          defaultStatusLabel: "待采集",
+          defaultRenderer: "OpenGL GPU",
+          defaultGpuAccelerated: true,
+          defaultEnvironment: "GitHub ubuntu-24.04 · Linux Desktop (EGL/Xvfb)",
+        },
+        {
+          platform: "ohos",
+          name: "OHOS",
+          shortIcon: "OH",
+          defaultStatusLabel: "待接入",
+          defaultRenderer: "Vulkan GPU",
+          defaultGpuAccelerated: true,
+          defaultEnvironment: "HarmonyOS NEXT · 真机 / GPU",
+        },
+      ];
+
+      const PLATFORM_BY_KEY = Object.fromEntries(CANONICAL_PLATFORMS.map((p) => [p.platform, p]));
+
+      const HOST_META_MAP = {
+        "web-chromium-swiftshader": { platform: "web", renderer: "WebGL2", gpuAccelerated: false, environment: "GitHub ubuntu-24.04 · Chromium SwiftShader" },
+        "web-chromium-webgl2": { platform: "web", renderer: "WebGL2", gpuAccelerated: true, environment: "Chromium WebGL2 · 硬件 GPU" },
+        "web-webgl2": { platform: "web", renderer: "WebGL2", gpuAccelerated: true, environment: "WebGL2 · 硬件 GPU" },
+        "ios-simulator-metal": { platform: "ios", renderer: "Metal GPU", gpuAccelerated: true, environment: "GitHub macos-15 · iOS Simulator (AppleParavirtGPU)" },
+        "ios-simulator-threert": { platform: "ios", renderer: "ThreeRT 软光栅", gpuAccelerated: false, environment: "GitHub macos-15 · iOS Simulator" },
+        "macos-metal": { platform: "macos", renderer: "Metal GPU", gpuAccelerated: true, environment: "GitHub macos-15 · AppleParavirtGPU" },
+        "macos-threert": { platform: "macos", renderer: "ThreeRT 软光栅", gpuAccelerated: false, environment: "GitHub macos-15 · macOS Desktop" },
+        "android-emulator-vulkan": { platform: "android", renderer: "Vulkan GPU", gpuAccelerated: true, environment: "GitHub Actions · Android Emulator (Vulkan)" },
+        "android-emulator-gles": { platform: "android", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "GitHub Actions · Android Emulator (GLES)" },
+        "android-emulator-opengl": { platform: "android", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "GitHub Actions · Android Emulator (OpenGL)" },
+        "android-emulator-threert": { platform: "android", renderer: "ThreeRT 软光栅", gpuAccelerated: false, environment: "GitHub Actions · Android Emulator" },
+        "windows-dx12": { platform: "windows", renderer: "DX12 GPU", gpuAccelerated: true, environment: "GitHub windows-2022 · Windows Desktop (DX12)" },
+        "windows-d3d11": { platform: "windows", renderer: "DX12 GPU", gpuAccelerated: true, environment: "GitHub windows-2022 · Windows Desktop (D3D11)" },
+        "windows-opengl": { platform: "windows", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "GitHub windows-2022 · Windows Desktop (OpenGL)" },
+        "windows-gl": { platform: "windows", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "GitHub windows-2022 · Windows Desktop (OpenGL)" },
+        "windows-threert": { platform: "windows", renderer: "ThreeRT 软光栅", gpuAccelerated: false, environment: "GitHub windows-2022 · Windows Desktop" },
+        "linux-vulkan": { platform: "linux", renderer: "Vulkan GPU", gpuAccelerated: true, environment: "GitHub ubuntu-24.04 · Linux Desktop (Vulkan)" },
+        "linux-gl": { platform: "linux", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "GitHub ubuntu-24.04 · Linux Desktop (EGL/GL)" },
+        "linux-egl": { platform: "linux", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "GitHub ubuntu-24.04 · Linux Desktop (EGL)" },
+        "linux-opengl": { platform: "linux", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "GitHub ubuntu-24.04 · Linux Desktop (OpenGL)" },
+        "linux-threert": { platform: "linux", renderer: "ThreeRT 软光栅", gpuAccelerated: false, environment: "GitHub ubuntu-24.04 · Linux Desktop (Xvfb)" },
+        "ohos-gpu": { platform: "ohos", renderer: "Vulkan GPU", gpuAccelerated: true, environment: "HarmonyOS NEXT · 真机 / GPU" },
+        "ohos-vulkan": { platform: "ohos", renderer: "Vulkan GPU", gpuAccelerated: true, environment: "HarmonyOS NEXT · Vulkan GPU" },
+        "ohos-gles": { platform: "ohos", renderer: "OpenGL GPU", gpuAccelerated: true, environment: "HarmonyOS NEXT · OpenGL ES GPU" },
+        "ohos-threert": { platform: "ohos", renderer: "ThreeRT 软光栅", gpuAccelerated: false, environment: "HarmonyOS NEXT · ThreeRT" },
+      };
+
+      const METRIC_SPECS = [
+        { key: "fps", label: "FPS", unit: "fps", decimals: 1, higherIsBetter: true, absFloor: 0.3, pctFloor: 4 },
+        { key: "frameMsP50", label: "P50 帧耗时", unit: "ms", decimals: 1, higherIsBetter: false, absFloor: 0.5, pctFloor: 4 },
+        { key: "frameMsP95", label: "P95 帧耗时", unit: "ms", decimals: 1, higherIsBetter: false, absFloor: 0.5, pctFloor: 4 },
+        { key: "gpuFrameMs", label: "GPU 帧耗时", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 4 },
+        { key: "firstFrameMs", label: "首帧耗时", unit: "ms", decimals: 0, higherIsBetter: false, absFloor: 5, pctFloor: 4 },
+        { key: "drawCalls", label: "DrawCalls", unit: "", decimals: 0, higherIsBetter: false, absFloor: 1, pctFloor: 0 },
+        { key: "triangles", label: "三角面数", unit: "", decimals: 0, higherIsBetter: false, absFloor: 1, pctFloor: 0 },
+        { key: "skinMs", label: "蒙皮 skinMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
+        { key: "rasterMs", label: "光栅 rasterMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
+        { key: "uploadMs", label: "上传 uploadMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
+      ];
+
       const state = {
         manifest: null,
+        snapshots: [],
+        wallCommit: "latest",
+        wallScene: "scene1",
+        nextPickSide: "left",
         leftId: "",
         rightId: "",
         scene: "all",
-        mode: "sbs",
+        mode: "slider",
         gain: 4,
         zoom: "fit",
+        matrixCommit: "latest",
+        historyPlatform: "all",
       };
 
       const elTitle = document.getElementById("page-title");
       const elUpdated = document.getElementById("updated-at");
       const elBanner = document.getElementById("banner");
+      const elPickHint = document.getElementById("pick-hint");
+      const elWallCommit = document.getElementById("wall-commit-select");
+      const elWallSceneBtns = document.getElementById("wall-scene-buttons");
+      const elWallGrid = document.getElementById("wall-grid");
       const elLeft = document.getElementById("left-select");
       const elRight = document.getElementById("right-select");
-      const elScene = document.getElementById("scene-select");
       const elSwap = document.getElementById("swap-btn");
-      const elGainGroup = document.getElementById("gain-group");
+      const elSceneBtns = document.getElementById("scene-buttons");
+      const elModeBtns = document.getElementById("mode-buttons");
+      const elGainBtns = document.getElementById("gain-buttons");
+      const elZoomBtns = document.getElementById("zoom-buttons");
       const elInfoCards = document.getElementById("info-cards");
       const elPerfCompare = document.getElementById("perf-compare");
       const elViewer = document.getElementById("viewer");
+      const elMatrixCommit = document.getElementById("matrix-commit-select");
+      const elMatrixTbody = document.getElementById("platform-matrix-tbody");
+      const elHistoryFilter = document.getElementById("history-filter-buttons");
+      const elHistoryTbody = document.getElementById("history-matrix-tbody");
       const elNotes = document.getElementById("notes-text");
-
-      const METRIC_SPECS = [
-        { key: "fps", label: "FPS", unit: "fps", decimals: 1, higherIsBetter: true, absFloor: 0.5, pctFloor: 5 },
-        { key: "frameMsP50", label: "P50 帧耗时", unit: "ms", decimals: 1, higherIsBetter: false, absFloor: 0.5, pctFloor: 5 },
-        { key: "frameMsP95", label: "P95 帧耗时", unit: "ms", decimals: 1, higherIsBetter: false, absFloor: 0.5, pctFloor: 5 },
-        { key: "firstFrameMs", label: "首帧耗时", unit: "ms", decimals: 0, higherIsBetter: false, absFloor: 5, pctFloor: 5 },
-        { key: "drawCalls", label: "DrawCalls", unit: "", decimals: 0, higherIsBetter: false, absFloor: 1, pctFloor: 0 },
-        { key: "triangles", label: "Triangles", unit: "", decimals: 0, higherIsBetter: false, absFloor: 1, pctFloor: 0 },
-        { key: "skinMs", label: "蒙皮 skinMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
-        { key: "rasterMs", label: "光栅 rasterMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
-        { key: "uploadMs", label: "上传 uploadMs", unit: "ms", decimals: 2, higherIsBetter: false, absFloor: 0.2, pctFloor: 5 },
-      ];
 
       function isFiniteNum(v) {
         return typeof v === "number" && Number.isFinite(v) && v >= 0;
@@ -554,46 +1206,352 @@
         return spec.unit ? `${num} ${spec.unit}` : num;
       }
 
-      function formatResolution(metrics) {
-        if (!metrics || typeof metrics !== "object") return null;
-        if (isFiniteNum(metrics.renderWidth) && isFiniteNum(metrics.renderHeight) && metrics.renderWidth > 0 && metrics.renderHeight > 0) {
-          return `${Math.round(metrics.renderWidth)}×${Math.round(metrics.renderHeight)}`;
-        }
-        if (isFiniteNum(metrics.width) && isFiniteNum(metrics.height) && metrics.width > 0 && metrics.height > 0) {
-          return `${Math.round(metrics.width)}×${Math.round(metrics.height)}`;
-        }
-        if (typeof metrics.resolution === "string" && metrics.resolution.trim()) {
-          return metrics.resolution.trim();
-        }
-        return null;
-      }
-
-      function getSnapshot(id) {
-        return (state.manifest?.snapshots || []).find((s) => s.id === id) || null;
-      }
-
-      function escapeText(value) {
-        return String(value ?? "");
-      }
-
       function fmtTime(iso) {
         if (!iso) return "未知";
         const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return iso;
+        if (Number.isNaN(d.getTime())) return String(iso);
         return d.toISOString().replace("T", " ").slice(0, 19) + " UTC";
       }
 
-      function setActive(container, attr, value) {
-        container.querySelectorAll("button").forEach((btn) => {
-          btn.classList.toggle("active", btn.getAttribute(attr) === String(value));
-        });
+      function shortSha(sha) {
+        return String(sha || "").slice(0, 8) || "—";
       }
 
-      function buildMetricsSection(metrics) {
+      function normalizeSnapshot(raw) {
+        const snap = { ...raw };
+        const hostId = snap.metrics && typeof snap.metrics.host === "string" ? snap.metrics.host : "";
+        const mapped = HOST_META_MAP[hostId] || null;
+
+        let platform = snap.platform && PLATFORM_BY_KEY[snap.platform] ? snap.platform : (mapped ? mapped.platform : "");
+        if (!platform) {
+          const lowId = String(snap.id || "").toLowerCase();
+          const lowHost = String(snap.host || "").toLowerCase();
+          for (const p of CANONICAL_PLATFORMS) {
+            if (lowId.startsWith(p.platform + "-")) { platform = p.platform; break; }
+          }
+          if (!platform) {
+            if (lowHost.includes("ios")) platform = "ios";
+            else if (lowHost.includes("macos")) platform = "macos";
+            else if (lowHost.includes("android")) platform = "android";
+            else if (lowHost.includes("windows")) platform = "windows";
+            else if (lowHost.includes("linux")) platform = "linux";
+            else if (lowHost.includes("ohos") || lowHost.includes("harmony")) platform = "ohos";
+            else platform = "web";
+          }
+        }
+        const cat = PLATFORM_BY_KEY[platform];
+
+        let renderer = snap.renderer || (mapped ? mapped.renderer : "");
+        let gpuAccelerated = typeof snap.gpuAccelerated === "boolean" ? snap.gpuAccelerated : (mapped ? mapped.gpuAccelerated : null);
+        let environment = snap.environment || (mapped ? mapped.environment : "");
+
+        const hostStr = String(snap.host || "");
+        if (!renderer) {
+          if (/ThreeRT/i.test(hostStr)) renderer = "ThreeRT 软光栅";
+          else if (/Metal/i.test(hostStr)) renderer = "Metal GPU";
+          else if (/Vulkan/i.test(hostStr)) renderer = "Vulkan GPU";
+          else if (/DX12|D3D/i.test(hostStr)) renderer = "DX12 GPU";
+          else if (/OpenGL|GLES|EGL/i.test(hostStr)) renderer = "OpenGL GPU";
+          else if (platform === "web") renderer = "WebGL2";
+          else renderer = cat.defaultRenderer;
+        }
+        if (gpuAccelerated === null) {
+          if (renderer === "ThreeRT 软光栅" || /SwiftShader/i.test(hostStr)) gpuAccelerated = false;
+          else if (platform === "web" && !/WebGL2 GPU/i.test(hostStr)) gpuAccelerated = false;
+          else gpuAccelerated = cat.defaultGpuAccelerated;
+        }
+        if (!environment) {
+          if (/SwiftShader/i.test(hostStr) || (platform === "web" && !gpuAccelerated)) {
+            environment = "GitHub ubuntu-24.04 · Chromium SwiftShader";
+          } else if (platform === "ios" && !gpuAccelerated) {
+            environment = "GitHub macos-15 · iOS Simulator";
+          } else {
+            environment = cat.defaultEnvironment;
+          }
+        }
+
+        snap.platform = platform;
+        snap.platformName = cat.name;
+        snap.renderer = renderer;
+        snap.gpuAccelerated = gpuAccelerated;
+        snap.environment = environment;
+        return snap;
+      }
+
+      function extractResolution(snap) {
+        if (!snap) return null;
+        const m = snap.metrics;
+        if (m && typeof m === "object") {
+          if (isFiniteNum(m.renderWidth) && isFiniteNum(m.renderHeight) && m.renderWidth > 0 && m.renderHeight > 0) {
+            return `${Math.round(m.renderWidth)}×${Math.round(m.renderHeight)}`;
+          }
+          if (isFiniteNum(m.width) && isFiniteNum(m.height) && m.width > 0 && m.height > 0) {
+            return `${Math.round(m.width)}×${Math.round(m.height)}`;
+          }
+        }
+        const hostMatch = /(\d{2,5})\s*[×xX]\s*(\d{2,5})/.exec(String(snap.host || ""));
+        if (hostMatch) return `${hostMatch[1]}×${hostMatch[2]}`;
+        return null;
+      }
+
+      function makeBackendBadge(gpuAccelerated, renderer, isPending) {
+        const span = document.createElement("span");
+        if (isPending) {
+          span.className = "backend-badge pending";
+          span.textContent = `目标后端 · ${renderer}`;
+          return span;
+        }
+        if (gpuAccelerated) {
+          span.className = "backend-badge gpu";
+          span.textContent = `GPU 硬件渲染 · ${renderer}`;
+        } else {
+          span.className = "backend-badge cpu";
+          span.textContent = `CPU 软光栅 · ${renderer}`;
+        }
+        return span;
+      }
+
+      function getSnapshot(id) {
+        return state.snapshots.find((s) => s.id === id) || null;
+      }
+
+      function getUniqueCommits() {
+        const seen = new Map();
+        for (const s of state.snapshots) {
+          if (!s.commit) continue;
+          if (!seen.has(s.commit)) {
+            const platforms = new Set(
+              state.snapshots.filter((x) => x.commit === s.commit).map((x) => x.platformName)
+            );
+            seen.set(s.commit, {
+              commit: s.commit,
+              short: shortSha(s.commit),
+              platformsText: [...platforms].join("/"),
+            });
+          }
+        }
+        return [...seen.values()];
+      }
+
+      function resolvePlatformEntry(platformKey, commitScope) {
+        const cat = PLATFORM_BY_KEY[platformKey];
+        const manifestPlat = (state.manifest?.platforms || []).find((p) => p.platform === platformKey) || null;
+
+        let snap = null;
+        if (commitScope === "latest") {
+          snap = state.snapshots.find((s) => s.platform === platformKey) || null;
+        } else {
+          snap = state.snapshots.find((s) => s.platform === platformKey && s.commit === commitScope) || null;
+        }
+
+        if (snap) {
+          return {
+            platform: platformKey,
+            name: cat.name,
+            shortIcon: cat.shortIcon,
+            ready: true,
+            statusLabel: "已采集",
+            snap,
+            renderer: snap.renderer,
+            gpuAccelerated: snap.gpuAccelerated,
+            environment: snap.environment,
+          };
+        }
+        return {
+          platform: platformKey,
+          name: cat.name,
+          shortIcon: cat.shortIcon,
+          ready: false,
+          statusLabel: commitScope === "latest"
+            ? (manifestPlat?.statusLabel || cat.defaultStatusLabel)
+            : "该版本未采集",
+          snap: null,
+          renderer: manifestPlat?.renderer || cat.defaultRenderer,
+          gpuAccelerated: typeof manifestPlat?.gpuAccelerated === "boolean"
+            ? manifestPlat.gpuAccelerated
+            : cat.defaultGpuAccelerated,
+          environment: manifestPlat?.environment || cat.defaultEnvironment,
+        };
+      }
+
+      function assignComparisonSide(side, snapId, scrollIntoCompare) {
+        if (!getSnapshot(snapId)) return;
+        if (side === "left") {
+          state.leftId = snapId;
+          elLeft.value = snapId;
+          state.nextPickSide = "right";
+        } else {
+          state.rightId = snapId;
+          elRight.value = snapId;
+          state.nextPickSide = "left";
+        }
+        renderAll();
+        if (scrollIntoCompare) {
+          document.getElementById("sec-compare")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+
+      function handleCardClick(snapId) {
+        if (state.nextPickSide === "left") {
+          assignComparisonSide("left", snapId, false);
+        } else {
+          if (snapId === state.leftId) {
+            assignComparisonSide("right", snapId, true);
+          } else {
+            assignComparisonSide("right", snapId, true);
+          }
+        }
+      }
+
+      function updatePickHint() {
+        elPickHint.textContent = "";
+        elPickHint.append("下次点击卡片载入：");
+        const strong = document.createElement("strong");
+        strong.textContent = state.nextPickSide === "left" ? "左端（平台 A）" : "右端（平台 B）";
+        elPickHint.appendChild(strong);
+      }
+
+      function renderOverviewWall() {
+        updatePickHint();
+        elWallGrid.innerHTML = "";
+
+        for (const cat of CANONICAL_PLATFORMS) {
+          const entry = resolvePlatformEntry(cat.platform, state.wallCommit);
+          const card = document.createElement("article");
+          const isLeft = entry.ready && entry.snap.id === state.leftId;
+          const isRight = entry.ready && entry.snap.id === state.rightId;
+
+          let cls = "p-card " + (entry.ready ? "ready" : "pending");
+          if (isLeft && isRight) cls += " selected-both";
+          else if (isLeft) cls += " selected-left";
+          else if (isRight) cls += " selected-right";
+          card.className = cls;
+
+          const top = document.createElement("div");
+          top.className = "p-card-top";
+          const nameWrap = document.createElement("div");
+          nameWrap.className = "p-card-name";
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = entry.name;
+          nameWrap.appendChild(nameSpan);
+          if (entry.ready) {
+            const shaSpan = document.createElement("span");
+            shaSpan.className = "p-sha";
+            shaSpan.textContent = shortSha(entry.snap.commit);
+            nameWrap.appendChild(shaSpan);
+          }
+
+          const rightBadgeWrap = document.createElement("div");
+          rightBadgeWrap.style.display = "flex";
+          rightBadgeWrap.style.gap = "4px";
+          if (isLeft) {
+            const p = document.createElement("span");
+            p.className = "side-pill left";
+            p.textContent = "左";
+            rightBadgeWrap.appendChild(p);
+          }
+          if (isRight) {
+            const p = document.createElement("span");
+            p.className = "side-pill right";
+            p.textContent = "右";
+            rightBadgeWrap.appendChild(p);
+          }
+          if (!isLeft && !isRight) {
+            const st = document.createElement("span");
+            st.className = "status-pill " + (entry.ready ? "ready" : "pending");
+            st.textContent = entry.statusLabel;
+            rightBadgeWrap.appendChild(st);
+          }
+          top.append(nameWrap, rightBadgeWrap);
+
+          const thumbWrap = document.createElement("div");
+          thumbWrap.className = "p-thumb-wrap";
+          if (entry.ready) {
+            const src = entry.snap.frames?.[state.wallScene] || entry.snap.frames?.scene1;
+            const img = document.createElement("img");
+            img.src = src;
+            img.loading = "lazy";
+            img.alt = `${entry.name} ${state.wallScene} 渲染实图`;
+            thumbWrap.appendChild(img);
+          } else {
+            const ph = document.createElement("div");
+            ph.className = "p-placeholder";
+            const icon = document.createElement("div");
+            icon.className = "p-placeholder-icon";
+            icon.textContent = entry.shortIcon;
+            const txt = document.createElement("div");
+            txt.textContent = `${entry.statusLabel} · 待 CI 矩阵同步实图`;
+            ph.append(icon, txt);
+            thumbWrap.appendChild(ph);
+          }
+
+          const body = document.createElement("div");
+          body.className = "p-card-body";
+          body.appendChild(makeBackendBadge(entry.gpuAccelerated, entry.renderer, !entry.ready));
+
+          const envDiv = document.createElement("div");
+          envDiv.className = "p-env";
+          envDiv.textContent = entry.environment;
+          body.appendChild(envDiv);
+
+          const kpis = document.createElement("div");
+          kpis.className = "p-kpis";
+          const m = entry.snap?.metrics || null;
+          const kpiDefs = [
+            ["FPS", m && isFiniteNum(m.fps) ? m.fps.toFixed(1) : "—"],
+            ["P50", m && isFiniteNum(m.frameMsP50) ? `${m.frameMsP50.toFixed(1)}ms` : "—"],
+            ["首帧", m && isFiniteNum(m.firstFrameMs) ? `${Math.round(m.firstFrameMs)}ms` : "—"],
+          ];
+          for (const [k, v] of kpiDefs) {
+            const cell = document.createElement("div");
+            cell.className = "p-kpi";
+            const kl = document.createElement("span");
+            kl.textContent = k;
+            const kv = document.createElement("strong");
+            kv.textContent = v;
+            cell.append(kl, kv);
+            kpis.appendChild(cell);
+          }
+          body.appendChild(kpis);
+
+          const actions = document.createElement("div");
+          actions.className = "p-card-actions";
+          const btnL = document.createElement("button");
+          btnL.type = "button";
+          btnL.textContent = isLeft ? "✓ 当前左端" : "设为左端";
+          if (isLeft) btnL.className = "active-left";
+          btnL.disabled = !entry.ready;
+
+          const btnR = document.createElement("button");
+          btnR.type = "button";
+          btnR.textContent = isRight ? "✓ 当前右端" : "设为右端";
+          if (isRight) btnR.className = "active-right";
+          btnR.disabled = !entry.ready;
+
+          if (entry.ready) {
+            btnL.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              assignComparisonSide("left", entry.snap.id, false);
+            });
+            btnR.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              assignComparisonSide("right", entry.snap.id, false);
+            });
+            card.addEventListener("click", () => handleCardClick(entry.snap.id));
+          }
+          actions.append(btnL, btnR);
+
+          card.append(top, thumbWrap, body, actions);
+          elWallGrid.appendChild(card);
+        }
+      }
+
+      function buildMetricsSection(snap) {
+        const metrics = snap?.metrics;
         if (!metrics || typeof metrics !== "object") {
           const empty = document.createElement("div");
           empty.className = "metrics-empty";
-          empty.textContent = "暂无导出指标";
+          empty.textContent = "该快照暂无导出的白名单数值指标";
           return empty;
         }
         const chips = [];
@@ -608,12 +1566,12 @@
           chip.append(lbl, val);
           chips.push(chip);
         }
-        const resText = formatResolution(metrics);
+        const resText = extractResolution(snap);
         if (resText) {
           const chip = document.createElement("span");
           chip.className = "metric-chip";
           const lbl = document.createElement("span");
-          lbl.textContent = "渲染分辨率";
+          lbl.textContent = "分辨率";
           const val = document.createElement("strong");
           val.textContent = resText;
           chip.append(lbl, val);
@@ -632,7 +1590,7 @@
         if (!chips.length) {
           const empty = document.createElement("div");
           empty.className = "metrics-empty";
-          empty.textContent = "暂无导出指标";
+          empty.textContent = "该快照暂无导出的白名单数值指标";
           return empty;
         }
         const strip = document.createElement("div");
@@ -641,40 +1599,46 @@
         return strip;
       }
 
-      function makeCard(snap, sideLabel, badgeClass) {
+      function makeInfoCard(snap, sideLabel, sideClass) {
         const card = document.createElement("div");
         card.className = "card";
         const head = document.createElement("div");
         head.className = "card-head";
         const name = document.createElement("strong");
-        name.textContent = escapeText(snap.label);
-        const badge = document.createElement("span");
-        badge.className = "badge " + badgeClass;
-        badge.textContent = sideLabel;
-        head.append(name, badge);
+        name.textContent = `[${snap.platformName}] ${snap.label}`;
+        const pill = document.createElement("span");
+        pill.className = "side-pill " + sideClass;
+        pill.textContent = sideLabel;
+        head.append(name, pill);
+
+        const badges = document.createElement("div");
+        badges.className = "card-badges";
+        badges.appendChild(makeBackendBadge(snap.gpuAccelerated, snap.renderer, false));
 
         const kv1 = document.createElement("div");
         kv1.className = "kv";
-        kv1.innerHTML = "Commit: <code></code> · Run: <code></code>";
-        kv1.querySelectorAll("code")[0].textContent = escapeText(snap.commit);
-        kv1.querySelectorAll("code")[1].textContent = escapeText(snap.runId);
+        const c1 = document.createElement("code");
+        c1.textContent = snap.commit || "—";
+        const c2 = document.createElement("code");
+        c2.textContent = snap.runId || "—";
+        kv1.append("Commit: ", c1, " · Run: ", c2);
 
         const kv2 = document.createElement("div");
         kv2.className = "kv";
-        kv2.textContent = `宿主：${escapeText(snap.host)} · 时间：${fmtTime(snap.capturedAt)}`;
+        kv2.textContent = `环境：${snap.environment} · 宿主：${snap.host} · 时间：${fmtTime(snap.capturedAt)}`;
 
         const desc = document.createElement("div");
-        desc.style.marginTop = "4px";
-        desc.textContent = escapeText(snap.summary);
+        desc.style.marginTop = "5px";
+        desc.textContent = snap.summary || "";
 
-        card.append(head, kv1, kv2, desc, buildMetricsSection(snap.metrics));
+        card.append(head, badges, kv1, kv2, desc, buildMetricsSection(snap));
         return card;
       }
 
       function renderInfoCards(leftSnap, rightSnap) {
         elInfoCards.innerHTML = "";
-        if (leftSnap) elInfoCards.appendChild(makeCard(leftSnap, "左侧", "left"));
-        if (rightSnap) elInfoCards.appendChild(makeCard(rightSnap, "右侧", "right"));
+        if (leftSnap) elInfoCards.appendChild(makeInfoCard(leftSnap, "左端 · 基线", "left"));
+        if (rightSnap) elInfoCards.appendChild(makeInfoCard(rightSnap, "右端 · 对比", "right"));
       }
 
       function renderPerfCompare(leftSnap, rightSnap) {
@@ -684,77 +1648,111 @@
         const titleWrap = document.createElement("div");
         const title = document.createElement("span");
         title.className = "perf-compare-title";
-        title.textContent = "性能对比栏（左 vs 右）";
+        title.textContent = "左右端性能参数 Delta（左 → 右）";
         titleWrap.appendChild(title);
 
-        const leftM = leftSnap?.metrics && typeof leftSnap.metrics === "object" ? leftSnap.metrics : null;
-        const rightM = rightSnap?.metrics && typeof rightSnap.metrics === "object" ? rightSnap.metrics : null;
-        if (leftM && rightM && leftM.host && rightM.host && leftM.host !== rightM.host) {
+        if (leftSnap && rightSnap && (leftSnap.platform !== rightSnap.platform || leftSnap.gpuAccelerated !== rightSnap.gpuAccelerated)) {
           const warn = document.createElement("span");
           warn.className = "perf-warn";
-          warn.textContent = "跨宿主指标仅供参考";
+          warn.textContent = leftSnap.gpuAccelerated !== rightSnap.gpuAccelerated
+            ? "硬件 GPU vs CPU 软光栅跨后端对比"
+            : "跨平台 CI Runner 环境对比";
           titleWrap.appendChild(warn);
         }
 
         const caveat = document.createElement("span");
         caveat.className = "perf-caveat";
-        caveat.textContent = "CI SwiftShader / Simulator 同环境 A/B 对比，不代表真机实测 FPS";
+        caveat.textContent = "FPS 提升倍率、帧耗时差、分辨率与 DrawCalls / 三角面负载实时核算";
         head.append(titleWrap, caveat);
         elPerfCompare.appendChild(head);
 
-        if (!leftM || !rightM) {
-          const empty = document.createElement("div");
-          empty.className = "perf-empty";
-          empty.textContent = "当前所选左右快照暂无可对比的导出性能指标（历史快照未包含 metrics）。";
-          elPerfCompare.appendChild(empty);
-          return;
-        }
-
-        const pairs = METRIC_SPECS.filter((spec) => isFiniteNum(leftM[spec.key]) && isFiniteNum(rightM[spec.key]));
-        if (!pairs.length) {
-          const empty = document.createElement("div");
-          empty.className = "perf-empty";
-          empty.textContent = "左右快照无共同可对比的数值指标。";
-          elPerfCompare.appendChild(empty);
-          return;
-        }
+        const leftM = leftSnap?.metrics && typeof leftSnap.metrics === "object" ? leftSnap.metrics : null;
+        const rightM = rightSnap?.metrics && typeof rightSnap.metrics === "object" ? rightSnap.metrics : null;
+        const leftRes = extractResolution(leftSnap);
+        const rightRes = extractResolution(rightSnap);
 
         const grid = document.createElement("div");
         grid.className = "perf-compare-grid";
-        for (const spec of pairs) {
-          const lVal = leftM[spec.key];
-          const rVal = rightM[spec.key];
-          const delta = rVal - lVal;
-          const pct = lVal > 0 ? (delta / lVal) * 100 : (rVal === 0 ? 0 : null);
-          const absDelta = Math.abs(delta);
-          const significant = absDelta >= spec.absFloor && (pct === null || Math.abs(pct) >= spec.pctFloor);
+        let itemCount = 0;
 
-          let status = "neutral";
-          let statusLabel = "持平";
-          if (significant && delta !== 0) {
-            const improved = spec.higherIsBetter ? delta > 0 : delta < 0;
-            status = improved ? "improved" : "regressed";
-            statusLabel = improved ? "提升" : "退化";
-          }
-
-          const sign = delta > 0 ? "+" : "";
-          const deltaNum = spec.decimals === 0 ? Math.round(delta).toLocaleString("en-US") : delta.toFixed(spec.decimals);
-          const deltaStr = spec.unit ? `${sign}${deltaNum} ${spec.unit}` : `${sign}${deltaNum}`;
-          const pctStr = pct === null ? "" : ` (${delta > 0 ? "+" : ""}${pct.toFixed(1)}%)`;
-
+        if (leftRes || rightRes) {
           const item = document.createElement("div");
           item.className = "perf-item";
           const lbl = document.createElement("div");
           lbl.className = "perf-item-label";
-          lbl.textContent = spec.label;
+          lbl.textContent = "渲染分辨率";
           const vals = document.createElement("div");
           vals.className = "perf-item-vals";
-          vals.textContent = `${fmtMetricVal(lVal, spec)} → ${fmtMetricVal(rVal, spec)}`;
+          vals.textContent = `${leftRes || "未知"} → ${rightRes || "未知"}`;
           const badge = document.createElement("span");
-          badge.className = "delta-badge " + status;
-          badge.textContent = `${statusLabel} ${deltaStr}${pctStr}`;
+          badge.className = "delta-badge neutral";
+          badge.textContent = leftRes && rightRes && leftRes === rightRes ? "同分辨率对齐" : "分辨率配置";
           item.append(lbl, vals, badge);
           grid.appendChild(item);
+          itemCount++;
+        }
+
+        if (leftM && rightM) {
+          for (const spec of METRIC_SPECS) {
+            if (!isFiniteNum(leftM[spec.key]) || !isFiniteNum(rightM[spec.key])) continue;
+            const lVal = leftM[spec.key];
+            const rVal = rightM[spec.key];
+            const delta = rVal - lVal;
+            const pct = lVal > 0 ? (delta / lVal) * 100 : (rVal === 0 ? 0 : null);
+            const absDelta = Math.abs(delta);
+            const significant = absDelta >= spec.absFloor && (pct === null || Math.abs(pct) >= spec.pctFloor);
+
+            let status = "neutral";
+            let statusLabel = "持平";
+            if (significant && delta !== 0) {
+              const improved = spec.higherIsBetter ? delta > 0 : delta < 0;
+              status = improved ? "improved" : "regressed";
+              statusLabel = improved ? "提升" : "退化";
+            }
+
+            const sign = delta > 0 ? "+" : "";
+            const deltaNum = spec.decimals === 0 ? Math.round(delta).toLocaleString("en-US") : delta.toFixed(spec.decimals);
+            const deltaStr = spec.unit ? `${sign}${deltaNum} ${spec.unit}` : `${sign}${deltaNum}`;
+            let extraText = pct === null ? "" : ` (${delta > 0 ? "+" : ""}${pct.toFixed(1)}%)`;
+            if (spec.key === "fps" && lVal > 0 && rVal > 0) {
+              const ratio = rVal / lVal;
+              extraText = ` · ${ratio.toFixed(2)}× 倍率${extraText}`;
+            }
+
+            const item = document.createElement("div");
+            item.className = "perf-item";
+            const lbl = document.createElement("div");
+            lbl.className = "perf-item-label";
+            lbl.textContent = spec.key === "fps" ? "FPS（含提升倍率）" : spec.label;
+            const vals = document.createElement("div");
+            vals.className = "perf-item-vals";
+            vals.textContent = `${fmtMetricVal(lVal, spec)} → ${fmtMetricVal(rVal, spec)}`;
+            const badge = document.createElement("span");
+            badge.className = "delta-badge " + status;
+            badge.textContent = `${statusLabel} ${deltaStr}${extraText}`;
+            item.append(lbl, vals, badge);
+            grid.appendChild(item);
+            itemCount++;
+          }
+        }
+
+        if (!leftM || !rightM) {
+          const note = document.createElement("div");
+          note.className = "perf-empty";
+          note.style.marginTop = itemCount > 0 ? "8px" : "0";
+          const missingSide = !leftM && !rightM ? "左右两端" : (!leftM ? `左端（${leftSnap?.platformName || ""}）` : `右端（${rightSnap?.platformName || ""}）`);
+          note.textContent = `${missingSide}快照未携带 metrics.json（历史快照或待采集指标），待双端均产出白名单指标后自动展示完整 FPS 倍率与帧耗时差。`;
+          if (itemCount > 0) elPerfCompare.appendChild(grid);
+          elPerfCompare.appendChild(note);
+          return;
+        }
+
+        if (itemCount === 0) {
+          const empty = document.createElement("div");
+          empty.className = "perf-empty";
+          empty.textContent = "当前所选左右快照暂无共同可对比的数值指标。";
+          elPerfCompare.appendChild(empty);
+          return;
         }
         elPerfCompare.appendChild(grid);
       }
@@ -838,7 +1836,7 @@
         const block = document.createElement("article");
         block.className = "scene-block " + (state.zoom === "raw" ? "raw-mode" : "fit-mode");
 
-        const heading = document.createElement("h2");
+        const heading = document.createElement("h3");
         heading.className = "scene-title";
         const titleSpan = document.createElement("span");
         titleSpan.textContent = sceneLabel;
@@ -847,12 +1845,12 @@
         heading.append(titleSpan, statsSpan);
         block.appendChild(heading);
 
-        const srcL = leftSnap.frames[sceneKey];
-        const srcR = rightSnap.frames[sceneKey];
+        const srcL = leftSnap.frames?.[sceneKey];
+        const srcR = rightSnap.frames?.[sceneKey];
         if (!srcL || !srcR) {
           const msg = document.createElement("div");
           msg.className = "kv";
-          msg.textContent = "该场景缺少对比图。";
+          msg.textContent = "该动作场景缺少对比截图。";
           block.appendChild(msg);
           return block;
         }
@@ -861,17 +1859,19 @@
           const grid = document.createElement("div");
           grid.className = "sbs-grid";
           [
-            ["左侧", leftSnap.label, srcL],
-            ["右侧", rightSnap.label, srcR],
-          ].forEach(([side, label, src]) => {
+            ["左端", leftSnap, srcL],
+            ["右端", rightSnap, srcR],
+          ].forEach(([side, snap, src]) => {
             const box = document.createElement("div");
             box.className = "frame-box";
             const cap = document.createElement("div");
             cap.className = "frame-caption";
-            cap.textContent = `${side} · ${label}`;
+            const leftTxt = document.createElement("span");
+            leftTxt.textContent = `${side} · ${snap.platformName} (${shortSha(snap.commit)})`;
+            cap.append(leftTxt, makeBackendBadge(snap.gpuAccelerated, snap.renderer, false));
             const img = document.createElement("img");
             img.src = src;
-            img.alt = `${sceneLabel} ${side} ${label}`;
+            img.alt = `${sceneLabel} ${side} ${snap.label}`;
             box.append(cap, img);
             grid.appendChild(box);
           });
@@ -900,11 +1900,7 @@
           handle.className = "slider-handle";
           handle.style.left = "50%";
 
-          const sliderTag = (snap) => {
-            const hostPrefix = snap.host ? snap.host.split("·")[0].trim() : "";
-            const sha = (snap.commit || snap.id || "").slice(0, 8);
-            return hostPrefix ? `${hostPrefix} · ${sha}` : sha;
-          };
+          const sliderTag = (snap) => `${snap.platformName} · ${snap.renderer} (${shortSha(snap.commit)})`;
           const lblL = document.createElement("div");
           lblL.className = "slider-label left";
           lblL.textContent = "左：" + sliderTag(leftSnap);
@@ -921,7 +1917,7 @@
           range.max = "100";
           range.value = "50";
           range.className = "slider-range";
-          range.setAttribute("aria-label", sceneLabel + " 卷帘位置");
+          range.setAttribute("aria-label", sceneLabel + " 分屏滑块");
 
           function applyPct(pct) {
             const clamped = Math.max(0, Math.min(100, pct));
@@ -980,13 +1976,13 @@
           diffBox.className = "frame-box";
           const diffCap = document.createElement("div");
           diffCap.className = "frame-caption";
-          diffCap.textContent = `差异热力图（${state.gain}× 增益）`;
+          diffCap.textContent = `像素差异热力图（${state.gain}× 增益）`;
           const canvas = document.createElement("canvas");
           diffBox.append(diffCap, canvas);
 
           grid.append(
-            makeImgBox("左侧 · " + leftSnap.label, srcL),
-            makeImgBox("右侧 · " + rightSnap.label, srcR),
+            makeImgBox(`左端 · ${leftSnap.platformName} (${shortSha(leftSnap.commit)})`, srcL),
+            makeImgBox(`右端 · ${rightSnap.platformName} (${shortSha(rightSnap.commit)})`, srcR),
             diffBox
           );
           block.appendChild(grid);
@@ -1006,71 +2002,345 @@
         return block;
       }
 
-      function render() {
+      function renderCompareSection() {
         const leftSnap = getSnapshot(state.leftId);
         const rightSnap = getSnapshot(state.rightId);
-        elGainGroup.style.display = state.mode === "diff" ? "flex" : "none";
+        elGainBtns.style.display = state.mode === "diff" ? "inline-flex" : "none";
         renderInfoCards(leftSnap, rightSnap);
         renderPerfCompare(leftSnap, rightSnap);
         elViewer.innerHTML = "";
         if (!leftSnap || !rightSnap) {
-          elViewer.innerHTML = '<div class="error-box">未找到有效的对比快照。</div>';
+          const err = document.createElement("div");
+          err.className = "error-box";
+          err.textContent = "未找到有效的左右对比快照。";
+          elViewer.appendChild(err);
           return;
         }
         const scenes = [];
         if (state.scene === "scene1" || state.scene === "all") {
-          scenes.push(["scene1", "初始画面 · Scene 1"]);
+          scenes.push(["scene1", "动作 1 · 初始舞台画面（Scene 1）"]);
         }
         if (state.scene === "scene2" || state.scene === "all") {
-          scenes.push(["scene2", "交互后画面 · Scene 2"]);
+          scenes.push(["scene2", "动作 2 · 角色交互与特效画面（Scene 2）"]);
         }
         scenes.forEach(([key, label]) => {
           elViewer.appendChild(renderSceneBlock(key, label, leftSnap, rightSnap));
         });
       }
 
-      function populateSelect(sel, snapshots, selectedId) {
+      function makeActionButtonsCell(snap) {
+        const td = document.createElement("td");
+        if (!snap) {
+          td.textContent = "—";
+          return td;
+        }
+        const wrap = document.createElement("div");
+        wrap.className = "table-actions";
+        const bL = document.createElement("button");
+        bL.type = "button";
+        bL.textContent = snap.id === state.leftId ? "✓ 左" : "左端";
+        if (snap.id === state.leftId) bL.className = "active";
+        bL.addEventListener("click", () => assignComparisonSide("left", snap.id, true));
+
+        const bR = document.createElement("button");
+        bR.type = "button";
+        bR.textContent = snap.id === state.rightId ? "✓ 右" : "右端";
+        if (snap.id === state.rightId) bR.className = "active";
+        bR.addEventListener("click", () => assignComparisonSide("right", snap.id, true));
+
+        wrap.append(bL, bR);
+        td.appendChild(wrap);
+        return td;
+      }
+
+      function renderPlatformMatrixTable() {
+        elMatrixTbody.innerHTML = "";
+        for (const cat of CANONICAL_PLATFORMS) {
+          const entry = resolvePlatformEntry(cat.platform, state.matrixCommit);
+          const tr = document.createElement("tr");
+          if (!entry.ready) tr.className = "pending-row";
+
+          const tdPlat = document.createElement("td");
+          tdPlat.className = "sticky-col";
+          tdPlat.textContent = entry.name;
+
+          const tdStatus = document.createElement("td");
+          const stPill = document.createElement("span");
+          stPill.className = "status-pill " + (entry.ready ? "ready" : "pending");
+          stPill.textContent = entry.statusLabel;
+          tdStatus.appendChild(stPill);
+          if (entry.ready && entry.snap.commit) {
+            const sha = document.createElement("span");
+            sha.className = "mono";
+            sha.style.marginLeft = "6px";
+            sha.textContent = shortSha(entry.snap.commit);
+            tdStatus.appendChild(sha);
+          }
+
+          const tdBackend = document.createElement("td");
+          tdBackend.appendChild(makeBackendBadge(entry.gpuAccelerated, entry.renderer, !entry.ready));
+
+          const tdEnv = document.createElement("td");
+          tdEnv.textContent = entry.environment;
+
+          const m = entry.snap?.metrics || null;
+          const tdRes = document.createElement("td");
+          tdRes.className = "mono";
+          tdRes.textContent = entry.ready ? (extractResolution(entry.snap) || "—") : "—";
+
+          const tdFps = document.createElement("td");
+          tdFps.className = "mono";
+          tdFps.textContent = m && isFiniteNum(m.fps) ? `${m.fps.toFixed(2)} fps` : "—";
+
+          const tdFrameMs = document.createElement("td");
+          tdFrameMs.className = "mono";
+          tdFrameMs.textContent = m && isFiniteNum(m.frameMsP50)
+            ? `${m.frameMsP50.toFixed(1)} / ${isFiniteNum(m.frameMsP95) ? m.frameMsP95.toFixed(1) : "—"} ms`
+            : "—";
+
+          const tdGpuMs = document.createElement("td");
+          tdGpuMs.className = "mono";
+          tdGpuMs.textContent = m && isFiniteNum(m.gpuFrameMs) ? `${m.gpuFrameMs.toFixed(2)} ms` : "—";
+
+          const tdFirst = document.createElement("td");
+          tdFirst.className = "mono";
+          tdFirst.textContent = m && isFiniteNum(m.firstFrameMs) ? `${Math.round(m.firstFrameMs)} ms` : "—";
+
+          const tdGeom = document.createElement("td");
+          tdGeom.className = "mono";
+          tdGeom.textContent = m && (isFiniteNum(m.drawCalls) || isFiniteNum(m.triangles))
+            ? `${isFiniteNum(m.drawCalls) ? Math.round(m.drawCalls) : "—"} / ${isFiniteNum(m.triangles) ? Math.round(m.triangles).toLocaleString("en-US") : "—"}`
+            : "—";
+
+          tr.append(
+            tdPlat,
+            tdStatus,
+            tdBackend,
+            tdEnv,
+            tdRes,
+            tdFps,
+            tdFrameMs,
+            tdGpuMs,
+            tdFirst,
+            tdGeom,
+            makeActionButtonsCell(entry.snap)
+          );
+          elMatrixTbody.appendChild(tr);
+        }
+      }
+
+      function renderHistoryMatrixTable() {
+        elHistoryTbody.innerHTML = "";
+        const filtered = state.snapshots.filter(
+          (s) => state.historyPlatform === "all" || s.platform === state.historyPlatform
+        );
+
+        for (let i = 0; i < filtered.length; i++) {
+          const snap = filtered[i];
+          let prevSamePlatform = null;
+          for (let j = i + 1; j < filtered.length; j++) {
+            if (filtered[j].platform === snap.platform && isFiniteNum(filtered[j].metrics?.fps)) {
+              prevSamePlatform = filtered[j];
+              break;
+            }
+          }
+
+          const tr = document.createElement("tr");
+
+          const tdLabel = document.createElement("td");
+          tdLabel.className = "sticky-col";
+          tdLabel.textContent = snap.label;
+
+          const tdPlat = document.createElement("td");
+          tdPlat.textContent = snap.platformName;
+
+          const tdBackend = document.createElement("td");
+          tdBackend.appendChild(makeBackendBadge(snap.gpuAccelerated, snap.renderer, false));
+
+          const tdCommit = document.createElement("td");
+          tdCommit.className = "mono";
+          tdCommit.textContent = `${shortSha(snap.commit)} · #${snap.runId || "—"}`;
+
+          const m = snap.metrics || null;
+          const tdFps = document.createElement("td");
+          tdFps.className = "mono";
+          if (m && isFiniteNum(m.fps)) {
+            tdFps.append(`${m.fps.toFixed(2)} fps`);
+            if (prevSamePlatform && prevSamePlatform.metrics.fps > 0) {
+              const ratio = m.fps / prevSamePlatform.metrics.fps;
+              const diffPct = ((m.fps - prevSamePlatform.metrics.fps) / prevSamePlatform.metrics.fps) * 100;
+              if (Math.abs(diffPct) >= 4) {
+                const badge = document.createElement("span");
+                badge.className = "delta-badge " + (diffPct > 0 ? "improved" : "regressed");
+                badge.style.marginLeft = "6px";
+                badge.textContent = `${ratio.toFixed(2)}× (${diffPct > 0 ? "+" : ""}${diffPct.toFixed(0)}%)`;
+                tdFps.appendChild(badge);
+              }
+            }
+          } else {
+            tdFps.textContent = "—";
+          }
+
+          const tdFrameMs = document.createElement("td");
+          tdFrameMs.className = "mono";
+          tdFrameMs.textContent = m && isFiniteNum(m.frameMsP50)
+            ? `${m.frameMsP50.toFixed(1)} / ${isFiniteNum(m.frameMsP95) ? m.frameMsP95.toFixed(1) : "—"} ms`
+            : "—";
+
+          const tdFirst = document.createElement("td");
+          tdFirst.className = "mono";
+          tdFirst.textContent = m && isFiniteNum(m.firstFrameMs) ? `${Math.round(m.firstFrameMs)} ms` : "—";
+
+          const tdGeom = document.createElement("td");
+          tdGeom.className = "mono";
+          tdGeom.textContent = m && (isFiniteNum(m.drawCalls) || isFiniteNum(m.triangles))
+            ? `${isFiniteNum(m.drawCalls) ? Math.round(m.drawCalls) : "—"} / ${isFiniteNum(m.triangles) ? Math.round(m.triangles).toLocaleString("en-US") : "—"}`
+            : "—";
+
+          const tdTime = document.createElement("td");
+          tdTime.className = "mono";
+          tdTime.textContent = fmtTime(snap.capturedAt);
+
+          tr.append(
+            tdLabel,
+            tdPlat,
+            tdBackend,
+            tdCommit,
+            tdFps,
+            tdFrameMs,
+            tdFirst,
+            tdGeom,
+            tdTime,
+            makeActionButtonsCell(snap)
+          );
+          elHistoryTbody.appendChild(tr);
+        }
+      }
+
+      function setActive(container, attr, value) {
+        container.querySelectorAll("button").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute(attr) === String(value));
+        });
+      }
+
+      function populateSnapshotSelect(sel, snapshots, selectedId) {
         sel.innerHTML = "";
         snapshots.forEach((s) => {
           const opt = document.createElement("option");
           opt.value = s.id;
-          opt.textContent = `${s.label} (${s.host})`;
+          const accel = s.gpuAccelerated ? "GPU" : "CPU 软光栅";
+          opt.textContent = `[${s.platformName} · ${s.renderer} / ${accel}] ${s.label}`;
           opt.selected = s.id === selectedId;
           sel.appendChild(opt);
         });
       }
 
-      elLeft.addEventListener("change", () => { state.leftId = elLeft.value; render(); });
-      elRight.addEventListener("change", () => { state.rightId = elRight.value; render(); });
-      elScene.addEventListener("change", () => { state.scene = elScene.value; render(); });
+      function populateCommitSelect(sel, selectedVal) {
+        sel.innerHTML = "";
+        const optLatest = document.createElement("option");
+        optLatest.value = "latest";
+        optLatest.textContent = "各平台最新实测快照";
+        optLatest.selected = selectedVal === "latest";
+        sel.appendChild(optLatest);
+
+        for (const c of getUniqueCommits()) {
+          const opt = document.createElement("option");
+          opt.value = c.commit;
+          opt.textContent = `Commit ${c.short}（已含 ${c.platformsText}）`;
+          opt.selected = c.commit === selectedVal;
+          sel.appendChild(opt);
+        }
+      }
+
+      function buildHistoryFilterButtons() {
+        elHistoryFilter.innerHTML = "";
+        const options = [{ key: "all", label: "全部平台" }].concat(
+          CANONICAL_PLATFORMS
+            .filter((p) => state.snapshots.some((s) => s.platform === p.platform))
+            .map((p) => ({ key: p.platform, label: p.name }))
+        );
+        for (const item of options) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("data-hist-plat", item.key);
+          btn.textContent = item.label;
+          if (item.key === state.historyPlatform) btn.className = "active";
+          elHistoryFilter.appendChild(btn);
+        }
+      }
+
+      function renderAll() {
+        renderOverviewWall();
+        renderCompareSection();
+        renderPlatformMatrixTable();
+        renderHistoryMatrixTable();
+      }
+
+      elWallCommit.addEventListener("change", () => {
+        state.wallCommit = elWallCommit.value;
+        renderOverviewWall();
+      });
+      elWallSceneBtns.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-wall-scene]");
+        if (!btn) return;
+        state.wallScene = btn.getAttribute("data-wall-scene");
+        setActive(elWallSceneBtns, "data-wall-scene", state.wallScene);
+        renderOverviewWall();
+      });
+      elLeft.addEventListener("change", () => {
+        state.leftId = elLeft.value;
+        renderAll();
+      });
+      elRight.addEventListener("change", () => {
+        state.rightId = elRight.value;
+        renderAll();
+      });
       elSwap.addEventListener("click", () => {
         const tmp = state.leftId;
         state.leftId = state.rightId;
         state.rightId = tmp;
         elLeft.value = state.leftId;
         elRight.value = state.rightId;
-        render();
+        renderAll();
       });
-      document.getElementById("mode-buttons").addEventListener("click", (ev) => {
+      elSceneBtns.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-scene]");
+        if (!btn) return;
+        state.scene = btn.getAttribute("data-scene");
+        setActive(elSceneBtns, "data-scene", state.scene);
+        renderCompareSection();
+      });
+      elModeBtns.addEventListener("click", (ev) => {
         const btn = ev.target.closest("button[data-mode]");
         if (!btn) return;
         state.mode = btn.getAttribute("data-mode");
-        setActive(ev.currentTarget, "data-mode", state.mode);
-        render();
+        setActive(elModeBtns, "data-mode", state.mode);
+        renderCompareSection();
       });
-      document.getElementById("gain-buttons").addEventListener("click", (ev) => {
+      elGainBtns.addEventListener("click", (ev) => {
         const btn = ev.target.closest("button[data-gain]");
         if (!btn) return;
         state.gain = Number(btn.getAttribute("data-gain"));
-        setActive(ev.currentTarget, "data-gain", state.gain);
-        render();
+        setActive(elGainBtns, "data-gain", state.gain);
+        renderCompareSection();
       });
-      document.getElementById("zoom-buttons").addEventListener("click", (ev) => {
+      elZoomBtns.addEventListener("click", (ev) => {
         const btn = ev.target.closest("button[data-zoom]");
         if (!btn) return;
         state.zoom = btn.getAttribute("data-zoom");
-        setActive(ev.currentTarget, "data-zoom", state.zoom);
-        render();
+        setActive(elZoomBtns, "data-zoom", state.zoom);
+        renderCompareSection();
+      });
+      elMatrixCommit.addEventListener("change", () => {
+        state.matrixCommit = elMatrixCommit.value;
+        renderPlatformMatrixTable();
+      });
+      elHistoryFilter.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-hist-plat]");
+        if (!btn) return;
+        state.historyPlatform = btn.getAttribute("data-hist-plat");
+        setActive(elHistoryFilter, "data-hist-plat", state.historyPlatform);
+        renderHistoryMatrixTable();
       });
 
       fetch("./manifest.json?ts=" + Date.now())
@@ -1080,6 +2350,7 @@
         })
         .then((manifest) => {
           state.manifest = manifest;
+          state.snapshots = (manifest.snapshots || []).map(normalizeSnapshot);
           elTitle.textContent = manifest.title || elTitle.textContent;
           document.title = elTitle.textContent;
           elUpdated.textContent = "清单更新于 " + fmtTime(manifest.updatedAt);
@@ -1088,12 +2359,15 @@
             elBanner.textContent = manifest.banner;
             elBanner.classList.add("visible");
           }
-          const snaps = manifest.snapshots || [];
+          const snaps = state.snapshots;
           state.leftId = manifest.defaultLeft || (snaps[1]?.id || snaps[0]?.id || "");
           state.rightId = manifest.defaultRight || (snaps[0]?.id || "");
-          populateSelect(elLeft, snaps, state.leftId);
-          populateSelect(elRight, snaps, state.rightId);
-          render();
+          populateCommitSelect(elWallCommit, state.wallCommit);
+          populateCommitSelect(elMatrixCommit, state.matrixCommit);
+          populateSnapshotSelect(elLeft, snaps, state.leftId);
+          populateSnapshotSelect(elRight, snaps, state.rightId);
+          buildHistoryFilterButtons();
+          renderAll();
         })
         .catch((err) => {
           elUpdated.textContent = "加载失败";
