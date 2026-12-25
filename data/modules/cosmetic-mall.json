@@ -6,23 +6,25 @@
   "batchLabel": "批次 3 · 商业化与上线门禁",
   "packageId": "cn.lovappen.pocketfun.mall",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将角色皮肤/场景装扮商城、画廊预览、换装穿戴、资源分组下载与结算购买接入 PocketFun。",
+  "status": "in_progress",
+  "progress": 60,
+  "summary": "装扮橱窗、衣橱换装、FunApp 紫罗兰视图与商业化边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入 main（834f8dc2），ubuntu-latest CI Run 51797810934 全绿；待全业务入口总装与 UI 实图采集。",
   "description": "包含皮肤与场景橱窗、高清预览图/视频、已拥有衣橱管理、一键穿戴同步及商业化结算入口。",
-  "latestCommit": null,
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "latestCommit": "834f8dc2",
+  "latestRunId": "51797810934",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机 / IAP" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "双审/CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待总装/IAP 联调", "renderer": "Pocket Flutter", "environment": "iOS 真机 / IAP" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "皮肤/场景商品目录、画廊预览与试穿换装 UI", "status": "not_started", "scope": "Mall UI", "evidence": "待启动迁移并接入自动探索截屏。" },
-    { "title": "资源分组下载、完整性校验与离线缓存管理", "status": "not_started", "scope": "Asset Delivery", "evidence": "底座已具备断点下载与资源包校验能力。" },
-    { "title": "下单幂等、权益到账、退款回收与费用双审", "status": "not_started", "scope": "Commerce", "evidence": "批次 3 需与支付钱包联合双审验收。" }
+    { "title": "皮肤/场景商品目录、衣橱换装 FunApp 紫罗兰视图与单元测试", "status": "passed", "scope": "Mall UI", "evidence": "PR #296 已合入 main（834f8dc2），ubuntu-latest CI Run 51797810934 全绿。" },
+    { "title": "下单幂等、权益到账、费用边界回归与双人独立合规审查（A+B）", "status": "passed", "scope": "Commerce", "evidence": "PR #296 已通过双人独立付费合规审查 A+B 与合成可计数边界单测。" },
+    { "title": "全业务入口总装、UI 实图采集、资源包联调与渠道放量看护", "status": "in_progress", "scope": "Asset / Release", "evidence": "待接入全业务总装入口、归档 UI 实图并完成移动渠道放量前验收。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待全业务入口总装并触发自动探索 UI 实图采集"
+  ],
   "snapshots": []
 }

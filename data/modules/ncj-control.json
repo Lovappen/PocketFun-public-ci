@@ -6,23 +6,26 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.ncj",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将男女用经典设备控制模式（自动/多姿态/ASMR/手动档位与内胆适配）迁移至 PocketFun。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "独立 Pocket 游戏包已完成实现、单元测试与独立审查，PR #300 已合入 main（f813f8b7）；待接入宇宙游戏目录、UI 自动探索实图与真机 BLE 联调。",
   "description": "覆盖经典男用多姿态自动模式（NCJ1）与女用 ASMR/自动/手动控制模式（NCJ2），支持设备能力自适应展示与急停保护。",
-  "latestCommit": null,
+  "latestCommit": "f813f8b7",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机 BLE" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机 BLE" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已合入主线·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "iOS 真机 BLE" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "Android 真机 BLE" }
   ],
   "checklist": [
-    { "title": "NCJ1 多姿态动作与 NCJ2 自动/ASMR/手动模式契约对齐", "status": "not_started", "scope": "Spec / BLE", "evidence": "待按设备能力配置表完成模式映射。" },
-    { "title": "控制面板 UI、音频伴随与自动截屏验收", "status": "not_started", "scope": "UI", "evidence": "待开发并接入 Dashboard。" },
-    { "title": "真机多型号适配、切后台停机与断连恢复", "status": "not_started", "scope": "Real Hardware", "evidence": "待真机联调。" }
+    { "title": "NCJ1 多姿态动作与 NCJ2 自动/ASMR/手动模式独立包与单测", "status": "passed", "scope": "Spec / BLE", "evidence": "PR #300 已合入 main（f813f8b7），核心控制契约单测与独立审查通过。" },
+    { "title": "控制面板 UI 接入游戏目录、音频伴随与自动截屏验收", "status": "in_progress", "scope": "UI", "evidence": "独立包界面已入仓，待接入主包宇宙目录并触发自动探索实图。" },
+    { "title": "真机多型号适配、切后台停机与断连恢复", "status": "not_started", "scope": "Real Hardware", "evidence": "待真机 BLE 硬件联调验收。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集",
+    "待真机 BLE 多型号实测急停与断连恢复"
+  ],
   "snapshots": []
 }

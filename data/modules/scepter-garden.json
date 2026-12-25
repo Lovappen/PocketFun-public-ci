@@ -6,23 +6,25 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.garden",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将女王的秘密花园（男女双版本房间玩法、时间轴设备脚本与奖励结算）重写为独立 Pocket 包。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "业务域实现、FunApp 紫罗兰视图与单元测试已通过 PR #294 + #299 合入 main，Ubuntu/Windows CI 全绿；待全业务入口总装、UI 自动探索实图采集与真机 BLE 验收。",
   "description": "支持男女双版本房间探索与互动脚本联动，统一通过 Pocket 宿主设备契约执行输出与安全停机。",
-  "latestCommit": null,
+  "latestCommit": "f813f8b7",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机 / 模拟器" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机 / 模拟器" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "男女双版本房间配置与时间轴脚本契约盘点", "status": "not_started", "scope": "Spec", "evidence": "待梳理各房间脚本与设备适配范围。" },
-    { "title": "房间交互 UI、剧情与设备联动实现", "status": "not_started", "scope": "Gameplay / UI", "evidence": "待实现并接入自动探索截图。" },
-    { "title": "双宿主验收与真机安全停机检查", "status": "not_started", "scope": "Multi-Host / BLE", "evidence": "待主玩法完成后验收。" }
+    { "title": "男女双版本房间域模型、FunApp 紫罗兰视图与单元测试", "status": "passed", "scope": "Spec / UI", "evidence": "PR #294 + #299 已合入 main，Ubuntu/Windows CI 全绿。" },
+    { "title": "全业务入口总装、剧情联动与 UI 自动探索实图采集", "status": "in_progress", "scope": "Gameplay / UI", "evidence": "待接入主包全业务入口总装并触发自动探索截屏。" },
+    { "title": "双宿主验收与真机安全停机检查", "status": "not_started", "scope": "Multi-Host / BLE", "evidence": "待总装与真机 BLE 联调后验收。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待全业务入口总装并触发自动探索 UI 实图采集"
+  ],
   "snapshots": []
 }

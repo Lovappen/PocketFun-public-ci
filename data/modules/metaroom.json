@@ -6,23 +6,25 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.metaroom",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将 Meta 调校室（live/memo 模式、数值成长规则、场景产品脚本与设备动作映射）重写为独立 Pocket 游戏包。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "独立 Pocket 游戏包已完成实现、单元测试与独立审查，PR #295 已合入 main（ba66fdb9），ubuntu-latest CI Run 51797810934 全绿；待接入宇宙游戏目录与 UI 自动探索实图。",
   "description": "对应原版 Meta 调校室 / 元力补完计划玩法，包含角色实时互动（live）、记忆回放（memo）、设备能力映射与解锁成就。",
-  "latestCommit": null,
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "latestCommit": "ba66fdb9",
+  "latestRunId": "51797810934",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机 / 模拟器" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 单测通过·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机 / 模拟器" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "玩法规格盘点与 Pocket 独立包脚手架", "status": "not_started", "scope": "Spec / Package", "evidence": "待梳理 live/memo 模式、产品数值规则与素材使用边界。" },
-    { "title": "核心界面、live/memo 状态机与设备脚本映射实现", "status": "not_started", "scope": "Gameplay / UI", "evidence": "待接入自动探索截屏与回归单测。" },
-    { "title": "双宿主验证、真机 BLE 停机与统一登录回跳", "status": "not_started", "scope": "Multi-Host / BLE", "evidence": "待主玩法完成后验收。" }
+    { "title": "玩法规格盘点、独立游戏包实现与单元测试", "status": "passed", "scope": "Spec / Package", "evidence": "PR #295 已合入 main（ba66fdb9），独立审查与 ubuntu-latest CI Run 51797810934 全绿。" },
+    { "title": "核心界面接入游戏目录与 UI 自动探索实图采集", "status": "in_progress", "scope": "Gameplay / UI", "evidence": "独立包 live/memo 状态机与设备脚本映射已入仓，待接入主包宇宙目录并触发自动探索截屏。" },
+    { "title": "双宿主验证、真机 BLE 停机与统一登录回跳", "status": "not_started", "scope": "Multi-Host / BLE", "evidence": "待接入游戏目录并完成真机硬件联调后验收。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集"
+  ],
   "snapshots": []
 }

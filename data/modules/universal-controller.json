@@ -7,25 +7,25 @@
   "packageId": "cn.lovappen.pocketfun.unictrl",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 30,
-  "summary": "自由波形控制面板、手动画板、自动模式与带内胆设备姿态联动；已完成首轮功能对齐开发，待合入主线并采集各端 UI 截图。",
+  "progress": 60,
+  "summary": "自由波形控制面板、手动画板与 FunApp 紫罗兰视图及单元测试已通过 PR #291 合入 main（6ca8be05），Explore Run 51772072315 与 Ubuntu/Windows CI 全绿；待全业务入口总装、UI 实图归档与真机 BLE 急停验收。",
   "description": "面向多型号元力设备的通用自由控制器，支持滑杆/手绘波形实时下发、自定义预设保存、多通道联动与紧急停机。",
-  "latestCommit": null,
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "latestCommit": "6ca8be05",
+  "latestRunId": "51772072315",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "开发中", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI/Explore 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
     { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
     { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机 BLE", "renderer": "Pocket Flutter", "environment": "Android 真机" },
     { "platform": "macos", "name": "macOS", "status": "pending", "statusLabel": "待验证", "renderer": "Pocket Flutter", "environment": "macOS 桌面" }
   ],
   "checklist": [
-    { "title": "手绘波形面板、预设列表与导航栈初版实现", "status": "in_progress", "scope": "Guest UI", "evidence": "首轮功能对齐分支开发中，待合入主线。" },
-    { "title": "设备能力 Profile 适配与安全限流下发", "status": "not_started", "scope": "BLE / Capability", "evidence": "待接入底座波形脚本与限流桥接。" },
-    { "title": "全界面自动探索截图与真机急停验收", "status": "not_started", "scope": "Visual / Hardware", "evidence": "待合入主线后触发自动探索截屏。" }
+    { "title": "手绘波形面板、预设列表、FunApp 紫罗兰视图与单元测试", "status": "passed", "scope": "Guest UI", "evidence": "PR #291 已合入 main（6ca8be05），Explore Run 51772072315 与 Ubuntu/Windows CI 全绿。" },
+    { "title": "全业务入口总装与设备能力 Profile 安全限流下发", "status": "in_progress", "scope": "BLE / Capability", "evidence": "业务域视图与状态机已入仓，待接入全业务入口总装并完成限流桥接联调。" },
+    { "title": "全界面 UI 实图采集与真机急停验收", "status": "not_started", "scope": "Visual / Hardware", "evidence": "待全业务入口总装完成后归档多端实图并执行真机急停验收。" }
   ],
   "blockers": [
-    "功能对齐分支待合入主线后纳入自动探索 UI 截屏"
+    "待全业务入口总装后触发自动探索 UI 实图采集与真机 BLE 急停验收"
   ],
   "snapshots": []
 }

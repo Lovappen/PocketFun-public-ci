@@ -6,23 +6,25 @@
   "batchLabel": "批次 3 · 商业化与上线门禁",
   "packageId": "cn.lovappen.pocketfun.commerce",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将 VIP 会员权益、元力币钱包流水、微信/支付宝/Apple IAP 下单支付、恢复购买与退款对账迁移至 PocketFun（强制双重 Review 门禁）。",
+  "status": "in_progress",
+  "progress": 60,
+  "summary": "VIP 会员页、钱包流水、订单支付 FunApp 紫罗兰视图与可计数付费边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入 main（834f8dc2），ubuntu-latest CI Run 51797810934 全绿；待全业务入口总装、UI 实图采集与上线后看护配置。",
   "description": "覆盖商业化全链路 UI 与端侧支付桥接，所有扣费/退款/补偿/重试路径须通过独立双重 Review、合成可计数边界回归及上线后 24 小时看护。",
-  "latestCommit": null,
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "latestCommit": "834f8dc2",
+  "latestRunId": "51797810934",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web (只读预览)", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS (StoreKit IAP)", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter + IAP", "environment": "Sandbox / 真机" },
-    { "platform": "android", "name": "Android (微信/支付宝)", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "隔离测试渠道" }
+    { "platform": "web", "name": "Web (只读预览)", "status": "in_progress", "statusLabel": "双审/CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS (StoreKit IAP)", "status": "pending", "statusLabel": "待总装/Sandbox", "renderer": "Pocket Flutter + IAP", "environment": "Sandbox / 真机" },
+    { "platform": "android", "name": "Android (微信/支付宝)", "status": "pending", "statusLabel": "待总装/隔离渠道", "renderer": "Pocket Flutter", "environment": "隔离测试渠道" }
   ],
   "checklist": [
-    { "title": "VIP 会员页、钱包余额/流水页与订单详情 UI 实现及截屏", "status": "not_started", "scope": "Guest UI", "evidence": "底座已具备支付与订单幂等桥接，待开发业务页面。" },
-    { "title": "下单幂等、取消/超时、重复回调、恢复购买与账单对账回归", "status": "not_started", "scope": "Billing Guard", "evidence": "须使用合成可计数依赖覆盖正常/失败/并发/重投场景。" },
-    { "title": "独立双重 Review、逐渠道放量与上线后 24 小时看护配置", "status": "not_started", "scope": "Release Gate", "evidence": "严格执行扣费变更双审与生产发布检查门禁。" }
+    { "title": "VIP 会员页、钱包余额/流水页与订单详情 FunApp 紫罗兰视图", "status": "passed", "scope": "Guest UI", "evidence": "PR #296 已合入 main（834f8dc2），ubuntu-latest CI Run 51797810934 全绿。" },
+    { "title": "下单幂等、取消/超时、重复回调、恢复购买回归与双人独立审查（A+B）", "status": "passed", "scope": "Billing Guard", "evidence": "PR #296 已通过双人独立付费合规审查 A+B 及合成可计数边界回归单测。" },
+    { "title": "全业务入口总装、UI 实图采集、逐渠道放量与上线后 24 小时看护", "status": "in_progress", "scope": "Release Gate", "evidence": "待全业务总装归档实图，并在生产启用前配置逐渠道放量与 24 小时自动看护。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待全业务入口总装并触发自动探索 UI 实图采集；生产放量前须完成渠道实测与 24 小时看护配置"
+  ],
   "snapshots": []
 }

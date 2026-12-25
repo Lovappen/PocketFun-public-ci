@@ -6,23 +6,25 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.supplydepot",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将元力补给站训练主页、课程计划打卡、设备联动训练与成就体系迁移至 PocketFun。",
+  "status": "in_progress",
+  "progress": 25,
+  "summary": "独立 Pocket 游戏包已在分支 feat/game-supply-depot 提交推送并进入独立审查阶段（R1），尚未合入 main；合入后将接入游戏目录与 UI 自动探索实图。",
   "description": "涵盖训练课程列表、计划任务打卡、进度统计、小游戏入口聚合及设备支持检测。",
   "latestCommit": null,
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "分支独立审查中", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "训练课程、计划任务与服务端 API 契约对齐", "status": "not_started", "scope": "API / Spec", "evidence": "待核对训练接口与权限分级规则。" },
-    { "title": "补给站主页、训练播放与结算 UI 实现及截屏验收", "status": "not_started", "scope": "UI / Gameplay", "evidence": "待接入自动探索截屏。" },
-    { "title": "关联小游戏跳转与设备联动安全门禁", "status": "not_started", "scope": "Integration", "evidence": "待与跳一跳/极限跑酷联调。" }
+    { "title": "训练课程、计划任务独立包实现与 R1 独立审查", "status": "in_progress", "scope": "API / Spec", "evidence": "独立包已在分支 feat/game-supply-depot 提交推送，当前处于独立审查阶段，尚未合入 main。" },
+    { "title": "补给站主页、训练播放与结算 UI 合入主线及截屏验收", "status": "not_started", "scope": "UI / Gameplay", "evidence": "待审查通过合入 main 后接入游戏目录与自动探索截屏。" },
+    { "title": "关联小游戏跳转与设备联动安全门禁", "status": "not_started", "scope": "Integration", "evidence": "待与跳一跳/极限跑酷合入主线后联调。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "独立包分支 feat/game-supply-depot 处于独立审查阶段，尚未合入 main"
+  ],
   "snapshots": []
 }

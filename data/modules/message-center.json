@@ -6,22 +6,24 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.messages",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将消息中心分类收件箱、未读红点角标、系统推送点击深链路由与跨环境推送隔离迁移至 PocketFun。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "分类收件箱、未读红点同步、FunApp 紫罗兰视图与单元测试已通过 PR #294 + #299 合入 main，Ubuntu/Windows CI 全绿；待全业务入口总装、UI 实图采集与真机推送验收。",
   "description": "整合互动提醒、系统公告、活动通知与本地/远端推送角标管理，保证测试/生产环境推送严格隔离与换号注销解绑。",
-  "latestCommit": null,
+  "latestCommit": "f813f8b7",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "APNs / Push", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "厂商推送 / Push", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机推送", "renderer": "APNs / Push", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机推送", "renderer": "厂商推送 / Push", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "消息分类列表、已读同步、红点角标与清空交互 UI", "status": "not_started", "scope": "Guest UI", "evidence": "底座已具备消息与推送角标桥接，待接入业务页面与截屏。" },
-    { "title": "推送注册/换号解绑、环境隔离与点击深链路由验收", "status": "not_started", "scope": "Push / DeepLink", "evidence": "待移动真机验证并装隔离。" }
+    { "title": "消息分类列表、已读同步、FunApp 紫罗兰视图与单元测试", "status": "passed", "scope": "Guest UI", "evidence": "PR #294 + #299 已合入 main，Ubuntu/Windows CI 全绿。" },
+    { "title": "全业务入口总装、UI 实图采集与推送换号解绑/深链验收", "status": "in_progress", "scope": "Push / DeepLink", "evidence": "待接入全业务总装入口、归档 UI 实图并完成移动真机推送验证。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待全业务入口总装并触发自动探索 UI 实图采集"
+  ],
   "snapshots": []
 }

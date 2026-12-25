@@ -6,24 +6,26 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.firespark",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将元力火种互动视频流、TSD 波形轨同步播放、投屏/全屏手势与设备适配迁移至 PocketFun。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "互动视频流、TSD 波形轨控制、FunApp 紫罗兰视图与单元测试已通过 PR #294 + #299 合入 main，Ubuntu/Windows CI 全绿；待全业务入口总装、UI 实图采集与真机播放器联调。",
   "description": "承接广场视频内容流与边看边玩体验，支持音视频时间轴与压缩 TSD 波形轨精准同步、设备标签筛选及倍速/拖动重同步。",
-  "latestCommit": null,
+  "latestCommit": "f813f8b7",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" },
-    { "platform": "macos", "name": "macOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "macOS 桌面" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" },
+    { "platform": "macos", "name": "macOS", "status": "pending", "statusLabel": "待总装/验证", "renderer": "Pocket Flutter", "environment": "macOS 桌面" }
   ],
   "checklist": [
-    { "title": "视频流列表、播放器表面接入与 TSD 波形轨同步", "status": "not_started", "scope": "Media / Wave", "evidence": "底座已具备媒体同步与脚本播放器桥接，待开发业务 UI。" },
-    { "title": "倍速/快进重同步、切后台停机与弱网缓冲降级", "status": "not_started", "scope": "Playback / BLE", "evidence": "待真机视频与设备联合验收。" },
-    { "title": "自动化 UI 截屏与布局体检接入", "status": "not_started", "scope": "Visual QA", "evidence": "待合入主线后接入自动探索。" }
+    { "title": "视频流列表、TSD 波形轨控制、FunApp 紫罗兰视图与单元测试", "status": "passed", "scope": "Media / Wave", "evidence": "PR #294 + #299 已合入 main，Ubuntu/Windows CI 全绿。" },
+    { "title": "全业务入口总装与自动化 UI 实图采集", "status": "in_progress", "scope": "Visual QA", "evidence": "待接入主包全业务入口总装并触发自动探索截屏。" },
+    { "title": "倍速/快进重同步、切后台停机与弱网缓冲真机验收", "status": "not_started", "scope": "Playback / BLE", "evidence": "待真机视频与 BLE 设备联合验收。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待全业务入口总装并触发自动探索 UI 实图采集"
+  ],
   "snapshots": []
 }

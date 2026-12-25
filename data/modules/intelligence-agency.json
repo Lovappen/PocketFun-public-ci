@@ -6,22 +6,24 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.intel",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将元力情报局官方资讯流、版本公告、角色情报详情与首页弹窗跳转迁移至 PocketFun。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "情报资讯流、图文详情、FunApp 紫罗兰视图与单元测试已通过 PR #294 + #299 合入 main，Ubuntu/Windows CI 全绿；待全业务入口总装与 UI 实图采集。",
   "description": "承接官方内容发布、版本更新说明、活动预热与图文详情浏览。",
-  "latestCommit": null,
+  "latestCommit": "f813f8b7",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "情报列表、图文详情与首页公告弹窗 UI 实现", "status": "not_started", "scope": "Guest UI", "evidence": "待启动开发并接入自动探索截屏。" },
-    { "title": "富文本安全渲染与站内深链跳转白名单校验", "status": "not_started", "scope": "Security / DeepLink", "evidence": "待联调深链路由。" }
+    { "title": "情报列表、图文详情、FunApp 紫罗兰视图与单元测试", "status": "passed", "scope": "Guest UI", "evidence": "PR #294 + #299 已合入 main，Ubuntu/Windows CI 全绿。" },
+    { "title": "全业务入口总装、UI 实图采集与站内深链白名单联调", "status": "in_progress", "scope": "Security / DeepLink", "evidence": "待接入全业务总装入口并归档自动探索 UI 实图。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待全业务入口总装并触发自动探索 UI 实图采集"
+  ],
   "snapshots": []
 }

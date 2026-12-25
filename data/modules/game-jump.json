@@ -6,22 +6,24 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.jump",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将补给站小游戏「跳一跳」重构为独立 Pocket 游戏包（Web Three.js / 非 Web ThreeRT 或轻量 2.5D 渲染）。",
+  "status": "in_progress",
+  "progress": 25,
+  "summary": "独立 Pocket 游戏包已在分支 feat/game-jump 提交推送并进入独立审查阶段（R1），尚未合入 main；合入后将接入游戏目录与 UI 自动探索实图。",
   "description": "蓄力跳跃节奏小游戏，支持触控/设备输入联动、连击计分、排行榜结算与跨宿主独立运行。",
   "latestCommit": null,
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "WebGL2 / Pocket", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket ThreeRT / 2D", "environment": "iOS 模拟器 / 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket ThreeRT / 2D", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "分支独立审查中", "renderer": "WebGL2 / Pocket", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket ThreeRT / 2D", "environment": "iOS 模拟器 / 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket ThreeRT / 2D", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "蓄力跳跃物理、平台生成与确定性回放单测", "status": "not_started", "scope": "Gameplay", "evidence": "待建立独立包与固定步测试。" },
-    { "title": "跨端渲染出图、自动截屏与结算接口联调", "status": "not_started", "scope": "UI / Visual", "evidence": "待接入 Dashboard 视觉对比。" }
+    { "title": "蓄力跳跃物理、平台生成、确定性回放单测与 R1 独立审查", "status": "in_progress", "scope": "Gameplay", "evidence": "独立包已在分支 feat/game-jump 提交推送，当前处于独立审查阶段，尚未合入 main。" },
+    { "title": "跨端渲染出图、自动截屏与结算接口联调", "status": "not_started", "scope": "UI / Visual", "evidence": "待审查通过合入 main 后接入目录与 Dashboard 视觉对比。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "独立包分支 feat/game-jump 处于独立审查阶段，尚未合入 main"
+  ],
   "snapshots": []
 }

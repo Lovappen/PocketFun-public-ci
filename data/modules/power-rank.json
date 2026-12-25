@@ -6,22 +6,24 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.rank",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将元力排行榜、角色应援冲榜、设备绑定前后成就统计与徽章墙迁移至 PocketFun。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "排行榜列表、成就徽章墙、FunApp 紫罗兰视图与单元测试已通过 PR #294 + #299 合入 main，Ubuntu/Windows CI 全绿；待全业务入口总装与 UI 实图采集。",
   "description": "整合设备页元力榜入口、周期榜单、成就进度统计与合规权限分级控制（未绑定设备与 U0–U4 展示规则一致）。",
-  "latestCommit": null,
+  "latestCommit": "f813f8b7",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待总装/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "排行榜列表、个人名次条与成就徽章墙 UI", "status": "not_started", "scope": "Guest UI", "evidence": "底座已具备榜单展示校验能力，待开发页面 UI 并截屏。" },
-    { "title": "权限等级门禁与未绑定设备成就隐藏规则回归", "status": "not_started", "scope": "Business Rules", "evidence": "待测试环境只读场景核验。" }
+    { "title": "排行榜列表、个人名次条、FunApp 紫罗兰视图与单元测试", "status": "passed", "scope": "Guest UI", "evidence": "PR #294 + #299 已合入 main，Ubuntu/Windows CI 全绿。" },
+    { "title": "全业务入口总装、UI 实图采集与权限等级/未绑定规则回归", "status": "in_progress", "scope": "Business Rules", "evidence": "待接入全业务总装入口、归档 UI 实图并核验只读场景规则。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待全业务入口总装并触发自动探索 UI 实图采集"
+  ],
   "snapshots": []
 }

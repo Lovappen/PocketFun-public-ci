@@ -6,22 +6,25 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.posegacha",
   "hasUi": true,
-  "status": "not_started",
-  "progress": 0,
-  "summary": "待启动迁移占位：将 Pose 扭蛋机趣味抽签与设备互动玩法迁移为独立 Pocket 小游戏包。",
+  "status": "in_progress",
+  "progress": 55,
+  "summary": "独立 Pocket 游戏包已完成实现、单元测试与独立审查，PR #297 已合入 main（123ee117），ubuntu-latest CI Run 51797810934 全绿；待接入宇宙游戏目录与 UI 自动探索实图。",
   "description": "轻量互动抽签小游戏，包含扭蛋动画、结果卡片展示、历史收藏与可选设备反馈联动。",
-  "latestCommit": null,
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T07:12:00Z",
+  "latestCommit": "123ee117",
+  "latestRunId": "51797810934",
+  "updatedAt": "2026-12-25T14:30:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待启动", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "CI 单测通过·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "扭蛋抽签逻辑、动效与结果页 UI 实现", "status": "not_started", "scope": "Gameplay / UI", "evidence": "待启动独立包开发并接入截屏验收。" },
-    { "title": "多端适配与可选设备联动验收", "status": "not_started", "scope": "Multi-Platform", "evidence": "待完成后补验。" }
+    { "title": "独立游戏包、扭蛋抽签逻辑与单元测试", "status": "passed", "scope": "Gameplay / Package", "evidence": "PR #297 已合入 main（123ee117），独立审查与 ubuntu-latest CI Run 51797810934 全绿。" },
+    { "title": "动效结果页接入游戏目录与 UI 自动探索截屏", "status": "in_progress", "scope": "Gameplay / UI", "evidence": "独立包核心界面已合入主线，待接入宇宙游戏目录并采集实图。" },
+    { "title": "多端适配与可选设备联动验收", "status": "not_started", "scope": "Multi-Platform", "evidence": "待接入目录后补验移动真机与设备反馈。" }
   ],
-  "blockers": [],
+  "blockers": [
+    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集"
+  ],
   "snapshots": []
 }
