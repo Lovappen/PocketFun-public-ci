@@ -110,8 +110,9 @@ jobs:
                 USERPROFILE HOMEDRIVE HOMEPATH APPDATA LOCALAPPDATA PROGRAMDATA \
                 ProgramFiles PROGRAMFILES 'ProgramFiles(x86)' 'PROGRAMFILES(X86)' ProgramW6432 PROGRAMW6432 TEMP TMP \
                 NUMBER_OF_PROCESSORS PROCESSOR_ARCHITECTURE; do
-              if [[ -n "${!name-}" ]]; then
-                isolated+=("${name}=${!name}")
+              val="$(printenv "$name" 2>/dev/null || true)"
+              if [[ -n "$val" ]]; then
+                isolated+=("${name}=${val}")
               fi
             done
           fi
