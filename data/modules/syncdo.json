@@ -7,26 +7,71 @@
   "packageId": "cn.lovappen.pocketfun.syncdo",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 68,
-  "summary": "PR #311（938cbd67）已合入 main：完成 SyncDo 桌面工作区 3 标签业务域（本地视频同步、屏幕/窗口授权采集追踪叠层、波形脚本播放）、单一 GATT 独占会话仲裁、安全上限硬件停机钳位及急停/断连/退场/切号全链路并发守卫，并接入 BusinessDomainsHost 与设备 Tab 0 入口；待自动探索补采实图与真机固件轨迹对照验收。",
+  "progress": 75,
+  "summary": "SyncDo 桌面工作区（本地视频同步 / 屏幕采集追踪叠层 / 波形脚本播放三标签、单一 GATT 独占仲裁、安全上限停机钳位与全链路并发守卫）已由 PR #311（938cbd67）合入 main 并接入 Tab 0 与 BusinessDomainsHost；Run 51844153712（8331e1d2）已采集并发布实时 Web 工作区截图（syncdo_workspace_home.png），Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 + 1,621 项 Flutter 单测 100% 绿灯；待真机固件轨迹映射对照验收。",
   "description": "Windows / macOS 内置 SyncDo 工作区（严格排除 Electron）。提供本地视频解码、窗口/屏幕授权采集、运动追踪叠层、设备映射输出与与设备页共享的单一 GATT 独占会话。",
-  "latestCommit": "938cbd67",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T19:10:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
-    { "platform": "macos", "name": "macOS (arm64)", "status": "in_progress", "statusLabel": "工作区已入仓·待实机联调", "renderer": "Pocket Flutter + WKWebView(受限)", "environment": "GitHub macos-latest" },
-    { "platform": "windows", "name": "Windows (x64)", "status": "in_progress", "statusLabel": "工作区已入仓·待实机联调", "renderer": "Pocket Flutter + WebView2(受限)", "environment": "GitHub windows-2022" },
-    { "platform": "linux", "name": "Linux (x64)", "status": "pending", "statusLabel": "首批仅宿主冒烟", "renderer": "Pocket Flutter", "environment": "产品功能单列验收" }
+    {
+      "platform": "macos",
+      "name": "macOS (arm64)",
+      "status": "in_progress",
+      "statusLabel": "工作区已入仓·待实机联调",
+      "renderer": "Pocket Flutter + WKWebView(受限)",
+      "environment": "GitHub macos-latest"
+    },
+    {
+      "platform": "windows",
+      "name": "Windows (x64)",
+      "status": "in_progress",
+      "statusLabel": "工作区已入仓·待实机联调",
+      "renderer": "Pocket Flutter + WebView2(受限)",
+      "environment": "GitHub windows-2022"
+    },
+    {
+      "platform": "linux",
+      "name": "Linux (x64)",
+      "status": "pending",
+      "statusLabel": "首批仅宿主冒烟",
+      "renderer": "Pocket Flutter",
+      "environment": "产品功能单列验收"
+    }
   ],
   "checklist": [
-    { "title": "原生 Pocket Flutter 桌面薄宿主 QJBC/PAK 加载与 Release 构建", "status": "passed", "scope": "macOS / Windows / Linux", "evidence": "ci.yml 已验证 Windows / Ubuntu Release 产物与 Pocket DLL/SO 非空及 Debug 冒烟。" },
-    { "title": "底层媒体同步、波形脚本播放与屏幕捕获状态能力桥接", "status": "passed", "scope": "Foundation SDK", "evidence": "媒体同步、脚本播放与屏幕捕获桥接及单测已合入主线。" },
-    { "title": "SyncDo 桌面工作区 3 标签业务域（本地视频同步、屏幕/窗口授权采集追踪叠层、波形脚本播放）及 Tab 0 / BusinessDomainsHost 接线", "status": "passed", "scope": "Workspace UI", "evidence": "PR #311（938cbd67）已合入 main，完成三标签工作区视图、BusinessDomainsHost 挂载与设备 Tab 0 入口接入。" },
-    { "title": "单一 GATT 独占会话仲裁、安全上限硬件停机钳位、急停/断连/退场/切号全链路并发守卫与自动截屏验收", "status": "in_progress", "scope": "Safety / GATT", "evidence": "PR #311（938cbd67）已完成独占会话仲裁、安全上限停机钳位及全链路并发守卫实现与单测；自动探索脚本已新增入口映射，待补采实图。" },
-    { "title": "与旧 SyncDo 同素材/同固件轨迹映射对照及真机 BLE 独占租约实测验收", "status": "not_started", "scope": "Parity / Hardware", "evidence": "待桌面媒体插件与真机固件轨迹映射实机对比联调。" }
+    {
+      "title": "原生 Pocket Flutter 桌面薄宿主 QJBC/PAK 加载与 Release 构建",
+      "status": "passed",
+      "scope": "macOS / Windows / Linux",
+      "evidence": "ci.yml 已验证 Windows / Ubuntu Release 产物与 Pocket DLL/SO 非空及 Debug 冒烟。"
+    },
+    {
+      "title": "底层媒体同步、波形脚本播放与屏幕捕获状态能力桥接",
+      "status": "passed",
+      "scope": "Foundation SDK",
+      "evidence": "媒体同步、脚本播放与屏幕捕获桥接及单测已合入主线。"
+    },
+    {
+      "title": "SyncDo 桌面工作区 3 标签业务域（本地视频同步、屏幕/窗口授权采集追踪叠层、波形脚本播放）及 Tab 0 / BusinessDomainsHost 接线",
+      "status": "passed",
+      "scope": "Workspace UI",
+      "evidence": "PR #311（938cbd67）已合入 main，完成三标签工作区视图、BusinessDomainsHost 挂载与设备 Tab 0 入口接入。"
+    },
+    {
+      "title": "单一 GATT 独占会话仲裁、安全上限硬件停机钳位、急停/断连/退场/切号全链路并发守卫与自动截屏验收",
+      "status": "passed",
+      "scope": "Safety / GATT",
+      "evidence": "PR #311（938cbd67）完成独占会话仲裁、安全上限停机钳位与并发守卫单测；Run 51844153712 已采集并发布 syncdo_workspace_home.png 实图，双平台 CI（51851618633 / 51851623041）100% 绿灯。"
+    },
+    {
+      "title": "与旧 SyncDo 同素材/同固件轨迹映射对照及真机 BLE 独占租约实测验收",
+      "status": "not_started",
+      "scope": "Parity / Hardware",
+      "evidence": "待桌面媒体插件与真机固件轨迹映射实机对比联调。"
+    }
   ],
   "blockers": [
-    "待触发 explore-and-publish 采集 SyncDo 桌面工作区 Web 自动探索实图",
     "待真机固件轨迹映射对照实测，以及 macOS 公证签名与 Windows 真实交互式 OS 焦点补充"
   ],
   "snapshots": []

@@ -7,20 +7,51 @@
   "packageId": "cn.lovappen.pocketfun.rank",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 68,
-  "summary": "排行榜列表、成就徽章墙与隐私设置视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成设备页元力榜与 BusinessDomainsHost 5 Tab 导航及会话隔离总装；待自动探索采集 UI 实图。",
+  "progress": 74,
+  "summary": "排行榜列表、成就徽章墙与隐私设置视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成设备页元力榜与 BusinessDomainsHost 5 Tab 导航及会话隔离总装；待自动探索采集 UI 实图；Run 51844153712 已采集并发布实时二级页面截图（power_rank_list），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯。",
   "description": "整合设备页元力榜入口、周期榜单、成就进度统计与合规权限分级控制（未绑定设备与 U0–U4 展示规则一致）。",
-  "latestCommit": "163efa64",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已接线总装·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·二级页实图已采",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待真机",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待真机",
+      "renderer": "Pocket Flutter",
+      "environment": "Android 真机"
+    }
   ],
   "checklist": [
-    { "title": "排行榜列表、个人名次条、紫罗兰视图与 5 Tab 宿主总装接线", "status": "passed", "scope": "Guest UI", "evidence": "PR #294 + #299 合入视图与单测，PR #302（163efa64）已完成设备页元力榜与 BusinessDomainsHost 接线。" },
-    { "title": "UI 自动探索实图采集与权限等级/未绑定规则回归", "status": "in_progress", "scope": "Business Rules", "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 归档实图并核验只读场景规则。" }
+    {
+      "title": "排行榜列表、个人名次条、紫罗兰视图与 5 Tab 宿主总装接线",
+      "status": "passed",
+      "scope": "Guest UI",
+      "evidence": "PR #294 + #299 合入视图与单测，PR #302（163efa64）已完成设备页元力榜与 BusinessDomainsHost 接线。"
+    },
+    {
+      "title": "UI 自动探索实图采集与权限等级/未绑定规则回归",
+      "status": "in_progress",
+      "scope": "Business Rules",
+      "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 归档实图并核验只读场景规则。"
+    }
   ],
   "blockers": [
     "待运行 explore-and-publish 采集二级页 UI 实图"

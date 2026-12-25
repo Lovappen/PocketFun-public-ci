@@ -7,22 +7,65 @@
   "packageId": "cn.lovappen.pocketfun.firespark",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 68,
-  "summary": "互动视频流、TSD 波形轨控制与紫罗兰视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与会话隔离总装；待自动探索采集 UI 实图与真机播放器联调。",
+  "progress": 74,
+  "summary": "互动视频流、TSD 波形轨控制与紫罗兰视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与会话隔离总装；待自动探索采集 UI 实图与真机播放器联调；Run 51844153712 已采集并发布实时二级页面截图（meta_fire_spark_list），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯。",
   "description": "承接广场视频内容流与边看边玩体验，支持音视频时间轴与压缩 TSD 波形轨精准同步、设备标签筛选及倍速/拖动重同步。",
-  "latestCommit": "163efa64",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已接线总装·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "Android 真机" },
-    { "platform": "macos", "name": "macOS", "status": "pending", "statusLabel": "待验证", "renderer": "Pocket Flutter", "environment": "macOS 桌面" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·二级页实图已采",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待真机",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待真机",
+      "renderer": "Pocket Flutter",
+      "environment": "Android 真机"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "pending",
+      "statusLabel": "待验证",
+      "renderer": "Pocket Flutter",
+      "environment": "macOS 桌面"
+    }
   ],
   "checklist": [
-    { "title": "视频流列表、TSD 波形轨控制、紫罗兰视图与 5 Tab 宿主总装接线", "status": "passed", "scope": "Media / Wave", "evidence": "PR #294 + #299 合入视图与单测，PR #302（163efa64）已完成内容域 BusinessDomainsHost 接线与会话隔离。" },
-    { "title": "自动化 UI 二级页实图采集", "status": "in_progress", "scope": "Visual QA", "evidence": "已接入自动探索脚本子页路径，待下一轮 explore-and-publish 自动截屏归档。" },
-    { "title": "倍速/快进重同步、切后台停机与弱网缓冲真机验收", "status": "not_started", "scope": "Playback / BLE", "evidence": "待真机视频与 BLE 设备联合验收。" }
+    {
+      "title": "视频流列表、TSD 波形轨控制、紫罗兰视图与 5 Tab 宿主总装接线",
+      "status": "passed",
+      "scope": "Media / Wave",
+      "evidence": "PR #294 + #299 合入视图与单测，PR #302（163efa64）已完成内容域 BusinessDomainsHost 接线与会话隔离。"
+    },
+    {
+      "title": "自动化 UI 二级页实图采集",
+      "status": "in_progress",
+      "scope": "Visual QA",
+      "evidence": "已接入自动探索脚本子页路径，待下一轮 explore-and-publish 自动截屏归档。"
+    },
+    {
+      "title": "倍速/快进重同步、切后台停机与弱网缓冲真机验收",
+      "status": "not_started",
+      "scope": "Playback / BLE",
+      "evidence": "待真机视频与 BLE 设备联合验收。"
+    }
   ],
   "blockers": [
     "待运行 explore-and-publish 采集二级页 UI 实图并补验真机播放器与 BLE 联动"

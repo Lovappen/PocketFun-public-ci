@@ -7,21 +7,63 @@
   "packageId": "cn.lovappen.toyc",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 72,
-  "summary": "独立 Pocket 游戏包已完成实现与独立审查（PR #304 / 6d61980b），并经 PR #309（97c39a3e）正式注册至 pocket.system.json 与宇宙 Tab 可启动目录；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏真实 Web 首屏截图采集与发布；待真机硬件联调与深度交互实测。",
+  "progress": 78,
+  "summary": "独立 Pocket 游戏包已完成实现、宇宙目录注册（PR #309）与原生 Flutter 通用 BLE 游戏设备租约桥接（PR #313 / 3f94f780）；PR #317（06d6f970）后 Ubuntu（Run 51851618633）与 Windows（Run 51851623041）全量 14 包 + 1,621 项 Flutter 宿主单测双平台 CI 100% 绿灯，Run 51844153712 已稳定采集并发布实时 Web 首屏截图；待真机 BLE 硬件联调与深度玩法实测。",
   "description": "覆盖男女版曲库浏览、音频实时包络分析/预置节拍脚本回放、设备律动联动及奖励曲目解锁。",
-  "latestCommit": "938cbd67",
-  "latestRunId": "51830253686",
-  "updatedAt": "2026-12-25T19:10:00Z",
+  "latestCommit": "06d6f970",
+  "latestRunId": "51851618633",
+  "updatedAt": "2026-12-25T21:52:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "ready", "statusLabel": "双平台 CI 全绿·Web 首屏已采", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机联调", "renderer": "Pocket Flutter", "environment": "iOS 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机联调", "renderer": "Pocket Flutter", "environment": "Android 真机" }
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "双平台 CI 全绿·Web 首屏已采",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub Chromium"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待真机联调",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待真机联调",
+      "renderer": "Pocket Flutter",
+      "environment": "Android 真机"
+    }
   ],
   "checklist": [
-    { "title": "曲库加载、时间轴节拍解析、独立包实现与 R1 独立审查", "status": "passed", "scope": "Audio / Script", "evidence": "PR #304（6d61980b）已合入 main；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑。" },
-    { "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集", "status": "passed", "scope": "UI / Visual", "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。" },
-    { "title": "真机音频播放同步、设备节拍输出与暂停/切后台安全停机实测", "status": "not_started", "scope": "UI / BLE", "evidence": "待真机硬件 BLE 联调与深度播放交互实测验收。" }
+    {
+      "title": "曲库加载、时间轴节拍解析、独立包实现与 R1 独立审查",
+      "status": "passed",
+      "scope": "Audio / Script",
+      "evidence": "PR #304（6d61980b）已合入 main；PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑。"
+    },
+    {
+      "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集",
+      "status": "passed",
+      "scope": "UI / Visual",
+      "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。"
+    },
+    {
+      "title": "原生 Flutter 通用 BLE 游戏设备租约桥接与载荷单测",
+      "status": "passed",
+      "scope": "Native BLE Bridge",
+      "evidence": "PR #313（3f94f780）合入 standalone_game_device 租约桥接与单测；双平台 14 包 CI（Run 51851618633 / 51851623041）100% 通过。"
+    },
+    {
+      "title": "真机音频播放同步、设备节拍输出与暂停/切后台安全停机实测",
+      "status": "not_started",
+      "scope": "UI / BLE",
+      "evidence": "待真机硬件 BLE 联调与深度播放交互实测验收。"
+    }
   ],
   "blockers": [
     "待真机硬件 BLE 联调与多端深度交互实测"
