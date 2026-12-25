@@ -6,44 +6,47 @@ import {
   fetchJson,
   fmtMetricVal,
   fmtTime,
-  getRootPrefix,
   isFiniteNum,
-  mountSidebar,
   resolveSitePath,
   statusBadge,
 } from "./nav.js";
 import { mountVisualSection } from "./visual-compare.js";
 
-const SAFE_MODULE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+export const SAFE_MODULE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
-async function initModulePage() {
-  const rawId = document.documentElement.dataset.module || new URLSearchParams(location.search).get("id") || "";
-  const moduleId = SAFE_MODULE_ID_RE.test(rawId) ? rawId : "";
-  const rootEl = document.getElementById("module-root");
-  await mountSidebar(moduleId);
-
+/**
+ * Renders a single module acceptance view into `rootEl` without touching
+ * the persistent sidebar. Returns `{ title, cleanup }`.
+ */
+export async function renderModuleView(rawId) {
+  const moduleId = SAFE_MODULE_ID_RE.test(rawId || "") ? rawId : "";
   if (!moduleId) {
-    rootEl.replaceChildren(el("div", { class: "banner error" }, "未指定有效的模块 ID。"));
-    return;
+    return {
+      node: el("div", { class: "banner error" }, "未指定有效的模块 ID。"),
+      title: "PocketFun 验收大盘",
+      cleanup: () => {},
+    };
   }
 
   let mod;
   try {
     mod = await fetchJson(`data/modules/${moduleId}.json`);
   } catch (err) {
-    rootEl.replaceChildren(el("div", { class: "banner error" }, `无法加载模块验收数据（${moduleId}）：${err?.message || "未知错误"}`));
-    return;
+    return {
+      node: el("div", { class: "banner error" }, `无法加载模块验收数据（${moduleId}）：${err?.message || "未知错误"}`),
+      title: `${moduleId} · PocketFun 验收大盘`,
+      cleanup: () => {},
+    };
   }
 
-  document.title = `${mod.title} · PocketFun 项目验收 Dashboard`;
   const checklist = Array.isArray(mod.checklist) ? mod.checklist : [];
   const passedChecks = checklist.filter((c) => c.status === "accepted" || c.status === "passed").length;
   const computedProgress = typeof mod.progress === "number" ? mod.progress : (checklist.length ? Math.round((passedChecks / checklist.length) * 100) : 0);
   const fresh = computeFreshness(mod);
 
-  rootEl.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  let visualCleanup = () => {};
 
-  // Hero
   const actions = el("div", { class: "hero-actions" });
   if (mod.demoUrl) {
     actions.append(
@@ -55,64 +58,65 @@ async function initModulePage() {
       el("a", { class: "btn", href: resolveSitePath(mod.diagUrl), target: "_blank", rel: "noopener" }, "性能诊断模式 (?perf) ↗"),
     );
   }
-  actions.append(el("a", { class: "btn", href: getRootPrefix() }, "← 返回总览"));
+  actions.append(el("a", { class: "btn", href: resolveSitePath(""), "data-spa-nav": "overview" }, "← 返回总览"));
 
-  const hero = el(
-    "section",
-    { class: "page-hero" },
+  frag.append(
     el(
-      "div",
-      { class: "hero-top" },
+      "section",
+      { class: "page-hero" },
       el(
         "div",
-        { class: "hero-title-group" },
+        { class: "hero-top" },
         el(
           "div",
-          { class: "hero-breadcrumb" },
-          el("a", { href: getRootPrefix() }, "PocketFun 验收大盘"),
-          " / ",
-          el("span", {}, CATEGORY_META[mod.category]?.label || mod.category),
-          mod.packageId ? el("code", { style: { marginLeft: "6px" } }, mod.packageId) : null,
+          { class: "hero-title-group" },
+          el(
+            "div",
+            { class: "hero-breadcrumb" },
+            el("a", { href: resolveSitePath(""), "data-spa-nav": "overview" }, "PocketFun 验收大盘"),
+            " / ",
+            el("span", {}, CATEGORY_META[mod.category]?.label || mod.category),
+            mod.packageId ? el("code", { style: { marginLeft: "6px" } }, mod.packageId) : null,
+          ),
+          el(
+            "h1",
+            { class: "hero-title" },
+            mod.title,
+            statusBadge(mod.status),
+            mod.hasUi ? el("span", { class: `badge ${fresh.state === "fresh" ? "accepted" : (mod.status === "not_started" ? "muted" : "warn")}` }, mod.status === "not_started" && fresh.state !== "fresh" ? "待启动" : fresh.label) : el("span", { class: "badge purple" }, "非 UI 底座模块"),
+          ),
+          el("p", { class: "hero-desc" }, mod.description || mod.summary || ""),
         ),
-        el(
-          "h1",
-          { class: "hero-title" },
-          mod.title,
-          statusBadge(mod.status),
-          mod.hasUi ? el("span", { class: `badge ${fresh.state === "fresh" ? "accepted" : "warn"}` }, fresh.label) : el("span", { class: "badge purple" }, "非 UI 底座模块"),
-        ),
-        el("p", { class: "hero-desc" }, mod.description || mod.summary || ""),
+        actions,
       ),
-      actions,
-    ),
-    el(
-      "div",
-      { style: { marginTop: "14px", maxWidth: "460px" } },
       el(
         "div",
-        { class: "inline-row", style: { justifyContent: "space-between", fontSize: "12px", color: "var(--muted)", marginBottom: "5px" } },
-        el("span", {}, `模块验收进度（${passedChecks}/${checklist.length} 项通过）`),
-        el("strong", { style: { color: "var(--text)" } }, `${computedProgress}%`),
+        { style: { marginTop: "14px", maxWidth: "460px" } },
+        el(
+          "div",
+          { class: "inline-row", style: { justifyContent: "space-between", fontSize: "12px", color: "var(--muted)", marginBottom: "5px" } },
+          el("span", {}, `模块验收进度（${passedChecks}/${checklist.length} 项通过）`),
+          el("strong", { style: { color: "var(--text)" } }, `${computedProgress}%`),
+        ),
+        el("div", { class: "progress-track" }, el("div", { class: `progress-fill${mod.status === "blocked" ? " danger" : ""}`, style: { width: `${computedProgress}%` } })),
       ),
-      el("div", { class: "progress-track" }, el("div", { class: `progress-fill${mod.status === "blocked" ? " danger" : ""}`, style: { width: `${computedProgress}%` } })),
-    ),
-    el(
-      "div",
-      { class: "hero-meta-row" },
-      el("span", {}, "所属批次：", el("strong", {}, mod.batchLabel || mod.batch || "—")),
-      el("span", {}, "最近提交：", el("code", {}, mod.latestCommit || "—")),
-      el("span", {}, "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
-      el("span", {}, "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
+      el(
+        "div",
+        { class: "hero-meta-row" },
+        el("span", {}, "所属批次：", el("strong", {}, mod.batchLabel || mod.batch || "—")),
+        el("span", {}, "最近提交：", el("code", {}, mod.latestCommit || "—")),
+        el("span", {}, "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
+        el("span", {}, "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
+      ),
     ),
   );
-  rootEl.append(hero);
 
   if (mod.banner) {
-    rootEl.append(el("div", { class: "banner info", role: "status" }, mod.banner));
+    frag.append(el("div", { class: "banner info", role: "status" }, mod.banner));
   }
   if (mod.hasUi && fresh.state !== "fresh") {
     if (mod.status === "not_started") {
-      rootEl.append(
+      frag.append(
         el(
           "div",
           { class: "banner info", role: "status" },
@@ -120,7 +124,7 @@ async function initModulePage() {
         ),
       );
     } else {
-      rootEl.append(
+      frag.append(
         el(
           "div",
           { class: "banner", role: "status" },
@@ -132,10 +136,9 @@ async function initModulePage() {
     }
   }
 
-  // Exploration / Layout Doctor summary (if present)
   if (mod.exploration) {
     const ex = mod.exploration;
-    rootEl.append(
+    frag.append(
       el(
         "section",
         { class: "section-card" },
@@ -157,10 +160,9 @@ async function initModulePage() {
     );
   }
 
-  // UI Visual Section (for UI modules)
   if (mod.hasUi) {
     const visualHost = el("div", {});
-    rootEl.append(
+    frag.append(
       el(
         "section",
         { class: "section-card", id: "sec-visual" },
@@ -173,10 +175,9 @@ async function initModulePage() {
         visualHost,
       ),
     );
-    mountVisualSection(visualHost, mod);
+    visualCleanup = mountVisualSection(visualHost, mod);
   }
 
-  // Platform Matrix Table
   const platforms = Array.isArray(mod.platforms) ? mod.platforms : [];
   if (platforms.length > 0) {
     const tbody = el("tbody", {});
@@ -203,7 +204,7 @@ async function initModulePage() {
         ),
       );
     }
-    rootEl.append(
+    frag.append(
       el(
         "section",
         { class: "section-card" },
@@ -222,7 +223,6 @@ async function initModulePage() {
     );
   }
 
-  // Non-UI / Engineering Highlights (if present)
   if (Array.isArray(mod.highlights) && mod.highlights.length > 0) {
     const kpiGrid = el("div", { class: "kpi-grid", style: { marginBottom: "0" } });
     for (const h of mod.highlights) {
@@ -236,7 +236,7 @@ async function initModulePage() {
         ),
       );
     }
-    rootEl.append(
+    frag.append(
       el(
         "section",
         { class: "section-card" },
@@ -246,7 +246,6 @@ async function initModulePage() {
     );
   }
 
-  // Acceptance Checklist
   if (checklist.length > 0) {
     const tbody = el("tbody", {});
     for (const item of checklist) {
@@ -261,7 +260,7 @@ async function initModulePage() {
         ),
       );
     }
-    rootEl.append(
+    frag.append(
       el(
         "section",
         { class: "section-card" },
@@ -285,13 +284,12 @@ async function initModulePage() {
     );
   }
 
-  // Blockers
   if (Array.isArray(mod.blockers) && mod.blockers.length > 0) {
     const list = el("ul", { class: "blocker-list" });
     for (const b of mod.blockers) {
       list.append(el("li", { class: "blocker-item" }, el("span", {}, b)));
     }
-    rootEl.append(
+    frag.append(
       el(
         "section",
         { class: "section-card" },
@@ -301,9 +299,15 @@ async function initModulePage() {
     );
   }
 
-  rootEl.append(
+  frag.append(
     el("footer", { class: "footer-note" }, mod.notes || "所有验收截图与指标均来自 GitHub-hosted Actions 隔离环境中的合成测试回放，不含私有源码或真实用户数据。"),
   );
-}
 
-initModulePage();
+  const wrapper = el("div", { class: "module-view" }, frag);
+  return {
+    node: wrapper,
+    title: `${mod.title} · PocketFun 项目验收 Dashboard`,
+    shortTitle: mod.title,
+    cleanup: visualCleanup,
+  };
+}
