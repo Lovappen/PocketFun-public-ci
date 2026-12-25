@@ -70,11 +70,11 @@ const TAB_SECONDARY_ROUTES = {
       label: "女王的秘密花园（房间列表）",
       subEntries: [
         {
-          texts: ["角色召唤图鉴"],
+          texts: ["角色召唤图鉴 · NEW", "角色召唤图鉴"],
           moduleId: "character-summon",
           sceneKey: "character_summon_catalog",
           label: "元梦天使 · 角色召唤图鉴",
-          popsOwnRoute: true,
+          popsOwnRoute: false,
         },
       ],
     },
@@ -396,7 +396,6 @@ async function readInspectFingerprint(page) {
       return nodes
         .filter((n) => n && n.visible !== false && typeof n.text === "string" && n.text.trim())
         .map((n) => n.text.trim())
-        .slice(0, 80)
         .join("|");
     })
     .catch(() => "");
