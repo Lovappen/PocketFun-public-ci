@@ -1,0 +1,37 @@
+{
+  "id": "login",
+  "title": "登录与准入网关",
+  "category": "feature",
+  "batch": "batch-1",
+  "batchLabel": "批次 1 · 首批五端闭环",
+  "packageId": "cn.lovappen.pocketfun",
+  "hasUi": true,
+  "status": "in_progress",
+  "progress": 65,
+  "summary": "已对齐 funapp 登录先导准入（未登录不可使用主界面），落地官方极光背景/倒影 Logo/渐变主按钮、手机号+区号与邮箱验证码切换、60s 倒计时、强制勾选《用户协议》与《隐私政策》弹窗及 AnimatedLoginGate 平滑入退场动画。",
+  "description": "PocketFun 统一登录先导门禁，对齐 funapp LoginPage / LoginForm 视觉与准入规则；正式宿主通过受控桥接认证且 Guest 不存 Token，静态 Web 预览需勾选协议后方可体验进入主界面。",
+  "headlineMetric": "登录先导准入 + 强制入退场动画已合入",
+  "latestCommit": "53860ca7411c",
+  "latestRunId": null,
+  "updatedAt": "2026-12-25T09:15:00Z",
+  "highlights": [
+    { "label": "视觉资产对齐", "value": "1:1", "detail": "doki_login_bg + 倒影 Logo + 渐变主按钮 + 官方复选框" },
+    { "label": "登录方式", "value": "手机 / 邮箱", "detail": "多区号校验 + 60s 倒计时 + 强制协议拦截" },
+    { "label": "页面过渡动效", "value": "280ms", "detail": "AnimatedLoginGate 登录滑出 / 退出登录滑回" }
+  ],
+  "platforms": [
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "自动探索采集中", "renderer": "Pocket Web WASM", "environment": "GitHub Runner · Chromium (390×844)" },
+    { "platform": "macos", "name": "macOS", "status": "in_progress", "statusLabel": "宿主鉴权接入中", "renderer": "Pocket Flutter", "environment": "桌面薄宿主" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接一键登录", "renderer": "Pocket Flutter", "environment": "QuickPass + Apple 登录待真机联调" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接一键登录", "renderer": "Pocket Flutter", "environment": "QuickPass + 微信登录待真机联调" }
+  ],
+  "checklist": [
+    { "title": "未登录准入拦截（登录前不可使用 5-Tab 主界面）与退出登录平滑回归登录页", "status": "passed", "scope": "Login Gate", "evidence": "isLoginGateRequired + AnimatedLoginGate 单元测试与 Web Smoke 通过。" },
+    { "title": "对齐 funapp 极光底图、倒影 Logo、无外框半透明输入条与渐变主 CTA", "status": "passed", "scope": "Visual Parity", "evidence": "已引入官方切图并在自动探索 390×844 截图验收。" },
+    { "title": "真机 QuickPass 运营商一键登录、微信/Apple 第三方登录与正式服务端验证码联调", "status": "in_progress", "scope": "Native Auth", "evidence": "Foundation QuickPass 桥接已就绪，待真机实网联调。" }
+  ],
+  "blockers": [
+    "iOS / Android 运营商一键登录与微信/Apple 授权待真机证书环境联调"
+  ],
+  "snapshots": []
+}
