@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 80,
-  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03 协议与 6 平台 BLE 合规测试套件，并经 PR #302（163efa64）接线元力榜、秘密花园与远程互动二级页入口；待下一轮自动探索实图与真机 GATT 停机时延验收；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯。",
+  "progress": 82,
+  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03 协议与 6 平台 BLE 合规测试套件，并经 PR #302（163efa64）接线元力榜、秘密花园与远程互动二级页入口；待下一轮自动探索实图与真机 GATT 停机时延验收；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯；PR #318 消除副标题裁切，PR #320 设备分段切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "国内元力 FUN「设备」Tab 及跨端蓝牙 GATT 会话管理，包含扫描、连接、主设备多槽位切换、自动重连安全空闲策略、急停与固件 OTA。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "sceneLabels": {
     "devices_offline": "设备页（访客 / 未登录态）",
     "devices_authed": "设备页（已登录 / 模拟设备态）"

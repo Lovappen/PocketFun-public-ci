@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 82,
-  "summary": "已承载全部独立游戏入口与 AI 陪伴聊天二级页总装接线（PR #302 / 163efa64）；PR #309（97c39a3e）已将全部 9 款新独立游戏正式注册至 pocket.system.json 与宇宙 Tab 可启动目录，PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏与宇宙 Tab 真实 Web 截图采集与发布；待二级业务页深度探索与真机全目录联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯。",
+  "progress": 84,
+  "summary": "已承载全部独立游戏入口与 AI 陪伴聊天二级页总装接线（PR #302 / 163efa64）；PR #309（97c39a3e）已将全部 9 款新独立游戏正式注册至 pocket.system.json 与宇宙 Tab 可启动目录，PR #310（455233df）后 Ubuntu（Run 51829627854）与 Windows（Run 51829633367）全量 12 包双平台 CI 100% 绿跑，Run 51830253686 已完成全部 11 款独立游戏与宇宙 Tab 真实 Web 截图采集与发布；待二级业务页深度探索与真机全目录联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯；PR #318 消除 2D 互动场/AI 陪伴/9 款独立游戏副标题裁切，11/11 独立游戏全部具备主界面 + 运行态双图；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "「宇宙」Tab 汇总独立游戏包、远程互动与 AI 陪伴聊天入口，通过 platform.apps.open 按白名单安全拉起已注册游戏包。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "sceneLabels": {
     "universe_offline": "宇宙页（游戏目录卡片）",
     "universe_authed": "宇宙页（已登录 / 收藏态）"

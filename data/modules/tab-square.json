@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 72,
-  "summary": "广场 Tab 已通过 PR #291 + PR #302（163efa64）完成波形广场与情报局/花火视频业务域二级页总装接线及会话隔离；待下一轮自动探索采集全二级页实图与测试环境只读接口联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯。",
+  "progress": 75,
+  "summary": "广场 Tab 已通过 PR #291 + PR #302（163efa64）完成波形广场与情报局/花火视频业务域二级页总装接线及会话隔离；待下一轮自动探索采集全二级页实图与测试环境只读接口联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯；PR #318 消除广场入口与媒体卡标题裁切，55 张单轮实图已上线；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "负责国内元力 FUN 社区动态、波形广场浏览/试玩、内容详情与社交互动体验。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "sceneLabels": {
     "square_offline": "广场页（空态 / 访客态）",
     "square_authed": "广场页（内容流 / 展开态）"

@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.mall",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 76,
-  "summary": "装扮橱窗、衣橱换装与商业化边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入，且已通过 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与会话隔离总装；待自动探索采集 UI 实图与真机渠道联调；Run 51844153712 已采集并发布实时二级页面截图（cosmetic_mall_catalog），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯。",
+  "progress": 78,
+  "summary": "装扮橱窗、衣橱换装与商业化边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入，且已通过 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与会话隔离总装；待自动探索采集 UI 实图与真机渠道联调；Run 51844153712 已采集并发布实时二级页面截图（cosmetic_mall_catalog），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #320 装扮商城/成就徽章切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "包含皮肤与场景橱窗、高清预览图/视频、已拥有衣橱管理、一键穿戴同步及商业化结算入口。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "platforms": [
     {
       "platform": "web",

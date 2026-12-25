@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.messages",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 74,
-  "summary": "分类收件箱、未读红点同步与紫罗兰视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航、AnimatedPageStack 过场动画与会话隔离总装；待自动探索采集 UI 实图与真机推送验收；Run 51844153712 已采集并发布实时二级页面截图（message_center_inbox），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯。",
+  "progress": 76,
+  "summary": "分类收件箱、未读红点同步与紫罗兰视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航、AnimatedPageStack 过场动画与会话隔离总装；待自动探索采集 UI 实图与真机推送验收；Run 51844153712 已采集并发布实时二级页面截图（message_center_inbox），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #320 消息中心收件箱/详情切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
   "description": "整合互动提醒、系统公告、活动通知与本地/远端推送角标管理，保证测试/生产环境推送严格隔离与换号注销解绑。",
-  "latestCommit": "06d6f970",
-  "latestRunId": "51851618633",
-  "updatedAt": "2026-12-25T21:52:00Z",
+  "latestCommit": "d718890c",
+  "latestRunId": "51857670757",
+  "updatedAt": "2026-12-25T22:48:00Z",
   "platforms": [
     {
       "platform": "web",
