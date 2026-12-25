@@ -1,0 +1,17 @@
+{
+  "appId": "cn.lovappen.voltwing",
+  "enginePath": "engine/pocketjs.wasm",
+  "qjbcUrl": "app.qjbc",
+  "pakUrl": "app.pak",
+  "requires": [
+    "text.glyphs.baked"
+  ],
+  "optional": [
+    "media.audio.play",
+    "media.audio.stop"
+  ],
+  "tickHz": 60,
+  "rasterDensity": 1,
+  "bindingGeneration": 12,
+  "renderWorker": false
+}

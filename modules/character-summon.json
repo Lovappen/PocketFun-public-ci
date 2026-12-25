@@ -1,0 +1,166 @@
+{
+  "id": "character-summon",
+  "snapshots": [
+    {
+      "id": "web-explore-d8599c92-51862865824",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（d8599c92 · Run 51862865824）",
+      "commit": "d8599c929d67",
+      "runId": "51862865824",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T23:19:50Z",
+      "summary": "GitHub Actions 自动探索采集 1 个界面状态，执行 1 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/d8599c929d67-51862865824-web-character_summon_catalog.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "painted": true,
+          "nodeCount": 659,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-d718890c-51857848289",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（d718890c · Run 51857848289）",
+      "commit": "d718890c15e4",
+      "runId": "51857848289",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:35:42Z",
+      "summary": "GitHub Actions 自动探索采集 1 个界面状态，执行 1 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/d718890c15e4-51857848289-web-character_summon_catalog.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "painted": true,
+          "nodeCount": 659,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-684c9281-51855776320",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（684c9281 · Run 51855776320）",
+      "commit": "684c9281aa5f",
+      "runId": "51855776320",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:17:45Z",
+      "summary": "GitHub Actions 自动探索采集 1 个界面状态，执行 1 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/684c9281aa5f-51855776320-web-character_summon_catalog.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "painted": true,
+          "nodeCount": 656,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-684c9281-51854601255",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（684c9281 · Run 51854601255）",
+      "commit": "684c9281aa5f",
+      "runId": "51854601255",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:07:31Z",
+      "summary": "GitHub Actions 自动探索采集 1 个界面状态，执行 1 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/684c9281aa5f-51854601255-web-character_summon_catalog.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "painted": true,
+          "nodeCount": 656,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-c3a30211-51853802736",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（c3a30211 · Run 51853802736）",
+      "commit": "c3a302111fe5",
+      "runId": "51853802736",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:00:50Z",
+      "summary": "GitHub Actions 自动探索采集 1 个界面状态，执行 1 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/c3a302111fe5-51853802736-web-character_summon_catalog.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "painted": true,
+          "nodeCount": 656,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-d8599c92-51862865824",
+      "commit": "d8599c929d67",
+      "runId": "51862865824",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "d8599c929d67",
+  "latestRunId": "51862865824",
+  "updatedAt": "2026-12-25T23:19:50Z",
+  "defaultLeft": "web-explore-d718890c-51857848289",
+  "defaultRight": "web-explore-d8599c92-51862865824",
+  "sceneLabels": {
+    "character_summon_catalog": "元梦天使 · 角色召唤图鉴（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "d8599c929d67",
+    "runId": "51862865824",
+    "exploredAt": "2026-12-25T23:19:50Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 1,
+    "actionsExecuted": 1,
+    "captureCount": 1,
+    "totalBundleCaptures": 55,
+    "errorCount": 0
+  }
+}

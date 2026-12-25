@@ -1,0 +1,232 @@
+{
+  "id": "syncdo",
+  "snapshots": [
+    {
+      "id": "web-explore-d8599c92-51862865824",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（d8599c92 · Run 51862865824）",
+      "commit": "d8599c929d67",
+      "runId": "51862865824",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T23:19:50Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "syncdo_workspace_home": "media/syncdo/d8599c929d67-51862865824-web-syncdo_workspace_home.png",
+        "syncdo_screen_capture": "media/syncdo/d8599c929d67-51862865824-web-syncdo_screen_capture.png",
+        "syncdo_waveform_scripts": "media/syncdo/d8599c929d67-51862865824-web-syncdo_waveform_scripts.png"
+      },
+      "sceneAudits": {
+        "syncdo_workspace_home": {
+          "painted": true,
+          "nodeCount": 748,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_screen_capture": {
+          "painted": true,
+          "nodeCount": 721,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_waveform_scripts": {
+          "painted": true,
+          "nodeCount": 763,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-d718890c-51857848289",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（d718890c · Run 51857848289）",
+      "commit": "d718890c15e4",
+      "runId": "51857848289",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:35:42Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "syncdo_workspace_home": "media/syncdo/d718890c15e4-51857848289-web-syncdo_workspace_home.png",
+        "syncdo_screen_capture": "media/syncdo/d718890c15e4-51857848289-web-syncdo_screen_capture.png",
+        "syncdo_waveform_scripts": "media/syncdo/d718890c15e4-51857848289-web-syncdo_waveform_scripts.png"
+      },
+      "sceneAudits": {
+        "syncdo_workspace_home": {
+          "painted": true,
+          "nodeCount": 748,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_screen_capture": {
+          "painted": true,
+          "nodeCount": 721,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_waveform_scripts": {
+          "painted": true,
+          "nodeCount": 763,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-684c9281-51855776320",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（684c9281 · Run 51855776320）",
+      "commit": "684c9281aa5f",
+      "runId": "51855776320",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:17:45Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "syncdo_workspace_home": "media/syncdo/684c9281aa5f-51855776320-web-syncdo_workspace_home.png",
+        "syncdo_screen_capture": "media/syncdo/684c9281aa5f-51855776320-web-syncdo_screen_capture.png",
+        "syncdo_waveform_scripts": "media/syncdo/684c9281aa5f-51855776320-web-syncdo_waveform_scripts.png"
+      },
+      "sceneAudits": {
+        "syncdo_workspace_home": {
+          "painted": true,
+          "nodeCount": 744,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_screen_capture": {
+          "painted": true,
+          "nodeCount": 717,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_waveform_scripts": {
+          "painted": true,
+          "nodeCount": 759,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-684c9281-51854601255",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（684c9281 · Run 51854601255）",
+      "commit": "684c9281aa5f",
+      "runId": "51854601255",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:07:31Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "syncdo_workspace_home": "media/syncdo/684c9281aa5f-51854601255-web-syncdo_workspace_home.png",
+        "syncdo_screen_capture": "media/syncdo/684c9281aa5f-51854601255-web-syncdo_screen_capture.png",
+        "syncdo_waveform_scripts": "media/syncdo/684c9281aa5f-51854601255-web-syncdo_waveform_scripts.png"
+      },
+      "sceneAudits": {
+        "syncdo_workspace_home": {
+          "painted": true,
+          "nodeCount": 744,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_screen_capture": {
+          "painted": true,
+          "nodeCount": 717,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "syncdo_waveform_scripts": {
+          "painted": true,
+          "nodeCount": 759,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-c3a30211-51853802736",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（c3a30211 · Run 51853802736）",
+      "commit": "c3a302111fe5",
+      "runId": "51853802736",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:00:50Z",
+      "summary": "GitHub Actions 自动探索采集 1 个界面状态，执行 1 次交互，错误数 0。",
+      "frames": {
+        "syncdo_workspace_home": "media/syncdo/c3a302111fe5-51853802736-web-syncdo_workspace_home.png"
+      },
+      "sceneAudits": {
+        "syncdo_workspace_home": {
+          "painted": true,
+          "nodeCount": 744,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-d8599c92-51862865824",
+      "commit": "d8599c929d67",
+      "runId": "51862865824",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "d8599c929d67",
+  "latestRunId": "51862865824",
+  "updatedAt": "2026-12-25T23:19:50Z",
+  "defaultLeft": "web-explore-d718890c-51857848289",
+  "defaultRight": "web-explore-d8599c92-51862865824",
+  "sceneLabels": {
+    "syncdo_workspace_home": "SyncDo 桌面工作区（本地视频同步）（自动探索 390×844）",
+    "syncdo_screen_capture": "SyncDo · 屏幕采集与运动追踪（自动探索 390×844）",
+    "syncdo_waveform_scripts": "SyncDo · 波形脚本播放器（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "d8599c929d67",
+    "runId": "51862865824",
+    "exploredAt": "2026-12-25T23:19:50Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 3,
+    "actionsExecuted": 3,
+    "captureCount": 3,
+    "totalBundleCaptures": 55,
+    "errorCount": 0
+  }
+}

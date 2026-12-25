@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PocketFun</title>
+<style>
+html,body,canvas { margin:0; width:100%; height:100%; display:block; background:#111626; color:white }
+canvas { touch-action:none }
+.volt-wing, .volt-wing body { overflow:hidden }
+.volt-wing body { position:relative; height:100vh; height:100dvh }
+.volt-wing #pocket {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:390px;
+  height:650px;
+  transform-origin:center;
+}
+</style>
+<canvas id="pocket"></canvas>
+<script type="module">
+import { PocketWebRuntime, registerCapability, setPermissionHandler } from "./pocket-web.js";
+const canvas = document.querySelector("#pocket");
+function prepareVoltWingSurface() {
+  // Pocket rounds the browser density up to an integer and keeps that density
+  // for the current runtime. Budget against the same boot density.
+  const dpr = window.devicePixelRatio || 1;
+  if (dpr > 2) {
+    const density = Math.min(4, Math.ceil(dpr));
+    const unit = Math.round(260 / density);
+    canvas.style.width = `${unit * 3}px`;
+    canvas.style.height = `${unit * 5}px`;
+  }
+
+  // Canvas flags belong to the first getContext call. Older browsers can
+  // reject the low-latency hint; let the SDK make its default call if needed.
+  for (const options of [{ alpha: false, desynchronized: true }, { alpha: false }]) {
+    try {
+      if (canvas.getContext("2d", options)) return;
+    } catch {}
+  }
+}
+
+function fitVoltWingCanvas() {
+  const stage = document.body;
+  // Keep the logical dimensions stable across window resizes. Pocket maps
+  // the transformed canvas bounds back to those client coordinates.
+  const fit = () => {
+    const factor = Math.min(stage.clientWidth / canvas.clientWidth, stage.clientHeight / canvas.clientHeight);
+    canvas.style.transform = `translate(-50%, -50%) scale(${factor})`;
+  };
+  fit();
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(fit);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }
+  window.addEventListener("resize", fit);
+  return () => window.removeEventListener("resize", fit);
+}
+
+function measurePocketUploads(canvas, runtime) {
+  const context = globalThis.CanvasRenderingContext2D?.prototype;
+  if (!context?.putImageData) return () => {};
+  const original = context.putImageData;
+  const maxSamples = 600;
+  const idleGapMs = 250;
+  const uploads = [];
+  const intervals = [];
+  const inputLatency = [];
+  let previous;
+  let inputAt;
+  let active = true;
+  let skippedGaps = 0;
+
+  function add(samples, value) {
+    if (samples.length === maxSamples) samples.shift();
+    samples.push(value);
+  }
+
+  function p95(values) {
+    if (!values.length) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    return Math.round(sorted[Math.ceil(sorted.length * 0.95) - 1] * 1000) / 1000;
+  }
+
+  function resetWindow() {
+    previous = undefined;
+    inputAt = undefined;
+  }
+
+  function recordInput(event) {
+    if (!active || document.hidden || (event.type === "pointermove" && event.buttons === 0 && event.pointerType !== "touch")) return;
+    const now = performance.now();
+    const timestamp = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+    inputAt = inputAt === undefined ? timestamp : Math.min(inputAt, timestamp);
+  }
+
+  function putImageData(...args) {
+    if (this.canvas !== canvas || !active || document.hidden) return original.apply(this, args);
+    const start = performance.now();
+    const result = original.apply(this, args);
+    const end = performance.now();
+    add(uploads, end - start);
+    const interval = previous === undefined ? undefined : start - previous;
+    if (interval !== undefined) {
+      if (interval <= idleGapMs) add(intervals, interval);
+      else skippedGaps++;
+    }
+    if (inputAt !== undefined) {
+      if (start - inputAt <= idleGapMs) add(inputLatency, end - inputAt);
+      inputAt = undefined;
+    }
+    previous = start;
+    return result;
+  }
+
+  context.putImageData = putImageData;
+  const pointerEvents = ["pointerdown", "pointermove", "pointerup"];
+  for (const name of pointerEvents) canvas.addEventListener(name, recordInput, { capture: true, passive: true });
+  window.addEventListener("keydown", recordInput, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", resetWindow);
+  globalThis.voltWingPocketPerf = {
+    runtimeStats: () => runtime.stats(),
+    read: () => ({
+      uploadP95Ms: p95(uploads),
+      frameIntervalP95Ms: p95(intervals),
+      inputToUploadP95Ms: p95(inputLatency),
+      samples: { uploads: uploads.length, frames: intervals.length, inputs: inputLatency.length },
+      idleGapMs,
+      skippedGaps,
+      viewport: { width: canvas.width, height: canvas.height, dpr: window.devicePixelRatio },
+    }),
+    setActive(value) {
+      active = value === true;
+      resetWindow();
+    },
+    reset() {
+      uploads.length = intervals.length = inputLatency.length = 0;
+      skippedGaps = 0;
+      resetWindow();
+    },
+  };
+  return () => {
+    if (context.putImageData === putImageData) context.putImageData = original;
+    for (const name of pointerEvents) canvas.removeEventListener(name, recordInput, true);
+    window.removeEventListener("keydown", recordInput, true);
+    document.removeEventListener("visibilitychange", resetWindow);
+  };
+}
+try {
+  const config = await (await fetch("./pocket.config.json")).json();
+  const shell = config.appId === "cn.lovappen.pocketfun";
+  const gameId = "cn.lovappen.warofcyberspace";
+  const wingId = "cn.lovappen.voltwing";
+  const isWing = config.appId === wingId;
+  if (isWing) document.documentElement.classList.add("volt-wing");
+  const allowedGame = id => id === gameId || id === wingId;
+  if (shell) {
+    setPermissionHandler((name, params) =>
+      name === "platform.storage.get" || name === "platform.storage.set" ||
+      ((name === "platform.apps.open" || name === "pocketfun.game.enter") && allowedGame(params?.appId)) ||
+      name === "pocketfun.home.read"
+    );
+    registerCapability("pocketfun.home.read", () => ({ mode: "offline" }));
+    registerCapability("platform.apps.open", ({appId}) => {
+      if (!allowedGame(appId)) throw new Error("Unavailable");
+      return {requestId: "web.navigation"};
+    });
+    registerCapability("pocketfun.game.enter", ({appId}) => {
+      if (!allowedGame(appId)) throw new Error("Unavailable");
+      location.assign("../" + appId + "/");
+      return null;
+    });
+  } else if (config.appId === gameId || isWing) {
+    const channels = new Map();
+    const allowed = new Set(isWing ? ["battle-voice"] : ["battle-music", "battle-shot", "battle-impact", "battle-voice"]);
+    const legacyTrack = /^assets\/audio\/(1-[1-4]|takeoff|missile|destroy-[12]|clearlevel|bulletclash|arcade-(?:fire|pickup|hurt|bomb)|dialog-[a-zA-Z0-9-]+)\.mp3$/;
+    const wingTrack = /^assets\/audio\/cutin-(?:meta|freya)-(?:skill|freeze|hole)\.mp3$/;
+    const allowsAsset = asset => typeof asset === "string" && (isWing ? wingTrack : legacyTrack).test(asset);
+    const reportAudio = (state, error) => {
+      document.documentElement.dataset.audioState = state;
+      if (error) document.documentElement.dataset.audioError = error.code || error.name || "Error";
+      else delete document.documentElement.dataset.audioError;
+    };
+    const progressKeys = new Set(["warofcyberspace.offline-progress.v1", "warofcyberspace.arcade-progress.v1"]);
+    setPermissionHandler((name, params) => {
+      if (name === "platform.storage.get" || name === "platform.storage.set") {
+        return !isWing && progressKeys.has(params?.key);
+      }
+      const admitted = allowed.has(params?.channel) &&
+        (name === "media.audio.stop" ||
+          (name === "media.audio.play" && allowsAsset(params.asset)));
+      if (name === "media.audio.play") reportAudio(admitted ? "permission-granted" : "permission-denied");
+      return admitted;
+    });
+    let audioContext;
+    let audioReady;
+    // Safari grants playback to individual media elements. Keep the same
+    // elements for music and voice after starting a silent clip on a gesture.
+    const silentWav = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==";
+    const streamChannels = new Map([["battle-voice", new Audio()]]);
+    if (!isWing) streamChannels.set("battle-music", new Audio());
+    const primedStreams = new Set();
+    const AudioContextClass = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    const effectAssets = /\/(takeoff|missile|destroy-[12]|clearlevel|bulletclash|arcade-(?:fire|pickup|hurt|bomb))\.mp3$/;
+    const effectBuffers = new Map();
+    function unlockAudio(event) {
+      if (!event.isTrusted || document.hidden) return;
+      if (AudioContextClass) {
+        try {
+          audioContext ??= new AudioContextClass();
+          if (audioContext.state !== "running") {
+            // Gesture dispatch reaches the guest asynchronously.
+            audioReady = audioContext.resume().catch(error => reportAudio("unlock-failed", error));
+          }
+        } catch (error) {
+          reportAudio("unlock-failed", error);
+        }
+      }
+      for (const [name, element] of streamChannels) {
+        if (!channels.has(name) && !primedStreams.has(name)) {
+          primedStreams.add(name);
+          element.src = silentWav;
+          void element.play().catch(error => {
+            if (!channels.has(name) && error.name !== "AbortError") primedStreams.delete(name);
+          });
+        }
+      }
+    }
+    for (const event of ["pointerdown", "pointerup", "touchend", "keydown", "click"]) {
+      window.addEventListener(event, unlockAudio, { capture: true, passive: true });
+    }
+    function stop(channel) {
+      const current = channels.get(channel);
+      channels.delete(channel);
+      current?.controller.abort();
+      current?.element?.pause();
+      if (current?.element) {
+        current.element.removeAttribute("src");
+        current.element.load();
+      }
+      current?.source?.stop();
+      current?.source?.disconnect();
+      current?.gain?.disconnect();
+      return null;
+    }
+    async function startEffect(channel, entry, asset, volume, loop = false) {
+      const context = audioContext;
+      if (context?.state !== "running") await audioReady;
+      if (channels.get(channel) !== entry || document.hidden) return;
+      if (context?.state !== "running") throw Object.assign(new Error("Audio is suspended"), { code: "audio_locked" });
+      let buffer = effectBuffers.get(asset);
+      if (!buffer) {
+        reportAudio("fetching");
+        const response = await fetch("./" + asset, { signal: entry.controller.signal });
+        if (!response.ok) throw Object.assign(new Error("Audio asset missing"), { code: "audio_asset_missing" });
+        reportAudio("decoding");
+        buffer = await context.decodeAudioData(await response.arrayBuffer());
+        if (channels.get(channel) !== entry || document.hidden) return;
+        if (effectAssets.test(asset)) effectBuffers.set(asset, buffer);
+      }
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = buffer;
+      source.loop = loop;
+      gain.gain.value = volume;
+      source.connect(gain);
+      gain.connect(context.destination);
+      entry.source = source;
+      entry.gain = gain;
+      source.onended = () => {
+        if (channels.get(channel) === entry) channels.delete(channel);
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start();
+      reportAudio("playing");
+    }
+    registerCapability("media.audio.stop", ({channel}) => stop(channel));
+    registerCapability("media.audio.play", async ({channel, asset, volume, loop}, {signal} = {}) => {
+      reportAudio("invoked");
+      if (document.hidden || !allowed.has(channel) || !allowsAsset(asset) || signal?.aborted) {
+        throw new Error("Unavailable");
+      }
+      if (!audioContext && !primedStreams.size) {
+        const error = Object.assign(new Error("Tap the game to enable audio"), { code: "audio_locked" });
+        reportAudio("failed", error);
+        throw error;
+      }
+      stop(channel);
+      const level = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 0.5;
+      const element = streamChannels.get(channel);
+      const entry = { controller: new AbortController(), element };
+      channels.set(channel, entry);
+      const abort = () => { if (channels.get(channel) === entry) stop(channel); };
+      signal?.addEventListener("abort", abort, { once: true });
+      try {
+        if (element) {
+          element.preload = "auto";
+          element.src = "./" + asset;
+          element.volume = level;
+          element.loop = channel === "battle-music" && loop === true;
+          element.onended = () => { if (channels.get(channel) === entry) channels.delete(channel); };
+          reportAudio("waiting-stream");
+          try {
+            await element.play();
+            if (channels.get(channel) === entry) reportAudio("playing");
+          } catch (error) {
+            if (channels.get(channel) !== entry) return null;
+            if (error.name !== "NotAllowedError") throw error;
+            element.pause();
+            element.removeAttribute("src");
+            element.load();
+            await startEffect(channel, entry, asset, level, element.loop);
+          }
+        } else {
+          await startEffect(channel, entry, asset, level);
+        }
+      } catch (error) {
+        if (channels.get(channel) !== entry) return null;
+        reportAudio("failed", error);
+        stop(channel);
+        throw error;
+      } finally {
+        signal?.removeEventListener("abort", abort);
+      }
+      return null;
+    });
+    const silence = () => { for (const channel of channels.keys()) stop(channel); };
+    addEventListener("pagehide", silence);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) silence(); });
+  } else {
+    setPermissionHandler(() => false);
+  }
+  document.title = shell ? "PocketFun" : isWing ? "霆翼 · VOLT WING" : "赛博之战";
+  if (isWing && config.renderWorker !== true) prepareVoltWingSurface();
+  const runtime = new PocketWebRuntime({
+    canvas, config, engineUrl: config.enginePath,
+    qjbcUrl: config.qjbcUrl, pakUrl: config.pakUrl, gameInput: !shell
+  });
+  const stopMeasurement = isWing && new URLSearchParams(location.search).has("perf")
+    ? measurePocketUploads(canvas, runtime) : undefined;
+  const stopFitting = isWing ? fitVoltWingCanvas() : undefined;
+  try {
+    await runtime.mount();
+  } catch (error) {
+    stopFitting?.();
+    stopMeasurement?.();
+    throw error;
+  }
+  document.documentElement.dataset.ready = "true";
+  addEventListener("pagehide", event => {
+    stopFitting?.();
+    stopMeasurement?.();
+    if (event.persisted) runtime.hide();
+    else runtime.dispose();
+  });
+  addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+} catch {
+  document.body.textContent = "加载失败，请刷新后重试。";
+}
+</script>
+</html>

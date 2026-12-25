@@ -1,0 +1,248 @@
+{
+  "id": "tab-profile",
+  "snapshots": [
+    {
+      "id": "web-explore-d8599c92-51862865824",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（d8599c92 · Run 51862865824）",
+      "commit": "d8599c929d67",
+      "runId": "51862865824",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T23:19:50Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/d8599c929d67-51862865824-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/d8599c929d67-51862865824-web-profile_mine_center.png",
+        "profile_mine_ota": "media/tab-profile/d8599c929d67-51862865824-web-profile_mine_ota.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "painted": true,
+          "nodeCount": 574,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_center": {
+          "painted": true,
+          "nodeCount": 642,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_ota": {
+          "painted": true,
+          "nodeCount": 649,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-d718890c-51857848289",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（d718890c · Run 51857848289）",
+      "commit": "d718890c15e4",
+      "runId": "51857848289",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:35:42Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/d718890c15e4-51857848289-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/d718890c15e4-51857848289-web-profile_mine_center.png",
+        "profile_mine_ota": "media/tab-profile/d718890c15e4-51857848289-web-profile_mine_ota.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "painted": true,
+          "nodeCount": 574,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_center": {
+          "painted": true,
+          "nodeCount": 642,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_ota": {
+          "painted": true,
+          "nodeCount": 649,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-684c9281-51855776320",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（684c9281 · Run 51855776320）",
+      "commit": "684c9281aa5f",
+      "runId": "51855776320",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:17:45Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/684c9281aa5f-51855776320-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/684c9281aa5f-51855776320-web-profile_mine_center.png",
+        "profile_mine_ota": "media/tab-profile/684c9281aa5f-51855776320-web-profile_mine_ota.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "painted": true,
+          "nodeCount": 572,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_center": {
+          "painted": true,
+          "nodeCount": 638,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_ota": {
+          "painted": true,
+          "nodeCount": 645,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-684c9281-51854601255",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（684c9281 · Run 51854601255）",
+      "commit": "684c9281aa5f",
+      "runId": "51854601255",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:07:31Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/684c9281aa5f-51854601255-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/684c9281aa5f-51854601255-web-profile_mine_center.png",
+        "profile_mine_ota": "media/tab-profile/684c9281aa5f-51854601255-web-profile_mine_ota.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "painted": true,
+          "nodeCount": 572,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_center": {
+          "painted": true,
+          "nodeCount": 638,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_ota": {
+          "painted": true,
+          "nodeCount": 645,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    },
+    {
+      "id": "web-explore-c3a30211-51853802736",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（c3a30211 · Run 51853802736）",
+      "commit": "c3a302111fe5",
+      "runId": "51853802736",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2026-12-25T22:00:50Z",
+      "summary": "GitHub Actions 自动探索采集 3 个界面状态，执行 3 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/c3a302111fe5-51853802736-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/c3a302111fe5-51853802736-web-profile_mine_center.png",
+        "profile_mine_ota": "media/tab-profile/c3a302111fe5-51853802736-web-profile_mine_ota.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "painted": true,
+          "nodeCount": 572,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_center": {
+          "painted": true,
+          "nodeCount": 638,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        },
+        "profile_mine_ota": {
+          "painted": true,
+          "nodeCount": 645,
+          "dirtyCount": 0,
+          "passed": true,
+          "issueCount": 0
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-d8599c92-51862865824",
+      "commit": "d8599c929d67",
+      "runId": "51862865824",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "d8599c929d67",
+  "latestRunId": "51862865824",
+  "updatedAt": "2026-12-25T23:19:50Z",
+  "defaultLeft": "web-explore-d718890c-51857848289",
+  "defaultRight": "web-explore-d8599c92-51862865824",
+  "sceneLabels": {
+    "profile_offline": "我的 Tab（自动探索 390×844）",
+    "profile_mine_center": "我的 · 硬件与资料中心（自动探索 390×844）",
+    "profile_mine_ota": "我的 · 固件 OTA 升级页（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "d8599c929d67",
+    "runId": "51862865824",
+    "exploredAt": "2026-12-25T23:19:50Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 3,
+    "actionsExecuted": 3,
+    "captureCount": 3,
+    "totalBundleCaptures": 55,
+    "errorCount": 0
+  }
+}
