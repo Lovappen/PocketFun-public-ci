@@ -156,6 +156,43 @@ function readCanvasCheck(check) {
     return false;
   }
 
+  if (check.type === "wideRgb") {
+    const [tr, tg, tb] = check.rgb;
+    const tol = check.tol ?? 14;
+    const span = check.span ?? 45;
+    let minX = copy.width;
+    let maxX = 0;
+    let minY = copy.height;
+    let maxY = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      if (Math.abs(r - tr) + Math.abs(g - tg) + Math.abs(b - tb) > tol) continue;
+      const sample = i + 4 * span;
+      if (
+        (i / 4) % copy.width + span >= copy.width ||
+        Math.abs(data[sample] - tr) + Math.abs(data[sample + 1] - tg) + Math.abs(data[sample + 2] - tb) > tol
+      ) {
+        continue;
+      }
+      const x = (i / 4) % copy.width;
+      const y = Math.floor(i / 4 / copy.width);
+      count++;
+      minX = Math.min(x, minX);
+      maxX = Math.max(x + span, maxX);
+      minY = Math.min(y, minY);
+      maxY = Math.max(y, maxY);
+    }
+    if (count < (check.minimum ?? 200) || maxX - minX < span || maxY - minY < 10) return false;
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: bounds.left + ((minX + maxX) * bounds.width) / copy.width / 2,
+      y: bounds.top + ((minY + maxY) * bounds.height) / copy.height / 2,
+    };
+  }
+
   const [red, green, blue] = check.rgb;
   let count = 0;
   let x = 0;
@@ -282,12 +319,75 @@ async function main() {
       const canvas = page.locator("#pocket");
       const bounds = await canvas.boundingBox();
 
+      // 1a. Capture mandatory FunApp Login-First Gate if active on boot, then sign into offline preview.
+      const hasLoginGate = await page
+        .waitForFunction(
+          async () => {
+            const nodes = (await window.testRuntime?.inspect?.())?.nodes ?? [];
+            return nodes.some((n) => n.text === "登录 / 注册");
+          },
+          undefined,
+          { timeout: 5_000 },
+        )
+        .then(() => true)
+        .catch(() => false);
+
+      if (hasLoginGate) {
+        // Wait for the 280ms AnimatedLoginGate enter transition to finish cleanly.
+        await page.waitForTimeout(450);
+        const loginMod = ensureMod("login");
+        const loginAudit = await auditCanvasAndTree(page);
+        const loginRel = await saveShot(page, opts.outDir, "login", opts.commit, opts.runId, "login_gate_phone");
+        const shellLoginRel = await saveShot(page, opts.outDir, "app-shell", opts.commit, opts.runId, "login_gate");
+        totalCaptures += 2;
+
+        loginMod.frames.login_gate_phone = loginRel;
+        loginMod.sceneLabels.login_gate_phone = "登录准入页（手机号 + 协议门禁）";
+        loginMod.sceneAudits.login_gate_phone = loginAudit;
+        loginMod.statesVisited++;
+        loginMod.actionsExecuted++;
+        loginMod.errorCount += loginAudit.passed ? 0 : loginAudit.issueCount;
+
+        shellMod.frames.login_gate = shellLoginRel;
+        shellMod.sceneLabels.login_gate = "登录准入页";
+        shellMod.sceneAudits.login_gate = loginAudit;
+        shellMod.statesVisited++;
+
+        // Toggle mandatory privacy agreement (#493064) and click offline preview login (#D9268D).
+        const agreeHandle = await page.waitForFunction(
+          readCanvasCheck,
+          { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+          { timeout: 10_000 },
+        );
+        const agreePt = await agreeHandle.jsonValue();
+        await agreeHandle.dispose();
+        await page.mouse.click(agreePt.x, agreePt.y, { delay: 80 });
+        await page.waitForFunction(async () =>
+          ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+            (n) => n.text === "已同意《用户协议》与《隐私政策》",
+          ),
+        );
+        loginMod.actionsExecuted++;
+
+        const enterHandle = await page.waitForFunction(
+          readCanvasCheck,
+          { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
+          { timeout: 10_000 },
+        );
+        const enterPt = await enterHandle.jsonValue();
+        await enterHandle.dispose();
+        await page.mouse.click(enterPt.x, enterPt.y, { delay: 80 });
+        loginMod.actionsExecuted++;
+        // Allow 280ms AnimatedLoginGate exit transition to complete cleanly.
+        await page.waitForTimeout(550);
+      }
+
       for (const tab of TAB_ROUTES) {
         const errorsBeforeTab = sysErrors;
         if (tab.index > 0 && bounds) {
           const x = 8 + ((tab.index + 0.5) * (bounds.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x, y: bounds.height - 27 } });
-          await page.waitForTimeout(380);
+          await page.waitForTimeout(550);
           shellMod.actionsExecuted++;
         }
 

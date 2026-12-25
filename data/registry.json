@@ -247,6 +247,17 @@
       "defaultStatus": "in_progress"
     },
     {
+      "id": "login",
+      "title": "登录与准入网关",
+      "shortTitle": "登录准入",
+      "category": "feature",
+      "batch": "batch-1",
+      "route": "modules/login/",
+      "packageId": "cn.lovappen.pocketfun",
+      "hasUi": true,
+      "defaultStatus": "in_progress"
+    },
+    {
       "id": "universal-controller",
       "title": "万能遥控器",
       "shortTitle": "万能遥控器",
