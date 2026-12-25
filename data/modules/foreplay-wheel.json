@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "in_progress",
   "progress": 55,
-  "summary": "独立 Pocket 游戏包已完成实现、单元测试与独立审查，PR #298 已合入 main（474a1c21）；待接入宇宙游戏目录与 UI 自动探索实图。",
+  "summary": "独立 Pocket 游戏包已完成实现、单元测试与独立审查，PR #298 已合入 main（474a1c21），自动探索脚本已补齐包映射；待接入宇宙游戏目录并触发 UI 自动探索实图采集。",
   "description": "轻量双人/单人互动转盘小游戏，支持规则自定义、轮盘旋转动效、结果提示及设备反馈。",
   "latestCommit": "474a1c21",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T14:30:00Z",
+  "updatedAt": "2026-12-25T15:15:00Z",
   "platforms": [
     { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已合入主线·待截屏", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
     { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket Flutter", "environment": "iOS 真机" },

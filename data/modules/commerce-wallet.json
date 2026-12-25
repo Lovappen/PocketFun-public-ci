@@ -7,24 +7,24 @@
   "packageId": "cn.lovappen.pocketfun.commerce",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 60,
-  "summary": "VIP 会员页、钱包流水、订单支付 FunApp 紫罗兰视图与可计数付费边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入 main（834f8dc2），ubuntu-latest CI Run 51797810934 全绿；待全业务入口总装、UI 实图采集与上线后看护配置。",
+  "progress": 72,
+  "summary": "VIP 会员页、钱包流水、订单支付视图与可计数付费边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入，且已通过 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与离线预览 fail-closed 会话隔离总装；待自动探索采集 UI 实图与上线后看护配置。",
   "description": "覆盖商业化全链路 UI 与端侧支付桥接，所有扣费/退款/补偿/重试路径须通过独立双重 Review、合成可计数边界回归及上线后 24 小时看护。",
-  "latestCommit": "834f8dc2",
+  "latestCommit": "163efa64",
   "latestRunId": "51797810934",
-  "updatedAt": "2026-12-25T14:30:00Z",
+  "updatedAt": "2026-12-25T15:15:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web (只读预览)", "status": "in_progress", "statusLabel": "双审/CI 通过·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS (StoreKit IAP)", "status": "pending", "statusLabel": "待总装/Sandbox", "renderer": "Pocket Flutter + IAP", "environment": "Sandbox / 真机" },
-    { "platform": "android", "name": "Android (微信/支付宝)", "status": "pending", "statusLabel": "待总装/隔离渠道", "renderer": "Pocket Flutter", "environment": "隔离测试渠道" }
+    { "platform": "web", "name": "Web (只读预览)", "status": "in_progress", "statusLabel": "已接线总装·待实图", "renderer": "Pocket WASM", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS (StoreKit IAP)", "status": "pending", "statusLabel": "待 Sandbox 联调", "renderer": "Pocket Flutter + IAP", "environment": "Sandbox / 真机" },
+    { "platform": "android", "name": "Android (微信/支付宝)", "status": "pending", "statusLabel": "待隔离渠道联调", "renderer": "Pocket Flutter", "environment": "隔离测试渠道" }
   ],
   "checklist": [
-    { "title": "VIP 会员页、钱包余额/流水页与订单详情 FunApp 紫罗兰视图", "status": "passed", "scope": "Guest UI", "evidence": "PR #296 已合入 main（834f8dc2），ubuntu-latest CI Run 51797810934 全绿。" },
+    { "title": "VIP 会员页、钱包余额/流水页、订单详情视图与 5 Tab 宿主总装接线", "status": "passed", "scope": "Guest UI", "evidence": "PR #296（834f8dc2）合入视图与单测，PR #302（163efa64）已完成活动/我的入口 BusinessDomainsHost 接线与离线预览 fail-closed 隔离。" },
     { "title": "下单幂等、取消/超时、重复回调、恢复购买回归与双人独立审查（A+B）", "status": "passed", "scope": "Billing Guard", "evidence": "PR #296 已通过双人独立付费合规审查 A+B 及合成可计数边界回归单测。" },
-    { "title": "全业务入口总装、UI 实图采集、逐渠道放量与上线后 24 小时看护", "status": "in_progress", "scope": "Release Gate", "evidence": "待全业务总装归档实图，并在生产启用前配置逐渠道放量与 24 小时自动看护。" }
+    { "title": "UI 自动探索实图采集、逐渠道放量与上线后 24 小时看护", "status": "in_progress", "scope": "Release Gate", "evidence": "已接入自动探索脚本二级页路径，待归档实图，并在生产启用前配置逐渠道放量与 24 小时自动看护。" }
   ],
   "blockers": [
-    "待全业务入口总装并触发自动探索 UI 实图采集；生产放量前须完成渠道实测与 24 小时看护配置"
+    "待运行 explore-and-publish 采集二级页 UI 实图；生产放量前须完成渠道实测与 24 小时看护配置"
   ],
   "snapshots": []
 }

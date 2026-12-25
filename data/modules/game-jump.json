@@ -7,23 +7,23 @@
   "packageId": "cn.lovappen.jump",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 25,
-  "summary": "独立 Pocket 游戏包已在分支 feat/game-jump 提交推送并进入独立审查阶段（R1），尚未合入 main；合入后将接入游戏目录与 UI 自动探索实图。",
+  "progress": 55,
+  "summary": "独立 Pocket 游戏包已完成实现、确定性回放单测与独立审查，PR #303 已合入 main（3063a4c1），自动探索脚本已补齐包映射；待接入宇宙游戏目录与 UI 自动探索实图采集。",
   "description": "蓄力跳跃节奏小游戏，支持触控/设备输入联动、连击计分、排行榜结算与跨宿主独立运行。",
-  "latestCommit": null,
+  "latestCommit": "3063a4c1",
   "latestRunId": null,
-  "updatedAt": "2026-12-25T14:30:00Z",
+  "updatedAt": "2026-12-25T15:15:00Z",
   "platforms": [
-    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "分支独立审查中", "renderer": "WebGL2 / Pocket", "environment": "GitHub Chromium" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket ThreeRT / 2D", "environment": "iOS 模拟器 / 真机" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待合入主线", "renderer": "Pocket ThreeRT / 2D", "environment": "Android 真机" }
+    { "platform": "web", "name": "Web", "status": "in_progress", "statusLabel": "已合入主线·待截屏", "renderer": "WebGL2 / Pocket", "environment": "GitHub Chromium" },
+    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket ThreeRT / 2D", "environment": "iOS 模拟器 / 真机" },
+    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待接入目录/真机", "renderer": "Pocket ThreeRT / 2D", "environment": "Android 真机" }
   ],
   "checklist": [
-    { "title": "蓄力跳跃物理、平台生成、确定性回放单测与 R1 独立审查", "status": "in_progress", "scope": "Gameplay", "evidence": "独立包已在分支 feat/game-jump 提交推送，当前处于独立审查阶段，尚未合入 main。" },
-    { "title": "跨端渲染出图、自动截屏与结算接口联调", "status": "not_started", "scope": "UI / Visual", "evidence": "待审查通过合入 main 后接入目录与 Dashboard 视觉对比。" }
+    { "title": "蓄力跳跃物理、平台生成、确定性回放单测与 R1 独立审查", "status": "passed", "scope": "Gameplay", "evidence": "PR #303 已合入 main（3063a4c1），单测与独立审查意见全部关闭。" },
+    { "title": "跨端渲染出图、自动截屏与结算接口联调", "status": "in_progress", "scope": "UI / Visual", "evidence": "独立包已合入主线并补齐自动探索包映射，待接入宇宙目录并采集 Dashboard 实图。" }
   ],
   "blockers": [
-    "独立包分支 feat/game-jump 处于独立审查阶段，尚未合入 main"
+    "待接入主包宇宙游戏目录并触发 UI 自动探索实图采集"
   ],
   "snapshots": []
 }
