@@ -13,8 +13,8 @@
  *   node scripts/validate-dashboard.mjs --site <assembled-site-dir> [--check-voltwing]
  */
 
-import { existsSync, lstatSync, readFileSync, statSync } from "node:fs";
-import { join, realpathSync, resolve, sep } from "node:path";
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 
 const ALLOWED_STATUSES = new Set([
   "accepted", "ready_for_qa", "in_progress", "blocked", "not_started",
