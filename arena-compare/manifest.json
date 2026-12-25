@@ -1,11 +1,47 @@
 {
   "title": "PocketFun 3D 互动场 · 视觉与宿主对比",
-  "updatedAt": "2026-12-24T09:26:00Z",
-  "banner": "已上线 Wave 4A 首次双宿主实图（3cbaecaa · Run 51523760990），默认对比同提交 Web（Chromium SwiftShader）vs iOS 模拟器（原生 ThreeRT）；可在顶部下拉切换历史 Web 快照对比 FPS 指标。",
+  "updatedAt": "2026-12-25T03:39:13Z",
+  "banner": "已上线 Wave 5R+4A 合流版双宿主实图（codex/arena-integrated-v4 · bfd006f4 · Run 51704695742），合入六路画质/性能/光照材质与 iOS 模拟器宿主返回浮层隐藏修复；默认对比同提交 Web（Chromium SwiftShader）vs iOS 模拟器（原生 ThreeRT），可在顶部下拉切换 Wave 4A（3cbaecaa）对照画质提升。",
   "notes": "所有截图均来自合成测试账号在 GitHub-hosted Actions（Chromium SwiftShader 软件光栅 / iOS Simulator）中的自动化回放，仅用于校验渲染光照、材质、HUD、特效与布局一致性，不代表真机实测帧率（FPS）。",
-  "defaultLeft": "web-3cbaecaa",
-  "defaultRight": "ios-sim-3cbaecaa",
+  "defaultLeft": "web-bfd006f4",
+  "defaultRight": "ios-sim-bfd006f4",
   "snapshots": [
+    {
+      "id": "ios-sim-bfd006f4",
+      "label": "iOS 模拟器原生 ThreeRT（bfd006f4 · Wave 5R+4A v4）",
+      "commit": "bfd006f432d4",
+      "runId": "51704695742",
+      "host": "iOS Simulator · Native ThreeRT (390×780)",
+      "capturedAt": "2026-12-25T02:07:17Z",
+      "summary": "Wave 5R+4A 合流版（codex/arena-integrated-v4）：合入影棚光照/肤色/边缘光、全画幅构图与 HUD 去遮挡、深度透明排序、分辨率与 FXAA-lite 抗锯齿、mmap 缓存及右上宿主返回浮层隐藏修复。常规 CI（51702607101）、全量资源 CI（51702622721）与双宿主 CI（51704695742）全绿。",
+      "frames": {
+        "scene1": "images/bfd006f432d4-51704695742-1-ios-1.png",
+        "scene2": "images/bfd006f432d4-51704695742-1-ios-2.png"
+      }
+    },
+    {
+      "id": "web-bfd006f4",
+      "label": "Web 优化版 + FPS 采集（bfd006f4 · Wave 5R+4A v4）",
+      "commit": "bfd006f432d4",
+      "runId": "51704695742",
+      "host": "Web · Chromium SwiftShader (390×780)",
+      "capturedAt": "2026-12-25T02:07:19Z",
+      "summary": "Wave 5R+4A 合流版（bfd006f4）同提交 Web Chromium SwiftShader 渲染实图与白名单 FPS 指标（软件光栅，非真机），用于与 iOS 模拟器原生 ThreeRT 双宿主对照。",
+      "metrics": {
+        "drawCalls": 19,
+        "firstFrameMs": 4838.5,
+        "fps": 3.11,
+        "frameMsP50": 297.3,
+        "frameMsP95": 701.4,
+        "host": "web-chromium-swiftshader",
+        "samples": 36,
+        "triangles": 71694
+      },
+      "frames": {
+        "scene1": "images/bfd006f432d4-51704695742-1-web-1.png",
+        "scene2": "images/bfd006f432d4-51704695742-1-web-2.png"
+      }
+    },
     {
       "id": "ios-sim-3cbaecaa",
       "label": "iOS 模拟器原生 ThreeRT（3cbaecaa · Wave 4A）",
