@@ -272,7 +272,8 @@ const GAME_INTERACTION_SPECS = {
     label: "经典模式控制（波形运行态）",
     kind: "pink-cta",
     minYFrac: 0.26,
-    maxYFrac: 0.46,
+    maxYFrac: 0.40,
+    maxXFrac: 0.36,
     settleMs: 550,
     expectAny: ["运行中", "暂停输出"],
   },
@@ -1885,7 +1886,7 @@ async function main() {
           if (spec) {
             try {
               const beforeText = await readVisibleTextSet(page);
-              const ctaPt = await page.evaluate(({ kind, minYFrac, maxYFrac }) => {
+              const ctaPt = await page.evaluate(({ kind, minYFrac, maxYFrac, minXFrac, maxXFrac }) => {
                 const canvas = document.querySelector("#pocket");
                 if (!canvas) return null;
                 const rect = canvas.getBoundingClientRect();
@@ -1908,12 +1909,14 @@ async function main() {
                 const sy = ch / H;
                 const y0 = Math.max(0, Math.floor(H * minYFrac));
                 const y1 = Math.min(H - 1, Math.ceil(H * maxYFrac));
+                const x0 = Math.max(16, Math.floor(W * (minXFrac ?? 0)));
+                const x1 = Math.min(W - 16, Math.ceil(W * (maxXFrac ?? 1)));
                 let sumX = 0;
                 let sumY = 0;
                 let count = 0;
                 for (let y = y0; y <= y1; y += 2) {
                   const py = gl ? Math.max(0, Math.min(ch - 1, ch - 1 - Math.round(y * sy))) : Math.min(ch - 1, Math.round(y * sy));
-                  for (let x = 16; x < W - 16; x += 2) {
+                  for (let x = x0; x < x1; x += 2) {
                     const px = Math.min(cw - 1, Math.round(x * sx));
                     const idx = (py * cw + px) * 4;
                     const r = pixels[idx];
