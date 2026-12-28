@@ -1132,6 +1132,7 @@ table.data-table tr:hover td {
 .arena-gallery-provenance { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .arena-gallery-tools, .arena-gallery-dialog-head { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 .arena-gallery-tools { margin: .9rem 0; }
+.arena-gallery-dialog input[readonly] { width: 100%; min-width: 0; }
 .arena-gallery-tools label { display: flex; min-width: 0; max-width: 100%; gap: .4rem; align-items: center; white-space: nowrap; }
 .arena-gallery-tools select { min-width: 0; max-width: 100%; min-height: 2.5rem; }
 .arena-gallery select, .arena-gallery button { font: inherit; color: inherit; background: var(--panel, #151d2c); border: 1px solid var(--border); border-radius: .5rem; padding: .4rem; }

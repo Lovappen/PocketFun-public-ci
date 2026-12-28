@@ -7,6 +7,17 @@ export async function loadArenaGallery() {
   if (!response.ok) throw new Error("无法读取动作图集");
   const manifest = await response.json();
   const entries = arenaActions(manifest);
+  const incoming = new URL(location.href);
+  const requested = incoming.searchParams.getAll("action");
+  const deepLink = requested.length === 1 && ["", "#arena-action-gallery"].includes(incoming.hash)
+    ? entries.find(entry => entry.id === requested[0]) : undefined;
+
+  function actionUrl(id) {
+    const url = new URL(resolveSitePath("games/arena-3d/"));
+    url.searchParams.set("action", id);
+    url.hash = "arena-action-gallery";
+    return url.href;
+  }
 
   const character = el("select", { "aria-label": "角色" },
     el("option", { value: "" }, "全部角色"),
@@ -19,6 +30,8 @@ export async function loadArenaGallery() {
   const image = el("img", { width: 540, height: 960 });
   const video = el("video", { controls: "", muted: "", playsinline: "", preload: "none", hidden: "" });
   const original = el("a", { target: "_blank", rel: "noopener" }, "打开原图");
+  const copy = el("button", { type: "button", "aria-label": "复制动作链接" }, "复制动作链接");
+  const copyField = el("input", { type: "url", readonly: "", hidden: "", "aria-label": "动作链接" });
   const play = el("button", { type: "button" }, "播放短视频");
   const videoLink = el("a", { target: "_blank", rel: "noopener", hidden: "" }, "直接打开 MP4");
   const playbackNote = el("p", { role: "status", class: "arena-gallery-provenance" });
@@ -29,6 +42,23 @@ export async function loadArenaGallery() {
   let current;
   let trigger;
   let videoRequest = 0;
+  let openedFromLink = false;
+  let openFrame = 0;
+
+  copy.addEventListener("click", async () => {
+    const entry = current;
+    const url = actionUrl(entry.id);
+    try {
+      await navigator.clipboard.writeText(url);
+      if (dialog.open && current === entry) copy.textContent = "已复制";
+    } catch {
+      if (!dialog.open || current !== entry) return;
+      copyField.value = url;
+      copyField.hidden = false;
+      copyField.focus();
+      copyField.select();
+    }
+  });
   function resetMedia() {
     videoRequest++;
     playbackNote.textContent = "";
@@ -59,6 +89,13 @@ export async function loadArenaGallery() {
   });
   dialog.addEventListener("close", () => {
     resetMedia();
+    if (openedFromLink) {
+      openedFromLink = false;
+      if (location.href === incoming.href) {
+        incoming.searchParams.delete("action");
+        history.replaceState(history.state, "", incoming);
+      }
+    }
     if (trigger?.isConnected) trigger.focus();
   });
   function select(index) {
@@ -66,6 +103,8 @@ export async function loadArenaGallery() {
     if (!entry) return;
     resetMedia();
     current = entry;
+    copy.textContent = "复制动作链接";
+    copyField.hidden = true;
     previous.disabled = index === 0;
     next.disabled = index === matches.length - 1;
     const label = `${entry.name} · ${entry.label}`;
@@ -78,12 +117,12 @@ export async function loadArenaGallery() {
   previous.addEventListener("click", () => step(-1));
   next.addEventListener("click", () => step(1));
   dialog.addEventListener("keydown", event => {
-    if (event.target === video || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    if (event.target === video || event.target === copyField || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();
     step(event.key === "ArrowLeft" ? -1 : 1);
   });
   dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, close),
-    image, video, el("div", { class: "arena-gallery-tools" }, previous, next, original, play, videoLink), playbackNote);
+    image, video, el("div", { class: "arena-gallery-tools" }, previous, next, original, copy, play, videoLink), copyField, playbackNote);
 
   function shown() {
     return entries.filter(entry => !character.value || entry.character === character.value);
@@ -115,7 +154,7 @@ export async function loadArenaGallery() {
   }
   character.addEventListener("change", updateActions);
   action.addEventListener("change", render);
-  character.value = "luna";
+  character.value = deepLink?.character ?? "luna";
   updateActions();
 
   const run = `https://github.com/Lovappen/tryjoy-public-ci/actions/runs/${manifest.runId}/attempts/${manifest.attempt}`;
@@ -133,5 +172,24 @@ export async function loadArenaGallery() {
     el("div", { class: "arena-gallery-tools" }, el("label", {}, "角色", character),
       el("label", {}, "动作", action), count, el("a", { href: "#sec-visual" }, "查看跨端对照")),
     grid, dialog);
-  return { node, cleanup() { if (dialog.open) dialog.close(); resetMedia(); } };
+  if (deepLink) {
+    openFrame = requestAnimationFrame(() => {
+      if (!node.isConnected || location.href !== incoming.href) return;
+      const index = matches.indexOf(deepLink);
+      if (index < 0) return;
+      trigger = grid.children[index];
+      select(index);
+      openedFromLink = true;
+      dialog.showModal();
+    });
+  }
+  return {
+    node,
+    cleanup() {
+      cancelAnimationFrame(openFrame);
+      openedFromLink = false;
+      if (dialog.open) dialog.close();
+      resetMedia();
+    },
+  };
 }
