@@ -2,7 +2,7 @@ export const ARENA_ACTION_MANIFEST = "data/arena-actions.json";
 export const ARENA_SCENE_COMPARISON = "data/arena-scene-comparison.json";
 
 export function arenaSceneComparison(config, gallery) {
-  const keys = ["galleryRunId", "galleryAttempt", "threeStartMs", "durationMs", "scene", "three"];
+  const keys = ["galleryRunId", "galleryAttempt", "threeStartMs", "durationMs", "scene", "three", "web"];
   function rendition(value, suffix) {
     if (!value || Object.keys(value).length !== 4 ||
         typeof value.sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(value.sourceSha) ||
@@ -22,7 +22,8 @@ export function arenaSceneComparison(config, gallery) {
   }
   const scene = rendition(config.scene, "flutter-scene");
   const three = Object.hasOwn(config, "three") ? rendition(config.three, "threert-sdk") : undefined;
-  return { ...config, scene, three, videos: three ? [scene.video, three.video] : [scene.video] };
+  const web = Object.hasOwn(config, "web") ? rendition(config.web, "threejs-web") : undefined;
+  return { ...config, scene, three, web, videos: [scene, three, web].filter(Boolean).map(item => item.video) };
 }
 
 export const ARENA_CHARACTERS = [

@@ -24,7 +24,8 @@ export async function loadArenaGallery() {
     ? entries.find(entry => entry.id === requested[0]) : undefined;
   const requestedComparison = incoming.searchParams.getAll("compare");
   const deepComparison = comparison && deepLink?.id === "luna-s4-0" &&
-    requestedComparison.length === 1 && requestedComparison[0] === "scene";
+    requestedComparison.length === 1 && (requestedComparison[0] === "scene" ||
+      (requestedComparison[0] === "threejs" && comparison.web)) ? requestedComparison[0] : undefined;
 
   function actionUrl(id) {
     const url = new URL(resolveSitePath("games/arena-3d/"));
@@ -66,13 +67,16 @@ export async function loadArenaGallery() {
       }, "采集记录");
     }
     const baseline = el("p", {});
+    const reference = el("p", {});
     const variant = comparison.three && el("select", { "aria-label": "ThreeRT 版本" },
       el("option", { value: "original" }, "图集原版"),
       el("option", { value: "sdk" }, "SDK 实验版"));
+    const rightVariant = comparison.web && el("select", { "aria-label": "右侧对照来源" },
+      el("option", { value: "scene" }, "Flutter Scene"),
+      el("option", { value: "threejs" }, "Three.js WebGL"));
     paired.append(
       el("div", {}, ...(variant ? [variant] : []), baseline, pairVideos[0]),
-      el("div", {}, el("p", {}, `Flutter Scene WebGL2 · SwiftShader · 12 fps 导出 · ${interval(comparison.scene.startMs)} · `,
-        sourceLink(comparison.scene)), pairVideos[1]));
+      el("div", {}, ...(rightVariant ? [rightVariant] : []), reference, pairVideos[1]));
     const toggle = el("button", { type: "button" }, "同步播放");
     const focus = el("button", { type: "button", "aria-pressed": "false" }, "循环 2.33–3.00 秒");
     const frameDuration = 1 / 12;
@@ -160,23 +164,31 @@ export async function loadArenaGallery() {
       playbackNote.textContent = "";
       focus.setAttribute("aria-pressed", "false");
       const corrected = variant?.value === "sdk" ? comparison.three : undefined;
+      const isWeb = rightVariant?.value === "threejs";
+      const right = isWeb ? comparison.web : comparison.scene;
       const start = corrected?.startMs ?? comparison.threeStartMs;
       offsets[0] = start / 1000;
+      offsets[1] = right.startMs / 1000;
       baseline.replaceChildren(
         `${corrected ? "ThreeRT CPU 软件离屏 · 12 fps 导出" : captureSource} · ${interval(start)} · `,
         sourceLink(corrected ?? manifest));
       pairVideos[0].src = resolveSitePath(corrected?.video ?? current.video);
-      pairVideos[1].src = resolveSitePath(comparison.scene.video);
+      const rightLabel = isWeb ? "Three.js WebGL" : "Flutter Scene WebGL2 · SwiftShader";
+      reference.replaceChildren(`${rightLabel} · 12 fps 导出 · ${interval(right.startMs)} · `, sourceLink(right));
+      pairVideos[1].setAttribute("aria-label", isWeb ? "Three.js WebGL" : "Flutter Scene");
+      pairVideos[1].src = resolveSitePath(right.video);
       for (const [index, clip] of pairVideos.entries()) {
         clip.muted = true;
         clip.currentTime = offsets[index];
       }
     }
     variant?.addEventListener("change", setupPair);
+    rightVariant?.addEventListener("change", setupPair);
     compareButton.addEventListener("click", () => {
       if (!paired.hidden) { resetMedia(); return; }
       resetMedia();
       if (variant) variant.value = "original";
+      if (rightVariant) rightVariant.value = openedFromLink && incoming.searchParams.has("compare") ? deepComparison ?? "scene" : "scene";
       paired.hidden = false;
       dialogSource.hidden = true;
       setupPair();
