@@ -6,13 +6,13 @@
   "batchLabel": "批次 1 · 首批五端闭环",
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 85,
-  "summary": "单一 Solid/TSX 主包（设备/广场/宇宙/活动/我的）已完成 PR #302（163efa64）全 9 个业务域 BusinessDomainsHost + AnimatedPageStack 导航与会话隔离总装，桌面三端 Flutter 薄宿主与 Web 导出已贯通，自动探索脚本已升级覆盖全业务二级页；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯；PR #318 消除主 Tab 文案裁切，PR #320/#322 全域 12 个业务域与主壳转场动画 100% 强制接入零白名单（CI Redline 5）；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 88,
+  "summary": "单一 Solid/TSX 主包（设备/广场/宇宙/活动/我的）已完成 PR #302 全 9 个业务域总装、PR #318–#322 零白名单转场动画与全量波次 PR #323–#338 加固；全部 34/34 UI 模块自动化实时截图已由 explore-and-publish（51844153712 / 51857848289 / 52211154682 / 52213804301 / 52217636226 / 52219104873）持续覆盖，最新主线 0717927c 已触发 Ubuntu（52219087717）、Windows（52219098893）全量 CI 与实时探图，待移动端真机签包与桌面焦点验收。",
   "description": "PocketFun 主应用壳（SystemUI），负责五 Tab 路由、安全区、通知横幅、子游戏浮层 Surface 挂载与返回栈管理。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "sceneLabels": {
     "tab_devices": "设备 Tab",
     "tab_square": "广场 Tab",
@@ -87,9 +87,9 @@
     },
     {
       "title": "自动探索全界面（离线 / 已登录 / 更新态）零报错与多视口截屏",
-      "status": "in_progress",
+      "status": "passed",
       "scope": "Web E2E",
-      "evidence": "接入 explore-and-publish.yml 后自动回传五 Tab 实图与 Layout Doctor 报告。"
+      "evidence": "explore-and-publish.yml（51844153712 / 51857848289 / 52211154682 / 52213804301 / 52217636226 / 52219104873）持续回传 34/34 UI 模块实图与 Layout Doctor 零报错报告。"
     },
     {
       "title": "iOS / Android 正式签包、安装、并装隔离与真机生命周期",

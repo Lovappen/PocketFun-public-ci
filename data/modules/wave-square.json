@@ -6,13 +6,13 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.wavesquare",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 76,
-  "summary": "社区波形流、分类筛选、波形试玩与 FunApp 紫罗兰视图已通过 PR #291 合入并接入广场 Tab 二级路由（SecondaryRouteHost），且 PR #302（163efa64）已打通全业务 5 Tab 导航；待自动探索采集二级页 UI 实图与真机停机联调；Run 51844153712 已采集并发布实时二级页面截图（wave_square_feed），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #320 筛选面板升级为顶层 AnimatedModalSheet（sheet-up）且举报抽屉双步骤切换接入 FunTabStage inline；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 85,
+  "summary": "社区波形流、分类筛选、AnimatedModalSheet 筛选面板、举报抽屉 FunTabStage inline 动画与波形试玩已接入广场 Tab 二级路由；PR #327（d8605aac）完成波形播放安全与状态边界加固，经 Ubuntu（52208970690）与 Windows（52208976267）全量 CI 双绿；二级页实时截图（wave_square_feed）已持续发布并同步至最新 0717927c，进入真机 TSD 波形播放停机与 UGC 上传联调 QA 阶段。",
   "description": "承接广场核心 UGC 波形生态，支持 TSD 波形在线试玩、按设备型号能力过滤、创作者主页与发布管理。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -47,20 +47,20 @@
       "evidence": "PR #291（6ca8be05）合入视图并挂载至 SecondaryRouteHost，Explore Run 51772072315 与 Ubuntu/Windows CI 全绿。"
     },
     {
-      "title": "自动探索二级页 UI 实图采集与设备型号标签/TSD 波形安全校验",
-      "status": "in_progress",
-      "scope": "Wave Player",
-      "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 归档实图并完成跨型号播放停机联调。"
+      "title": "PR #327 波形播放安全加固、设备型号标签校验与自动化二级页 UI 实图采集",
+      "status": "passed",
+      "scope": "Wave Player / Visual",
+      "evidence": "PR #327（d8605aac）经 Ubuntu（52208970690）与 Windows（52208976267）全量 CI 双绿；explore-and-publish（51844153712 / 51857848289 / 52219104873）持续发布 wave_square_feed 实图并同步至 0717927c。"
     },
     {
-      "title": "波形创作上传与多端真机验收",
+      "title": "波形创作上传与多端真机播放停机验收",
       "status": "not_started",
       "scope": "UGC / Mobile",
-      "evidence": "待移动真机联调与测试环境网关写入验收。"
+      "evidence": "待移动真机联调 TSD 波形播放停机与测试环境网关写入验收。"
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页 UI 实图并补验真机播放停机"
+    "待移动真机 TSD 波形播放停机与波形创作上传联调验收"
   ],
   "snapshots": []
 }

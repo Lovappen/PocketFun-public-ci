@@ -6,13 +6,13 @@
   "batchLabel": "批次 3 · 商业化与上线门禁",
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 78,
-  "summary": "已实现登录/退出、U0–U4 合规等级展示、游戏收藏/最近记录与应用更新，并经 PR #302（163efa64）完成硬件与 OTA、消息中心、装扮商城、会员钱包、秘密花园、远程互动、AI 陪伴、情报花火及元力档案全部二级页总装接线与会话隔离；待自动探索采集二级页实图与商业化真机联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯；PR #320 我的/硬件中心 6 个子页全部切换为 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 86,
+  "summary": "已实现登录/退出、U0–U4 合规等级展示、游戏收藏/最近记录、应用更新、我的/硬件中心 6 子页 FunTabStage inline 动画及全部业务二级页总装；PR #333 加固 mine 模块 OTA 中止锁、跨设备竞态、登出后 PII 与 PermissionState 隔离，经 Ubuntu（52211089745）、Windows（52211096042）与 Explore（52211154682）三线全绿；全二级页实时截图已持续发布并对齐最新 0717927c，待批次 3 真实账号写入与渠道支付真机联调。",
   "description": "「我的」Tab 承载账号会话状态、隐私隔离存储、游戏收藏与最近游玩记录、OTA 更新入口以及后续会员/订单/钱包入口。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "sceneLabels": {
     "profile_offline": "我的页（未登录态）",
     "profile_authed": "我的页（已登录 / 收藏 / 更新态）",
@@ -73,14 +73,20 @@
       "evidence": "PR #302（163efa64）已完成我的 Tab 全部业务域入口与 BusinessDomainsHost 接线及会话隔离。"
     },
     {
-      "title": "二级页自动探索实图、真实账号写入及渠道支付/恢复购买放量看护",
+      "title": "PR #333 mine OTA 中止锁、跨设备竞态、登出 PII/PermissionState 隔离与自动化 UI 实图采集",
+      "status": "passed",
+      "scope": "Safety / Visual",
+      "evidence": "PR #333 经 Ubuntu（52211089745）、Windows（52211096042）与 Explore（52211154682）三线全绿；全二级页实图持续发布并对齐 0717927c。"
+    },
+    {
+      "title": "真实账号写入及批次 3 渠道支付/恢复购买放量看护",
       "status": "in_progress",
       "scope": "Commercialization",
-      "evidence": "已接入自动探索脚本二级页路径；商业化真实支付放量前须完成渠道实测与 24 小时看护配置。"
+      "evidence": "真实账号写入与商业化支付放量前须完成渠道真机实测与 24 小时看护配置。"
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页实图；真实支付与账号写入需按批次 3 放量门禁推进"
+    "真实账号写入与渠道支付/恢复购买需按批次 3 放量门禁及真机联调推进"
   ],
   "snapshots": []
 }

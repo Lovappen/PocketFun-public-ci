@@ -6,13 +6,13 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.intel",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 76,
-  "summary": "情报资讯流、图文详情与紫罗兰视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航、AnimatedPageStack 过场动画与会话隔离总装；待自动探索采集 UI 实图；Run 51844153712 已采集并发布实时二级页面截图（intelligence_feed），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #319 修复分类筛选胶囊不破词换行，PR #320 域内 5 路由切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 85,
+  "summary": "情报资讯流、图文详情、紫罗兰视图、分类胶囊不破词换行（PR #319）与 FunTabStage inline 5 路由切换动画（PR #320）已接入 BusinessDomainsHost；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（intelligence_feed）已持续发布并对齐最新 0717927c，进入真机深链白名单 QA 阶段。",
   "description": "承接官方内容发布、版本更新说明、活动预热与图文详情浏览。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -47,14 +47,20 @@
       "evidence": "PR #294 + #299 合入视图与单测，PR #302（163efa64）已完成广场/我的入口 BusinessDomainsHost 接线与会话隔离。"
     },
     {
-      "title": "UI 自动探索实图采集与站内深链白名单联调",
+      "title": "自动化 UI 二级页实图采集与 PR #332 三线回归",
+      "status": "passed",
+      "scope": "Visual / CI",
+      "evidence": "explore-and-publish（51844153712 / 52211154682 / 52219104873）已持续采集并发布 intelligence_feed 实图；PR #332 经 Ubuntu（52211089745）与 Windows（52211096042）全量 CI 双绿。"
+    },
+    {
+      "title": "真机站内深链白名单与官方资讯接口联调验收",
       "status": "in_progress",
       "scope": "Security / DeepLink",
-      "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 自动归档实图。"
+      "evidence": "待 iOS / Android 真机站内深链白名单与测试环境官方资讯接口联调验收。"
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页 UI 实图"
+    "待 iOS / Android 真机站内深链白名单与官方资讯接口实机联调"
   ],
   "snapshots": []
 }

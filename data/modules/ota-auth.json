@@ -7,28 +7,28 @@
   "packageId": "cn.lovappen.pocketfun.ota-auth",
   "hasUi": false,
   "status": "in_progress",
-  "progress": 60,
-  "summary": "原生 Ed25519 签名更新与 Wave 32 OTA 预检桥接已入仓并通过回环验签测试，且已通过 PR #302（163efa64）将我的/硬件与固件 OTA 二级页接入 BusinessDomainsHost 5 Tab 导航与会话隔离；待部署正式更新源、演练启动崩溃回退并扩展统一认证服务游戏受众回调。",
+  "progress": 78,
+  "summary": "PR #324（e46276b0）落地 PKCE 授权码存储、HTTPS 换票器与签名 OTA 自动化测试矩阵，PR #325 完成宿主 PKCE 接线与被动吊销回弹，经 Ubuntu（51863292581）与 Windows（51863296899）全量 CI 双绿并同步最新 0717927c（52219087717 / 52219098893）；待部署测试/正式更新源演练冷启激活与崩溃回退，并由服务端注册游戏业务受众回调。",
   "description": "负责主包与游戏包独立热更新（Ed25519 验签、cacheFirst、崩溃自动回退）以及双宿主免登、独立入口统一登录 PKCE 契约。",
-  "headlineMetric": "Ed25519 验签通过 · 固件 OTA 二级页已总装接线",
-  "latestCommit": "163efa64",
-  "latestRunId": null,
-  "updatedAt": "2026-12-25T15:15:00Z",
+  "headlineMetric": "PR #324/#325 PKCE 宿主接线 + 签名 OTA 矩阵全绿",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "highlights": [
-    { "label": "签名算法与校验", "value": "Ed25519", "detail": "本地回环验签与坏包拒绝验证通过" },
-    { "label": "OTA 预检能力", "value": "4 项", "detail": "Wave 32-5 (PR #283) 已合入主线" },
-    { "label": "统一认证模式", "value": "PKCE / SSO", "detail": "支持宿主免登与独立入口托管登录" }
+    { "label": "签名算法与校验", "value": "Ed25519", "detail": "PR #324 签名 OTA 测试矩阵与坏包拒绝双平台全绿" },
+    { "label": "OTA 预检能力", "value": "4 项", "detail": "Wave 32-5 (PR #283) + 固件 OTA 二级页已合入" },
+    { "label": "统一认证模式", "value": "PKCE / SSO", "detail": "PR #324/#325 完成 PKCE 授权码存储、HTTPS 换票与宿主接线" }
   ],
   "platforms": [
-    { "platform": "macos", "name": "macOS", "status": "in_progress", "statusLabel": "回环验签通过", "renderer": "Dart Host", "environment": "签名更新回环单测" },
-    { "platform": "windows", "name": "Windows", "status": "in_progress", "statusLabel": "回环验签通过", "renderer": "Dart Host", "environment": "签名更新回环单测" },
+    { "platform": "macos", "name": "macOS", "status": "ready", "statusLabel": "PKCE + 签名 OTA 矩阵通过", "renderer": "Dart Host", "environment": "签名更新与 PKCE 单测矩阵" },
+    { "platform": "windows", "name": "Windows", "status": "ready", "statusLabel": "PKCE + 签名 OTA 矩阵通过", "renderer": "Dart Host", "environment": "签名更新与 PKCE 单测矩阵" },
     { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "App Store 仅内置", "renderer": "内置只读模式", "environment": "关闭远端代码下发" },
     { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机重启激活演练", "renderer": "Dart Host", "environment": "待补正式更新源" }
   ],
   "checklist": [
-    { "title": "主包/游戏包 Ed25519 签名校验、坏包拒绝与 OTA 预检桥接（Wave 32-5）", "status": "passed", "scope": "OTA Core", "evidence": "签名校验单测、配置校验与 PR #283 已合入主线。" },
+    { "title": "主包/游戏包 Ed25519 签名校验、坏包拒绝、OTA 预检与 PR #324 签名测试矩阵", "status": "passed", "scope": "OTA Core", "evidence": "PR #283 与 PR #324（e46276b0）已合入 main，Ubuntu（51863292581）与 Windows（51863296899）全量 CI 双绿。" },
     { "title": "真机冷启激活、损坏/断网回退与跨包隔离演练", "status": "not_started", "scope": "OTA Rollback", "evidence": "当前未部署正式更新源，待测试源上线后实机演练。" },
-    { "title": "统一认证游戏受众注册、PKCE 回调与双宿主串游戏防护验收", "status": "not_started", "scope": "Shared Auth", "evidence": "需服务端扩展托管登录回调并完成两款游戏交错登录测试。" }
+    { "title": "统一认证游戏受众注册、PKCE 回调与双宿主串游戏防护验收", "status": "in_progress", "scope": "Shared Auth", "evidence": "PR #324/#325 已完成客户端/宿主 PKCE 授权码存储与 HTTPS 换票接线；待服务端注册游戏受众并完成两款游戏交错登录实测。" }
   ],
   "blockers": [
     "尚未部署测试/正式 OTA 更新源，真机重启激活与崩溃回退未演练",
