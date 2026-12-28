@@ -183,7 +183,7 @@ async function checkViewport(browser, width, touch) {
   assert.ok(requests.filter(url => url.startsWith(origin)).every(url => url.startsWith(site)));
 
   phase = 126;
-  await closeDialog(page, dialog, () => pageError, width, false);
+  await closeDialog(page, dialog, () => pageError, width, touch, false);
   phase = 127;
   await characters.selectOption("");
   await actions.selectOption("");
@@ -219,7 +219,7 @@ async function checkViewport(browser, width, touch) {
     await playAndPause(page, dialog, mp4);
   }
   phase = 132;
-  await closeDialog(page, dialog, () => pageError, width, true);
+  await closeDialog(page, dialog, () => pageError, width, touch, true);
   phase = 133;
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   await page.waitForFunction(() => document.activeElement?.classList.contains("arena-gallery-card"));
@@ -250,6 +250,12 @@ async function checkViewport(browser, width, touch) {
 
 function closeClickCode(error, width, deepLink) {
   const message = error instanceof Error ? error.message : "";
+  const interception = message.split("\n").reverse().find(line => /intercepts pointer events/i.test(line));
+  if (interception) {
+    if (/<(?:input|textarea)\b/i.test(interception)) return 138;
+    if (/<(?:video|img)\b|arena-gallery-dialog-media/i.test(interception)) return 139;
+    if (/mobile-topbar|sidebar|backdrop/i.test(interception)) return 140;
+  }
   const expected = [
     /target (?:page|context|browser).*closed|page has been closed/i,
     /strict mode violation/i,
@@ -275,10 +281,11 @@ function closeClickCode(error, width, deepLink) {
   return 143 + (viewport * 2 + Number(deepLink)) * expected.length + category;
 }
 
-async function closeDialog(page, dialog, hasPageError, width, deepLink) {
+async function closeDialog(page, dialog, hasPageError, width, touch, deepLink) {
   const close = dialog.getByRole("button", { name: "关闭", exact: true });
   try {
-    await close.click();
+    if (touch) await close.tap();
+    else await close.click();
   } catch (error) {
     if (page.isClosed()) phase = closeClickCode(error, width, deepLink);
     else if (hasPageError()) phase = 137;

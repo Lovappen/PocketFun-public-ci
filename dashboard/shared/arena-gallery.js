@@ -71,6 +71,11 @@ export async function loadArenaGallery() {
     play.textContent = "播放短视频";
   }
   play.addEventListener("click", () => {
+    if (!copyField.hidden) {
+      copyField.setSelectionRange(0, 0);
+      copyField.hidden = true;
+      copy.textContent = "复制动作链接";
+    }
     if (!video.hidden) { resetMedia(); return; }
     video.poster = resolveSitePath(current.image);
     video.src = resolveSitePath(current.video);
