@@ -45,6 +45,12 @@ export async function renderModuleView(rawId) {
   const computedProgress = typeof mod.progress === "number" ? mod.progress : (checklist.length ? Math.round((passedChecks / checklist.length) * 100) : 0);
   const fresh = computeFreshness(mod);
   const galleryMeta = mod.actionGallery;
+  const arena = moduleId === "arena-3d";
+  const freshnessLabel = arena
+    ? fresh.state === "missing" ? "跨端截图待采集"
+      : fresh.state === "stale" ? "跨端截图与记录来源不同"
+        : `${mod.snapshots.length} 组跨端截图`
+    : fresh.label;
 
   const frag = document.createDocumentFragment();
   let visualCleanup = () => {};
@@ -88,9 +94,9 @@ export async function renderModuleView(rawId) {
             { class: "hero-title" },
             mod.title,
             statusBadge(mod.status),
-            mod.hasUi ? el("span", { class: `badge ${fresh.state === "fresh" ? "accepted" : (mod.status === "not_started" ? "muted" : "warn")}` }, mod.status === "not_started" && fresh.state !== "fresh" ? "待启动" : fresh.label) : el("span", { class: "badge purple" }, "非 UI 底座模块"),
+            mod.hasUi ? el("span", { class: `badge ${fresh.state === "fresh" ? "accepted" : (mod.status === "not_started" ? "muted" : "warn")}` }, mod.status === "not_started" && fresh.state !== "fresh" ? "待启动" : freshnessLabel) : el("span", { class: "badge purple" }, "非 UI 底座模块"),
           ),
-          el("p", { class: "hero-desc" }, mod.description || mod.summary || ""),
+          el("p", { class: "hero-desc" }, (arena ? mod.summary || mod.description : mod.description || mod.summary) || ""),
         ),
         actions,
       ),
@@ -109,9 +115,9 @@ export async function renderModuleView(rawId) {
         "div",
         { class: "hero-meta-row" },
         el("span", {}, "所属批次：", el("strong", {}, mod.batchLabel || mod.batch || "—")),
-        el("span", {}, galleryMeta ? "工程提交：" : "最近提交：", el("code", {}, mod.latestCommit || "—")),
-        el("span", {}, galleryMeta ? "工程 CI：" : "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
-        el("span", {}, galleryMeta ? "工程更新：" : "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
+        el("span", {}, arena ? "工作台记录提交：" : "最近提交：", el("code", {}, mod.latestCommit || "—")),
+        el("span", {}, arena ? "工作台记录 CI：" : "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
+        el("span", {}, arena ? "工作台记录更新：" : "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
       ),
     ),
   );
@@ -129,7 +135,7 @@ export async function renderModuleView(rawId) {
   if (mod.banner) {
     frag.append(el("div", { class: "banner info", role: "status" }, mod.banner));
   }
-  if (mod.hasUi && !galleryMeta && fresh.state !== "fresh") {
+  if (!arena && mod.hasUi && fresh.state !== "fresh") {
     if (mod.status === "not_started") {
       frag.append(
         el(

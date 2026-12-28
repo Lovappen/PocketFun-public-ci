@@ -108,6 +108,28 @@ function validateMetrics(metrics, context) {
   }
 }
 
+function validateArenaPlatformLinks(mod) {
+  const snapshots = new Map(mod.snapshots.map(snapshot => [snapshot.id, snapshot]));
+  assert(snapshots.size === mod.snapshots.length, "Duplicate Arena snapshot ID");
+  for (const snapshot of snapshots.values()) {
+    const { scene1, scene2 } = snapshot.frames;
+    assert(scene1 && scene2 && scene1 !== scene2, "Arena comparisons require two distinct screenshot paths");
+  }
+  for (const platform of mod.platforms ?? []) {
+    if (platform.status !== "ready") {
+      assert(platform.latestSnapshotId === null, "Pending Arena platform has a snapshot reference");
+      continue;
+    }
+    const snapshot = snapshots.get(platform.latestSnapshotId);
+    assert(snapshot && snapshot.platform === platform.platform &&
+      (snapshot.commit ?? null) === platform.commit && (snapshot.runId ?? null) === platform.runId,
+    "Arena platform source does not match its snapshot");
+  }
+  for (const key of ["defaultLeft", "defaultRight"]) {
+    assert(mod[key] === null || snapshots.has(mod[key]), "Missing Arena default comparison snapshot");
+  }
+}
+
 function parseArgs(argv) {
   const opts = { site: null, checkVoltwing: false };
   for (let i = 0; i < argv.length; i++) {
@@ -150,6 +172,7 @@ function main() {
 
   const seenIds = new Set();
   const checkedImages = new Set();
+  let arenaModule;
 
   for (const entry of registry.modules) {
     assert(SAFE_ID_RE.test(entry.id), `Invalid module id: ${entry.id}`);
@@ -165,6 +188,7 @@ function main() {
     scanForForbiddenKeys(mod, `modules/${entry.id}.json`);
     assert(mod.id === entry.id, `Module id mismatch in ${entry.id}.json`);
     assert(ALLOWED_STATUSES.has(mod.status), `Invalid status "${mod.status}" in ${entry.id}.json`);
+    if (entry.id === "arena-3d") arenaModule = mod;
 
     if (Array.isArray(mod.checklist)) {
       for (const item of mod.checklist) {
@@ -189,6 +213,8 @@ function main() {
     }
   }
 
+  if (arenaModule) validateArenaPlatformLinks(arenaModule);
+
   const overview = JSON.parse(readFileSync(join(siteRoot, "data/overview.json"), "utf8"));
   scanForForbiddenKeys(overview, "overview.json");
   assert(Array.isArray(overview.modules) && overview.modules.length === registry.modules.length, "overview.modules length mismatch");
@@ -198,10 +224,19 @@ function main() {
 
   const galleryFile = join(siteRoot, ARENA_ACTION_MANIFEST);
   const checkedVideos = new Set();
+  const gallerySummary = overview.modules.find(module => module.id === "arena-3d")?.actionGallery;
   if (existsSync(galleryFile)) {
     assert(lstatSync(galleryFile).isFile(), "Gallery manifest must be a regular file");
     let galleryBytes = 0;
-    for (const { image, video } of arenaActions(JSON.parse(readFileSync(galleryFile, "utf8")))) {
+    const manifest = JSON.parse(readFileSync(galleryFile, "utf8"));
+    const entries = arenaActions(manifest);
+    const previewImage = entries.find(entry => entry.id === "luna-s2-0").image;
+    for (const metadata of [arenaModule?.actionGallery, gallerySummary]) {
+      assert(metadata && Object.keys(manifest).every(key => metadata[key] === manifest[key]) &&
+        metadata.imageCount === entries.length && metadata.videoCount === entries.length &&
+        metadata.previewImage === previewImage, "Arena gallery metadata must match the media manifest");
+    }
+    for (const { image, video } of entries) {
       validateImageFile(siteRoot, image);
       const png = readFileSync(join(siteRoot, image));
       assert(png.length <= 2 * 1024 * 1024 && png.length >= 24 && png[0] === 0x89 && png.toString("ascii", 12, 16) === "IHDR" &&
@@ -218,6 +253,8 @@ function main() {
       galleryBytes += png.length + size.size;
     }
     assert(galleryBytes <= 256 * 1024 * 1024, "Arena gallery exceeds 256 MiB");
+  } else {
+    assert(!arenaModule?.actionGallery && !gallerySummary, "Arena gallery metadata has no media manifest");
   }
 
   // Walk media/ to ensure zero unreferenced or unvalidated extra files can leak

@@ -82,8 +82,9 @@ function mergeSnapshots(baseSnaps = [], dynSnaps = []) {
 }
 
 function mergeModuleData(baseMod, dynMod) {
-  if (!dynMod) return baseMod;
   const merged = { ...baseMod };
+  if (baseMod.id === "arena-3d" && baseMod.description) merged.summary = baseMod.description;
+  if (!dynMod) return merged;
 
   // Merge snapshots & platforms dynamically produced by CI
   merged.snapshots = mergeSnapshots(baseMod.snapshots || [], dynMod.snapshots || []);
@@ -95,14 +96,14 @@ function mergeModuleData(baseMod, dynMod) {
   if (dynMod.exploration) merged.exploration = dynMod.exploration;
   if (dynMod.defaultLeft) merged.defaultLeft = dynMod.defaultLeft;
   if (dynMod.defaultRight) merged.defaultRight = dynMod.defaultRight;
-  if (dynMod.banner && (!baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt))) {
-    merged.banner = dynMod.banner;
-  }
-  if (dynMod.latestCommit && (!baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt))) {
-    merged.latestCommit = dynMod.latestCommit;
-  }
-  if (dynMod.latestRunId && (!baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt))) {
-    merged.latestRunId = dynMod.latestRunId;
+  const dynIsNewer = !baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt);
+  if (dynIsNewer) {
+    for (const key of ["banner", "latestCommit", "latestRunId"]) {
+      if (dynMod[key]) merged[key] = dynMod[key];
+    }
+    if (baseMod.id === "arena-3d" && typeof dynMod.summary === "string" && dynMod.summary.trim()) {
+      merged.summary = dynMod.summary;
+    }
   }
   if (dynMod.updatedAt && String(dynMod.updatedAt) > String(baseMod.updatedAt || "")) {
     merged.updatedAt = dynMod.updatedAt;
@@ -110,7 +111,6 @@ function mergeModuleData(baseMod, dynMod) {
   if (Array.isArray(dynMod.highlights) && dynMod.highlights.length > 0) {
     merged.highlights = dynMod.highlights;
   }
-  const dynIsNewer = !baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt);
   if (typeof dynMod.progress === "number" && dynMod.overrideStatus && dynIsNewer) {
     merged.progress = dynMod.progress;
   }
@@ -119,6 +119,48 @@ function mergeModuleData(baseMod, dynMod) {
   }
 
   return merged;
+}
+
+function sameSourceCommit(a, b) {
+  if (![a, b].every(sha => typeof sha === "string" && /^[a-f0-9]{8,40}$/.test(sha))) return false;
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+function reconcileArenaSnapshots(mod) {
+  const snapshots = mod.snapshots;
+  mod.platforms = (mod.platforms ?? []).map(platform => {
+    const matches = snapshots.filter(snapshot => snapshot.platform === platform.platform);
+    const snapshot = matches.find(item => item.id === platform.latestSnapshotId) ?? matches[0];
+    if (snapshot) {
+      return {
+        ...platform,
+        status: "ready",
+        statusLabel: "已采集",
+        latestSnapshotId: snapshot.id,
+        commit: snapshot.commit ?? null,
+        runId: snapshot.runId ?? null,
+        renderer: snapshot.renderer ?? null,
+        gpuAccelerated: snapshot.gpuAccelerated ?? null,
+        environment: snapshot.environment ?? null,
+      };
+    }
+    return {
+      ...platform,
+      status: "pending",
+      statusLabel: platform.status === "pending" ? platform.statusLabel : "待采集",
+      latestSnapshotId: null,
+      commit: null,
+      runId: null,
+    };
+  });
+
+  if (!snapshots.some(snapshot => snapshot.id === mod.defaultLeft)) {
+    mod.defaultLeft = (snapshots.find(snapshot => snapshot.platform === "web") ?? snapshots[0])?.id ?? null;
+  }
+  if (!snapshots.some(snapshot => snapshot.id === mod.defaultRight && snapshot.id !== mod.defaultLeft)) {
+    const others = snapshots.filter(snapshot => snapshot.id !== mod.defaultLeft);
+    mod.defaultRight = (others.find(snapshot => snapshot.platform !== "web") ?? others[0])?.id ?? null;
+  }
 }
 
 function escapeHtml(text) {
@@ -287,7 +329,8 @@ function main() {
     const dynModPath = pagesData ? join(pagesData, "modules", `${regEntry.id}.json`) : null;
     const dynMod = dynModPath && existsSync(dynModPath) ? readJson(dynModPath) : null;
     const merged = mergeModuleData(baseMod, dynMod);
-    const gallery = regEntry.id === "arena-3d" ? actionGallery : undefined;
+    const arena = regEntry.id === "arena-3d";
+    const gallery = arena ? actionGallery : undefined;
     delete merged.actionGallery;
     if (gallery) merged.actionGallery = gallery;
 
@@ -295,8 +338,17 @@ function main() {
     merged.snapshots = (merged.snapshots || []).filter((snap) => {
       const frames = snap.frames || {};
       const rels = Object.values(frames);
+      if (arena && (!frames.scene1 || !frames.scene2 || frames.scene1 === frames.scene2)) return false;
       return rels.length > 0 && rels.every((rel) => typeof rel === "string" && SAFE_MEDIA_RE.test(rel) && existsSync(join(outDir, rel)));
     });
+    if (arena) {
+      const readyIds = new Set(merged.snapshots.map(snapshot => snapshot.id));
+      if (dynMod?.platforms?.some(platform => platform.status === "ready" && !readyIds.has(platform.latestSnapshotId))) {
+        if (dynMod.summary === merged.summary) merged.summary = baseMod.description || baseMod.summary;
+        if (dynMod.banner === merged.banner) delete merged.banner;
+      }
+      reconcileArenaSnapshots(merged);
+    }
     for (const snap of merged.snapshots) {
       for (const rel of Object.values(snap.frames || {})) {
         referencedMedia.add(rel);
@@ -304,14 +356,17 @@ function main() {
     }
 
     const latestSnapCommit = merged.snapshots[0]?.commit || null;
-    const screenshotStale = Boolean(
-      merged.hasUi &&
-      merged.snapshots.length > 0 &&
-      merged.latestCommit &&
-      latestSnapCommit &&
-      !String(merged.latestCommit).startsWith(String(latestSnapCommit).slice(0, 8)) &&
-      !String(latestSnapCommit).startsWith(String(merged.latestCommit).slice(0, 8)),
-    );
+    const screenshotStale = arena
+      ? Boolean(merged.hasUi && merged.latestCommit && merged.snapshots.some(snapshot => snapshot.commit) &&
+        !merged.snapshots.some(snapshot => sameSourceCommit(snapshot.commit, merged.latestCommit)))
+      : Boolean(
+        merged.hasUi &&
+        merged.snapshots.length > 0 &&
+        merged.latestCommit &&
+        latestSnapCommit &&
+        !String(merged.latestCommit).startsWith(String(latestSnapCommit).slice(0, 8)) &&
+        !String(latestSnapCommit).startsWith(String(merged.latestCommit).slice(0, 8)),
+      );
     merged.screenshotStale = screenshotStale;
 
     writeFileSync(join(outDir, "data/modules", `${regEntry.id}.json`), JSON.stringify(merged, null, 2) + "\n", "utf8");
