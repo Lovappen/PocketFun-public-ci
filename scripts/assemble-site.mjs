@@ -142,6 +142,7 @@ function reconcileArenaSnapshots(mod) {
         renderer: snapshot.renderer ?? null,
         gpuAccelerated: snapshot.gpuAccelerated ?? null,
         environment: snapshot.environment ?? null,
+        metrics: snapshot.metrics ?? null,
       };
     }
     return {
@@ -151,6 +152,10 @@ function reconcileArenaSnapshots(mod) {
       latestSnapshotId: null,
       commit: null,
       runId: null,
+      renderer: null,
+      gpuAccelerated: null,
+      environment: null,
+      metrics: null,
     };
   });
 

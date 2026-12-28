@@ -1167,7 +1167,8 @@ table.data-table tr:hover td {
 }
 .arena-gallery-dialog[open] { display: flex; flex-direction: column; gap: .5rem; }
 .arena-gallery-dialog::backdrop { background: #080b13d9; }
-.arena-gallery-dialog-head { justify-content: space-between; flex: none; }
+.arena-gallery-dialog-head { justify-content: space-between; flex: none; position: sticky; top: 0; z-index: 1; background: inherit; }
+.arena-gallery-dialog-head form { margin: 0; }
 .arena-gallery-dialog-head h3 { flex: 1; min-width: 0; margin: .35rem 0; overflow-wrap: anywhere; }
 .arena-gallery-dialog .arena-gallery-dialog-actions { flex: none; gap: .35rem; margin: 0; }
 .arena-gallery-dialog button, .arena-gallery-dialog-actions a {

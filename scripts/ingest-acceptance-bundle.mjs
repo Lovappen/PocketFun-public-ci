@@ -35,10 +35,41 @@ function parseArgs(argv) {
   return opts;
 }
 
-function pruneSnapshots(snapshots, maxPerPlatform) {
+function curatedArenaMatrix(mod, pagesDataDir) {
+  // The comparison defaults and the six current platform records identify the curated run.
+  // The media names supply the attempt, which snapshot records do not otherwise store.
+  const platforms = ["web", "ios", "macos", "android", "windows", "linux"];
+  const snapshots = new Map((mod.snapshots || []).map(snapshot => [snapshot.id, snapshot]));
+  const matrix = new Map();
+  let matrixPrefix;
+  for (const platform of platforms) {
+    const record = mod.platforms?.find(item => item.platform === platform && item.status === "ready");
+    const snapshot = snapshots.get(record?.latestSnapshotId);
+    const first = snapshot?.frames?.scene1;
+    const second = snapshot?.frames?.scene2;
+    const match = /^media\/arena-3d\/([a-f0-9]{12})-([1-9][0-9]*)-([1-9][0-9]*)-([a-z]+)-1\.png$/.exec(first);
+    if (!match || snapshot.platform !== platform || match[4] !== platform ||
+        typeof snapshot.commit !== "string" || snapshot.commit.slice(0, 12) !== match[1] ||
+        String(snapshot.runId) !== match[2]) return null;
+    const prefix = match.slice(1, 4).join("-");
+    if ((matrixPrefix && matrixPrefix !== prefix) ||
+        second !== `media/arena-3d/${prefix}-${platform}-2.png` ||
+        ![first, second].every(path => existsSync(join(pagesDataDir, path)))) return null;
+    matrixPrefix = prefix;
+    matrix.set(snapshot.id, snapshot);
+  }
+  return mod.defaultLeft !== mod.defaultRight && matrix.has(mod.defaultLeft) && matrix.has(mod.defaultRight) ? matrix : null;
+}
+
+function pruneSnapshots(snapshots, maxPerPlatform, pinned) {
   const counts = new Map();
   const kept = [];
   for (const snap of snapshots) {
+    // Curated screenshots do not consume the independent exploration history budget.
+    if (pinned?.has(snap.id)) {
+      kept.push(snap);
+      continue;
+    }
     const p = snap.platform || "web";
     const c = counts.get(p) || 0;
     if (c < maxPerPlatform) {
@@ -67,6 +98,11 @@ function main() {
 
     const modJsonPath = join(opts.pagesDataDir, "modules", `${modId}.json`);
     const existing = existsSync(modJsonPath) ? JSON.parse(readFileSync(modJsonPath, "utf8")) : { id: modId, snapshots: [], platforms: [] };
+    const matrix = modId === "arena-3d" ? curatedArenaMatrix(existing, opts.pagesDataDir) : null;
+    const matrixFiles = new Set([...(matrix?.values() ?? [])].flatMap(snapshot => Object.values(snapshot.frames)));
+    if (matrix?.has(item.snapshot.id) || Object.values(item.snapshot.frames || {}).some(path => matrixFiles.has(path))) {
+      throw new Error("Exploration bundle would replace a curated Arena matrix snapshot");
+    }
 
     // Copy new media files with strict allowlist & symlink/traversal guard
     const targetMediaDir = join(opts.pagesDataDir, "media", modId);
@@ -95,7 +131,7 @@ function main() {
 
     // Merge snapshot & apply retention cap per platform
     const prevSnaps = (existing.snapshots || []).filter((s) => s.id !== item.snapshot.id);
-    const mergedSnaps = pruneSnapshots([item.snapshot, ...prevSnaps], opts.maxPerPlatform);
+    const mergedSnaps = pruneSnapshots([item.snapshot, ...prevSnaps], opts.maxPerPlatform, matrix);
 
     // Prune unreferenced files inside targetMediaDir
     const referencedFiles = new Set();
@@ -133,24 +169,31 @@ function main() {
       gpuAccelerated: Boolean(item.snapshot.gpuAccelerated),
       environment: item.snapshot.environment,
     };
-    if (idx >= 0) platforms[idx] = { ...platforms[idx], ...updatedPlat };
-    else platforms.push(updatedPlat);
+    if (idx < 0) {
+      platforms.push(updatedPlat);
+    } else if (!matrix?.has(platforms[idx].latestSnapshotId)) {
+      platforms[idx] = { ...platforms[idx], ...updatedPlat };
+    }
 
     // Preserve curated cross-platform defaults for arena-3d unless explicitly absent
     const keepCuratedDefaults = modId === "arena-3d" && existing.defaultLeft && existing.defaultRight;
     const nextMod = {
       ...existing,
       id: modId,
-      latestCommit: item.snapshot.commit || existing.latestCommit,
-      latestRunId: item.snapshot.runId || existing.latestRunId,
-      updatedAt: item.snapshot.capturedAt || bundle.capturedAt,
+      ...(!matrix && {
+        latestCommit: item.snapshot.commit || existing.latestCommit,
+        latestRunId: item.snapshot.runId || existing.latestRunId,
+        updatedAt: item.snapshot.capturedAt || bundle.capturedAt,
+      }),
       ...(keepCuratedDefaults
         ? {}
         : {
             defaultLeft: mergedSnaps[1]?.id || mergedSnaps[0]?.id,
             defaultRight: mergedSnaps[0]?.id,
           }),
-      sceneLabels: { ...(existing.sceneLabels || {}), ...(item.sceneLabels || {}) },
+      sceneLabels: matrix
+        ? { ...(item.sceneLabels || {}), ...(existing.sceneLabels || {}) }
+        : { ...(existing.sceneLabels || {}), ...(item.sceneLabels || {}) },
       platforms,
       snapshots: mergedSnaps,
       ...(item.exploration ? { exploration: item.exploration } : {}),

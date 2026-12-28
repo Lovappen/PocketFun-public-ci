@@ -35,7 +35,7 @@ export async function loadArenaGallery() {
   const play = el("button", { type: "button" }, "播放短视频");
   const videoLink = el("a", { target: "_blank", rel: "noopener", hidden: "" }, "直接打开 MP4");
   const playbackNote = el("p", { role: "status", class: "arena-gallery-provenance" });
-  const close = el("button", { type: "button", onClick: () => dialog.close() }, "关闭");
+  const close = el("button", { type: "submit" }, "关闭");
   const previous = el("button", { type: "button" }, "上一条");
   const next = el("button", { type: "button" }, "下一条");
   let matches = [];
@@ -122,7 +122,7 @@ export async function loadArenaGallery() {
     event.preventDefault();
     step(event.key === "ArrowLeft" ? -1 : 1);
   });
-  dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, close),
+  dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, el("form", { method: "dialog" }, close)),
     el("div", { class: "arena-gallery-tools arena-gallery-dialog-actions" }, previous, next, original, copy, play, videoLink),
     copyField, playbackNote, el("div", { class: "arena-gallery-dialog-media" }, image, video));
 

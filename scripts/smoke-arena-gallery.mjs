@@ -73,6 +73,8 @@ async function checkViewport(browser, width, touch) {
     });
   });
   const requests = [];
+  let pageError = false;
+  page.on("pageerror", () => { pageError = true; });
   page.on("request", request => requests.push(request.url()));
   await page.goto(site);
   const overviewCard = page.locator('[data-arena-gallery="true"]');
@@ -181,8 +183,7 @@ async function checkViewport(browser, width, touch) {
   assert.ok(requests.filter(url => url.startsWith(origin)).every(url => url.startsWith(site)));
 
   phase = 126;
-  await dialog.getByRole("button", { name: "关闭", exact: true }).click();
-  await dialog.waitFor({ state: "hidden" });
+  await closeDialog(page, dialog, () => pageError);
   phase = 127;
   await characters.selectOption("");
   await actions.selectOption("");
@@ -218,8 +219,7 @@ async function checkViewport(browser, width, touch) {
     await playAndPause(page, dialog, mp4);
   }
   phase = 132;
-  await dialog.getByRole("button", { name: "关闭", exact: true }).click();
-  await dialog.waitFor({ state: "hidden" });
+  await closeDialog(page, dialog, () => pageError);
   phase = 133;
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   await page.waitForFunction(() => document.activeElement?.classList.contains("arena-gallery-card"));
@@ -246,6 +246,31 @@ async function checkViewport(browser, width, touch) {
 
   await page.close();
   return supportsH264;
+}
+
+async function closeDialog(page, dialog, hasPageError) {
+  const close = dialog.getByRole("button", { name: "关闭", exact: true });
+  try {
+    await close.click();
+  } catch (error) {
+    if (hasPageError()) phase = 137;
+    else if (await close.count() !== 1) phase = 138;
+    else if (!await close.isVisible() || !await close.isEnabled()) phase = 139;
+    else if (await close.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return !button.contains(hit);
+    })) phase = 140;
+    else phase = 141;
+    throw error;
+  }
+  try {
+    await page.locator("#arena-action-gallery dialog[open]").waitFor({ state: "detached" });
+    await dialog.waitFor({ state: "hidden" });
+  } catch (error) {
+    phase = hasPageError() ? 137 : 142;
+    throw error;
+  }
 }
 
 async function playAndPause(page, dialog, mp4) {

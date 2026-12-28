@@ -40,6 +40,8 @@ The Arena module displays a separate capture set alongside the historical platfo
 
 On an approved hosted runner, confirm the capture run and attempt succeeded for the designated source SHA. Review the 360 media files for publication and pass only those files to the importer. Each filename is an action ID without a run prefix. The importer writes `data/arena-actions.json` and adds the run prefix to published media paths.
 
+Run `arena-gallery-check.yml` in `Lovappen/tryjoy-public-ci` before publication. Supply the reviewed dashboard SHA, capture source SHA, run ID, attempt and `capture_sha256` as 64 lowercase hexadecimal characters from the reviewed ZIP. The hosted check confirms that the full capture completed and verifies both the asset digest and the downloaded bytes. Publish those same reviewed files. Keep the six platform snapshots paired with their original capture run when importing exploration results.
+
 ```sh
 node scripts/ingest-arena-actions.mjs --source "$CAPTURES" --pages-data "$PAGES_DATA" \
   --source-sha "$SOURCE_SHA" --run-id "$RUN_ID" --attempt "$RUN_ATTEMPT" --captured-at "$CAPTURED_AT"
