@@ -92,9 +92,13 @@ function setS4View(camera, target) {
 }
 
 const TRACK_PATH = { quaternion: "rotation", position: "translation", scale: "scale" };
+const PATH_PROPERTY = { rotation: "quaternion", translation: "position", scale: "scale" };
+const KEY_EPSILON = 1e-5;
+const TIME_EPSILON = 1e-4;
 
 function motionPath(path) {
-  return path.split("/").map(part => part.replace(/[^a-z0-9]/gi, "").toLowerCase()).join("/");
+  return path.split("/").map(part => part.trim().replace(/\s+/g, " ").toLowerCase())
+    .join("/").replace(/^rootnode\//, "");
 }
 
 class MotionInterpolant extends THREE.Interpolant {
@@ -118,85 +122,143 @@ class MotionInterpolant extends THREE.Interpolant {
         (t3 - 2 * t2 + t) * span * values[from + size + i] +
         (-2 * t3 + 3 * t2) * values[to + i] +
         (t3 - t2) * span * values[to - size + i];
+      if (!Number.isFinite(result[i])) throw new Error("源动作曲线产生了无效数值。");
     }
     if (size === 4) {
       const length = Math.hypot(result[0], result[1], result[2], result[3]);
-      if (!(length > 1e-8)) throw new Error("源动作曲线产生了无效的旋转。");
+      if (!Number.isFinite(length) || length <= 1e-8) throw new Error("源动作曲线产生了无效的旋转。");
       for (let i = 0; i < size; i++) result[i] /= length;
     }
     return result;
   }
 }
 
-function posesMatch(a, b, rotation, tolerance) {
+function posesMatch(a, b, rotation) {
   if (rotation) {
     const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
     const length = Math.hypot(a[0], a[1], a[2], a[3]) * Math.hypot(b[0], b[1], b[2], b[3]);
-    return length > 0 && 2 * Math.acos(Math.min(1, Math.abs(dot) / length)) <= tolerance;
+    return length > 0 && 2 * Math.acos(Math.min(1, Math.abs(dot) / length)) < 0.001;
   }
-  return a.every((value, index) => Math.abs(value - b[index]) <= tolerance);
+  return a.every((value, index) => Math.abs(value - b[index]) < KEY_EPSILON);
 }
 
 function prepareSourceMotion(model, original, motion) {
   const mismatch = () => new Error("源动作与此 GLB 的骨骼、关键帧或时长不匹配。");
-  if (Math.abs(original.duration - motion.duration) > 1e-4 || !Array.isArray(motion.tracks)) {
+  if (Math.abs(original.duration - motion.duration) > TIME_EPSILON || !Array.isArray(motion.tracks)) {
     throw mismatch();
   }
-  const source = new Map();
-  for (const track of motion.tracks) {
-    if (typeof track.nodePath !== "string" || !track.nodePath || track.interpolation !== "CUBICSPLINE" ||
-        !["rotation", "translation", "scale"].includes(track.path)) throw mismatch();
-    const key = track.path + ":" + motionPath(track.nodePath);
-    if (source.has(key)) throw mismatch();
-    source.set(key, track);
-  }
   const { associations, json } = model.parser;
-  let replaced = 0;
-  const tracks = original.tracks.map(track => {
+  const parents = new Map();
+  for (const [index, node] of json.nodes.entries()) {
+    for (const child of node.children ?? []) {
+      if (!json.nodes[child] || parents.has(child)) throw mismatch();
+      parents.set(child, index);
+    }
+  }
+  const idsByPath = new Map();
+  for (const [index] of json.nodes.entries()) {
+    const segments = [];
+    for (let id = index; id !== undefined; id = parents.get(id)) {
+      if (segments.length >= json.nodes.length) throw mismatch();
+      segments.unshift(json.nodes[id].name || `#${id}`);
+    }
+    const path = motionPath(segments.join("/"));
+    idsByPath.set(path, idsByPath.has(path) ? null : index);
+  }
+  const objectsById = new Map();
+  model.scene.traverse(node => {
+    const id = associations.get(node)?.nodes;
+    if (id !== undefined) objectsById.set(id, objectsById.has(id) ? null : node);
+  });
+
+  const originals = new Map();
+  for (const track of original.tracks) {
     const binding = THREE.PropertyBinding.parseTrackName(track.name);
-    const property = TRACK_PATH[binding.propertyName];
-    if (!property) return track;
-    const rotation = property === "rotation";
-    const size = rotation ? 4 : 3;
-    const originalValues = track.createInterpolant(new Float32Array(size));
-    const first = originalValues.evaluate(track.times[0]).slice();
-    const active = track.times.some(time => !posesMatch(
-      first, originalValues.evaluate(time), rotation, rotation ? 3e-5 : 1e-5));
-    if (!active) return track;
-
+    const path = TRACK_PATH[binding.propertyName];
+    if (!path) continue;
     const node = THREE.PropertyBinding.findNode(model.scene, binding.nodeName);
-    if (!node) throw mismatch();
-    const ancestors = [];
-    for (let parent = node; parent && parent !== model.scene; parent = parent.parent) {
-      const index = associations.get(parent)?.nodes;
-      ancestors.push(json.nodes[index]?.name ?? parent.name);
+    const id = associations.get(node)?.nodes;
+    const key = `${id}:${path}`;
+    if (id === undefined || objectsById.get(id) !== node || originals.has(key) ||
+        track.getInterpolation() !== THREE.InterpolateLinear || !track.times.length ||
+        track.values.length !== track.times.length * (path === "rotation" ? 4 : 3)) {
+      throw mismatch();
     }
-    const nodePath = motionPath(ancestors.reverse().join("/"));
-    const access = path => source.get(property + ":" + path);
-    const match = access(nodePath) ?? access(nodePath.replace(/^rootnode\//, ""));
-    if (!match || !Array.isArray(match.times) || !Array.isArray(match.values) ||
-        match.times.length !== track.times.length || match.values.length !== track.times.length * size * 3 ||
-        !match.values.every(Number.isFinite)) throw mismatch();
-    for (const [index, time] of match.times.entries()) {
-      if (!Number.isFinite(time) || Math.abs(time - track.times[index]) > 1e-4) throw mismatch();
-      const from = (index * 3 + 1) * size;
-      if (!posesMatch(match.values.slice(from, from + size),
-        originalValues.evaluate(track.times[index]), rotation, rotation ? 0.001 : 1e-4)) throw mismatch();
+    originals.set(key, track);
+  }
+
+  const sourcePaths = new Set();
+  const matched = new Set();
+  const replacements = new Map();
+  const additions = [];
+  for (const track of motion.tracks) {
+    const { nodePath, path, times, values, interpolation } = track;
+    const property = PATH_PROPERTY[path];
+    if (typeof nodePath !== "string" || !nodePath || !Object.hasOwn(PATH_PROPERTY, path) ||
+        interpolation !== "CUBICSPLINE") throw mismatch();
+    const rotation = path === "rotation";
+    const size = rotation ? 4 : 3;
+    if (!Array.isArray(times) || !times.length || !Array.isArray(values) || values.length !== times.length * size * 3 ||
+        !times.every((time, i) => Number.isFinite(Math.fround(time)) && time >= 0 && time <= motion.duration &&
+          (i === 0 || Math.fround(time) > Math.fround(times[i - 1]))) ||
+        !values.every(value => Number.isFinite(Math.fround(value)))) throw mismatch();
+    const keyValues = times.map((_, i) => values.slice((i * 3 + 1) * size, (i * 3 + 2) * size));
+    if (rotation && keyValues.some(value => Math.abs(Math.hypot(...value) - 1) > 0.002)) throw mismatch();
+    const first = keyValues[0];
+    const legacyConstant = keyValues.every(value =>
+      first.every((component, i) => Math.abs(component - value[i]) < KEY_EPSILON) ||
+      (rotation && first.every((component, i) => Math.abs(component + value[i]) < KEY_EPSILON)));
+    const hasTangents = times.some((_, i) => {
+      const start = i * size * 3;
+      return (i > 0 && values.slice(start, start + size).some(value => Math.abs(value) >= KEY_EPSILON)) ||
+        (i < times.length - 1 && values.slice(start + size * 2, start + size * 3)
+          .some(value => Math.abs(value) >= KEY_EPSILON));
+    });
+    const canonical = motionPath(nodePath);
+    const uniquePath = `${canonical}:${path}`;
+    if (sourcePaths.has(uniquePath)) throw mismatch();
+    sourcePaths.add(uniquePath);
+    const id = idsByPath.get(canonical);
+    if (id === null) throw mismatch();
+    if (id === undefined) {
+      if (!legacyConstant || hasTangents) throw mismatch();
+      continue;
     }
 
+    const key = `${id}:${path}`;
+    const baseline = originals.get(key);
+    const rest = json.nodes[id][path] ?? (rotation ? [0, 0, 0, 1] : path === "scale" ? [1, 1, 1] : [0, 0, 0]);
+    if (baseline) {
+      matched.add(key);
+      if (!legacyConstant && baseline.times.length !== times.length) throw mismatch();
+      for (const [index, time] of baseline.times.entries()) {
+        const sourceIndex = times.findIndex(candidate => Math.abs(candidate - time) < TIME_EPSILON);
+        if (sourceIndex < 0 ||
+            !posesMatch(keyValues[sourceIndex], baseline.values.subarray(index * size, (index + 1) * size), rotation)) {
+          throw mismatch();
+        }
+      }
+    } else if (!legacyConstant || !posesMatch(first, rest, rotation)) {
+      throw mismatch();
+    }
+    if (legacyConstant && !hasTangents) continue;
+    const node = objectsById.get(id);
+    if (!node) throw mismatch();
     const Track = rotation ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack;
-    const replacement = new Track(track.name, match.times, match.values);
+    const replacement = new Track(baseline?.name ?? `${node.uuid}.${property}`, times, values);
+    // The interpolant reads tangent triples. AnimationMixer binds only one pose vector.
     replacement.getValueSize = () => size;
     replacement.createInterpolant = result =>
       new MotionInterpolant(replacement.times, replacement.values, size, result);
-    replaced++;
-    return replacement;
-  });
-  if (!replaced) throw mismatch();
+    if (baseline) replacements.set(baseline, replacement);
+    else additions.push(replacement);
+  }
+  if (matched.size !== originals.size || !(replacements.size || additions.length)) throw mismatch();
+  const tracks = original.tracks.map(track => replacements.get(track) ?? track).concat(additions);
   return new THREE.AnimationClip(original.name, original.duration, tracks);
 }
 
-export async function createArenaViewer(canvas, fileBytes, { onTime, onError } = {}) {
+export async function createArenaViewer(canvas, fileBytes, { onTime, onError, onMotionError } = {}) {
   validateGlb(fileBytes);
   const manager = new THREE.LoadingManager();
   manager.setURLModifier(url => {
@@ -226,10 +288,24 @@ export async function createArenaViewer(canvas, fileBytes, { onTime, onError } =
     onTime?.(seconds);
   }
 
-  function sample(time) {
+  function sample(time, recover = true) {
     action.enabled = true;
     action.paused = false;
-    mixer.setTime(time);
+    try {
+      mixer.setTime(time);
+    } catch (error) {
+      if (sourceEnabled) {
+        sourceEnabled = false;
+        selectAction(clip);
+        mixer.setTime(time);
+        queue();
+        if (recover && onMotionError) {
+          onMotionError();
+          return;
+        }
+      }
+      throw error;
+    }
   }
 
   function measure() {
@@ -471,7 +547,7 @@ export async function createArenaViewer(canvas, fileBytes, { onTime, onError } =
       seconds = Math.min(seconds, target.duration);
       selectAction(sourceEnabled ? sourceClip : clip);
       if (oldSource) mixer.uncacheClip(oldSource);
-      sample(seconds);
+      sample(seconds, false);
       previous = undefined;
       notifyTime();
       queue();
@@ -483,7 +559,7 @@ export async function createArenaViewer(canvas, fileBytes, { onTime, onError } =
       if (useSource === sourceEnabled) return;
       sourceEnabled = useSource;
       selectAction(useSource ? sourceClip : clip);
-      sample(seconds);
+      sample(seconds, false);
       previous = undefined;
       notifyTime();
       queue();

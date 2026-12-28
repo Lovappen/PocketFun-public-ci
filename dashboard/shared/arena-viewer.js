@@ -218,6 +218,7 @@ export function createArenaViewerDialog({ previewPath } = {}) {
       if (request !== generation || !dialog.open) return;
       const viewer = await createArenaViewer(surface, bytes, {
         onTime: () => { if (request === generation) syncTime(); },
+        onMotionError: () => { if (request === generation) resetMotion(); },
         onError: () => {
           if (request !== generation) return;
           release();
@@ -279,14 +280,30 @@ export function createArenaViewerDialog({ previewPath } = {}) {
       sync();
     } catch {
       if (request === motionRequest) {
+        engine?.setSourceMotion(false);
+        motion = undefined;
+        preferImported = false;
+        sync();
         motionStatus.textContent = "无法导入动画。请选择与当前 GLB 片段对应的 Unity .anim 文件。";
       }
     }
   }
 
+  function resetMotion() {
+    motion = undefined;
+    preferImported = false;
+    motionStatus.textContent = "动画曲线无效，已切回原 GLB。";
+    sync();
+  }
+
   function selectMotion(useImported) {
     if (!isMotionClip()) return;
-    engine.setSourceMotion(useImported);
+    try {
+      engine.setSourceMotion(useImported);
+    } catch {
+      resetMotion();
+      return;
+    }
     preferImported = useImported;
     describeMotion();
     sync();
@@ -402,7 +419,7 @@ export function createArenaViewerDialog({ previewPath } = {}) {
   position.addEventListener("input", () => { engine?.seek(Number(position.value)); sync(); });
   clip.addEventListener("change", () => {
     engine?.setClip(clip.value);
-    if (isMotionClip()) engine.setSourceMotion(preferImported);
+    if (isMotionClip()) return selectMotion(preferImported);
     describeMotion();
     sync();
   });
