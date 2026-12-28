@@ -64,7 +64,11 @@ async function checkViewport(browser, width, touch) {
   page.setDefaultTimeout(10000);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: async value => { globalThis.copiedArenaLink = value; } },
+      configurable: true,
+      value: { writeText: async value => {
+        if (globalThis.denyArenaClipboard) throw new DOMException("Clipboard denied", "NotAllowedError");
+        globalThis.copiedArenaLink = value;
+      } },
     });
   });
   const requests = [];
@@ -133,12 +137,29 @@ async function checkViewport(browser, width, touch) {
 
   phase = 113;
   assert.equal(requests.some(url => url.endsWith(".mp4")), false);
+  phase = 116;
   const png = await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href");
   assert.ok(png.startsWith(site + "media/arena-3d/") && png.endsWith("kitsune-p1-1-1.png"));
-  await page.waitForFunction(() => document.querySelector("#arena-action-gallery dialog img").naturalWidth === 540);
+  phase = 117;
+  await page.waitForFunction(expected => {
+    const image = document.querySelector("#arena-action-gallery dialog img");
+    return image?.currentSrc === expected && image.complete && image.naturalWidth === 540;
+  }, png);
+  phase = 118;
   assert.ok(requests.includes(png));
-  await dialog.getByRole("button", { name: "复制动作链接", exact: true }).click();
+  phase = 119;
+  const copy = dialog.getByRole("button", { name: "复制动作链接", exact: true });
+  await copy.click();
+  phase = 120;
   await page.waitForFunction(expected => globalThis.copiedArenaLink === expected, linkedAction);
+  phase = 121;
+  await page.evaluate(() => { globalThis.denyArenaClipboard = true; });
+  await copy.click();
+  const fallbackLink = dialog.getByRole("textbox", { name: "动作链接", exact: true });
+  await fallbackLink.waitFor();
+  assert.equal(await fallbackLink.inputValue(), linkedAction);
+  assert.equal(await fallbackLink.evaluate(field => field === document.activeElement), true);
+  await page.evaluate(() => { globalThis.denyArenaClipboard = false; });
   const mp4 = png.replace(/\.png$/, ".mp4");
   phase = 114;
   const supportsH264 = await page.evaluate(() => Boolean(document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"')));
