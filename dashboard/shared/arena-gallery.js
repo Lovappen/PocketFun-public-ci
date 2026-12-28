@@ -22,13 +22,27 @@ export async function loadArenaGallery() {
   const requested = incoming.searchParams.getAll("action");
   const deepLink = requested.length === 1 && ["", "#arena-action-gallery"].includes(incoming.hash)
     ? entries.find(entry => entry.id === requested[0]) : undefined;
+  const webCamera = "Three.js WebGL · 原机位";
+  const s4Camera = "Three.js · S4 近似机位";
+  const sourceCurves = "7 条原旋转曲线切线近似";
+  const cameraDescription = `${s4Camera} · 原 GLB（非 Unity 录屏）`;
+  const curvesDescription = `Three.js · ${sourceCurves}（非 Unity 录屏）`;
+  const s4CurvesDescription = `${s4Camera} · ${sourceCurves}（非 Unity 录屏）`;
+  const sdkLabel = "ThreeRT CPU 软件离屏 · SDK 实验版";
   const comparisonModes = comparison ? new Map([
     ["scene", { rendition: comparison.scene, label: "Flutter Scene", description: "Flutter Scene WebGL2 · SwiftShader" }],
     ["threejs", { rendition: comparison.web, label: "Three.js WebGL" }],
-    ["camera", { rendition: comparison.camera, experiment: true,
-      label: "Three.js · S4 近似机位", description: "Three.js · S4 近似机位（非 Unity 录屏）" }],
-    ["curves", { rendition: comparison.curves, experiment: true,
-      label: "Three.js · 原旋转切线近似", description: "Three.js · 7 条原旋转曲线切线近似（非 Unity 录屏）" }],
+    ["camera", { rendition: comparison.camera, left: comparison.web, leftLabel: webCamera,
+      label: s4Camera, description: cameraDescription }],
+    ["curves", { rendition: comparison.curves, left: comparison.web, leftLabel: webCamera,
+      label: "Three.js · 原旋转切线近似", description: curvesDescription }],
+    ["s4curves", { rendition: comparison.s4Curves, left: comparison.camera, leftLabel: cameraDescription,
+      label: "S4 近似机位 · 对照切线", description: s4CurvesDescription }],
+    ["curveview", { rendition: comparison.s4Curves, left: comparison.curves,
+      leftLabel: `${webCamera} · ${sourceCurves}（非 Unity 录屏）`,
+      label: "原旋转切线近似 · 对照机位", description: s4CurvesDescription }],
+    ["sdkcurves", { rendition: comparison.sdkCurves, left: comparison.three, leftLabel: sdkLabel,
+      label: "ThreeRT · SDK 原曲线对照", description: `${sdkLabel} · SDK 按 7 条原曲线采样（非 Unity 录屏）` }],
   ].filter(([, mode]) => mode.rendition)) : new Map();
   const requestedComparison = incoming.searchParams.getAll("compare");
   const deepComparison = deepLink?.id === "luna-s4-0" && requestedComparison.length === 1
@@ -75,11 +89,15 @@ export async function loadArenaGallery() {
     }
     const baseline = el("p", {});
     const reference = el("p", {});
-    const variant = comparison.three && el("select", { "aria-label": "ThreeRT 版本" },
-      el("option", { value: "original" }, "图集原版"),
-      el("option", { value: "sdk" }, "SDK 实验版"));
-    const rightVariant = comparison.web && el("select", { "aria-label": "右侧对照来源" },
-      ...Array.from(comparisonModes, ([value, mode]) => el("option", { value }, mode.label)));
+    const variant = comparison.three
+      ? el("select", { "aria-label": "ThreeRT 版本" },
+        el("option", { value: "original" }, "图集原版"),
+        el("option", { value: "sdk" }, "SDK 实验版"))
+      : null;
+    const rightVariant = comparisonModes.size > 1
+      ? el("select", { "aria-label": "右侧对照来源" },
+        ...Array.from(comparisonModes, ([value, mode]) => el("option", { value }, mode.label)))
+      : null;
     paired.append(
       el("div", {}, ...(variant ? [variant] : []), baseline, pairVideos[0]),
       el("div", {}, ...(rightVariant ? [rightVariant] : []), reference, pairVideos[1]));
@@ -172,9 +190,9 @@ export async function loadArenaGallery() {
       const corrected = variant?.value === "sdk" ? comparison.three : undefined;
       const mode = comparisonModes.get(rightVariant?.value ?? "scene");
       const right = mode.rendition;
-      const left = mode.experiment ? comparison.web : corrected;
+      const left = mode.left ?? corrected;
       const start = left?.startMs ?? comparison.threeStartMs;
-      if (variant) variant.hidden = Boolean(mode.experiment);
+      if (variant) variant.hidden = Boolean(mode.left);
       function videoUrl(path, cacheVersion) {
         const url = new URL(resolveSitePath(path));
         if (cacheVersion) url.searchParams.set("v", cacheVersion);
@@ -182,11 +200,11 @@ export async function loadArenaGallery() {
       }
       offsets[0] = start / 1000;
       offsets[1] = right.startMs / 1000;
-      baseline.replaceChildren(
-        `${mode.experiment ? "Three.js WebGL · 原机位 · 12 fps 导出" : corrected ? "ThreeRT CPU 软件离屏 · 12 fps 导出" : captureSource} · ${interval(start)} · `,
-        sourceLink(left ?? manifest));
-      pairVideos[0].setAttribute("aria-label", mode.experiment ? "Three.js WebGL · 原机位" : "ThreeRT");
-      pairVideos[0].src = videoUrl(left?.video ?? current.video, mode.experiment ? left.runId : undefined);
+      const leftLabel = mode.leftLabel ?? (corrected ? sdkLabel : undefined);
+      const leftSource = leftLabel ? `${leftLabel} · 12 fps 导出` : captureSource;
+      baseline.replaceChildren(`${leftSource} · ${interval(start)} · `, sourceLink(left ?? manifest));
+      pairVideos[0].setAttribute("aria-label", leftLabel ?? "ThreeRT");
+      pairVideos[0].src = videoUrl(left?.video ?? current.video, mode.left?.runId);
       const rightLabel = mode.description ?? mode.label;
       reference.replaceChildren(`${rightLabel} · 12 fps 导出 · ${interval(right.startMs)} · `, sourceLink(right));
       pairVideos[1].setAttribute("aria-label", rightLabel);

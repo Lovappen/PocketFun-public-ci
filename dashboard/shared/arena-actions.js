@@ -2,7 +2,15 @@ export const ARENA_ACTION_MANIFEST = "data/arena-actions.json";
 export const ARENA_SCENE_COMPARISON = "data/arena-scene-comparison.json";
 
 export function arenaSceneComparison(config, gallery) {
-  const keys = ["galleryRunId", "galleryAttempt", "threeStartMs", "durationMs", "scene", "three", "web", "camera", "curves"];
+  const renditions = {
+    three: "threert-sdk",
+    sdkCurves: "threert-source-curves",
+    web: "threejs-web",
+    camera: "threejs-s4-camera",
+    curves: "threejs-source-curves",
+    s4Curves: "threejs-s4-curves",
+  };
+  const keys = ["galleryRunId", "galleryAttempt", "threeStartMs", "durationMs", "scene", ...Object.keys(renditions)];
   function rendition(value, suffix) {
     if (!value || Object.keys(value).length !== 4 ||
         typeof value.sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(value.sourceSha) ||
@@ -21,11 +29,16 @@ export function arenaSceneComparison(config, gallery) {
     throw new Error("Invalid Arena Scene comparison manifest");
   }
   const scene = rendition(config.scene, "flutter-scene");
-  const renditions = { three: "threert-sdk", web: "threejs-web", camera: "threejs-s4-camera", curves: "threejs-source-curves" };
   const optional = Object.fromEntries(Object.entries(renditions).map(([key, suffix]) =>
     [key, Object.hasOwn(config, key) ? rendition(config[key], suffix) : undefined]));
   if ((optional.camera || optional.curves) && !optional.web) {
     throw new Error("Arena S4 experiments require the original Three.js video");
+  }
+  if (optional.s4Curves && !(optional.web && optional.camera && optional.curves)) {
+    throw new Error("Combined Arena S4 experiment requires the original, camera, and source curves videos");
+  }
+  if (optional.sdkCurves && !optional.three) {
+    throw new Error("Arena SDK curve experiment requires the baseline SDK video");
   }
   return { ...config, scene, ...optional, videos: [scene, ...Object.values(optional)].filter(Boolean).map(item => item.video) };
 }
