@@ -62,6 +62,7 @@ async function checkViewport(browser, width, touch) {
   firstViewCheck = "overview";
   const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch });
   page.setDefaultTimeout(10000);
+  page.setDefaultNavigationTimeout(10000);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -179,51 +180,69 @@ async function checkViewport(browser, width, touch) {
   }
   assert.ok(requests.filter(url => url.startsWith(origin)).every(url => url.startsWith(site)));
 
-  phase = 85;
+  phase = 126;
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
+  phase = 127;
   await characters.selectOption("");
   await actions.selectOption("");
   assert.equal(await cards.count(), 180);
+  phase = 128;
   const farThumbnail = await cards.last().locator("img").getAttribute("src");
   assert.ok(farThumbnail.endsWith("stella-p3-4-2.png"));
   assert.equal(requests.includes(farThumbnail), false);
   assert.equal(await page.locator("#sec-visual").count(), 1);
+  phase = 129;
   await page.goto(site);
   await overviewCard.waitFor();
   await overviewCard.click();
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   await gallery.waitFor();
 
+  phase = 130;
   await page.goto(site);
   const beforeDeepLink = requests.length;
   await page.goto(linkedAction);
   await dialog.waitFor();
+  phase = 131;
   assert.equal(await characters.inputValue(), "kitsune");
   assert.equal(await cards.count(), 48);
   assert.equal(await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href"), png);
-  await page.waitForFunction(() => document.querySelector("#arena-action-gallery dialog img").naturalWidth === 540);
+  await page.waitForFunction(expected => {
+    const image = document.querySelector("#arena-action-gallery dialog img");
+    return image?.currentSrc === expected && image.complete && image.naturalWidth === 540;
+  }, png);
   assert.equal(requests.slice(beforeDeepLink).some(url => url.endsWith(".mp4")), false);
   if (supportsH264) {
     phase = 115;
     await playAndPause(page, dialog, mp4);
-    phase = 85;
   }
+  phase = 132;
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
+  phase = 133;
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   await page.waitForFunction(() => document.activeElement?.classList.contains("arena-gallery-card"));
+  phase = 134;
   await page.goBack();
   await page.waitForURL(site);
   await overviewCard.waitFor();
 
+  phase = 135;
   await page.goto(site + "games/arena-3d/?action=kitsune-p1-9-9#arena-action-gallery");
   await gallery.waitFor();
   assert.equal(await dialog.isVisible(), false);
   assert.equal(await characters.inputValue(), "luna");
   assert.equal(await cards.count(), 12);
+  phase = 136;
   await page.locator("#arena-action-gallery").getByRole("link", { name: "查看跨端对照" }).click();
   assert.equal(new URL(page.url()).hash, "#sec-visual");
+  await page.waitForFunction(() => {
+    const title = document.querySelector("#sec-visual h2");
+    const top = document.querySelector(".mobile-topbar")?.getBoundingClientRect().bottom ?? 0;
+    const bounds = title?.getBoundingClientRect();
+    return bounds && bounds.top >= top && bounds.bottom <= innerHeight && document.activeElement === title;
+  });
 
   await page.close();
   return supportsH264;

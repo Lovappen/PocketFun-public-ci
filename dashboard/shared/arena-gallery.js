@@ -43,7 +43,6 @@ export async function loadArenaGallery() {
   let trigger;
   let videoRequest = 0;
   let openedFromLink = false;
-  let openFrame = 0;
 
   copy.addEventListener("click", async () => {
     const entry = current;
@@ -89,6 +88,7 @@ export async function loadArenaGallery() {
     });
   });
   dialog.addEventListener("close", () => {
+    if (dialog.open) return;
     resetMedia();
     if (openedFromLink) {
       openedFromLink = false;
@@ -175,21 +175,18 @@ export async function loadArenaGallery() {
     el("div", { class: "arena-gallery-tools" }, el("label", {}, "角色", character),
       el("label", {}, "动作", action), count, el("a", { href: "#sec-visual" }, "查看跨端对照")),
     grid, dialog);
-  if (deepLink) {
-    openFrame = requestAnimationFrame(() => {
-      if (!node.isConnected || location.href !== incoming.href) return;
+  return {
+    node,
+    mount() {
+      if (!deepLink || !node.isConnected || location.href !== incoming.href) return;
       const index = matches.indexOf(deepLink);
       if (index < 0) return;
       trigger = grid.children[index];
       select(index);
       openedFromLink = true;
       dialog.showModal();
-    });
-  }
-  return {
-    node,
+    },
     cleanup() {
-      cancelAnimationFrame(openFrame);
       openedFromLink = false;
       if (dialog.open) dialog.close();
       resetMedia();

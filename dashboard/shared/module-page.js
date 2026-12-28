@@ -329,6 +329,7 @@ export async function renderModuleView(rawId) {
     node: wrapper,
     title: `${mod.title} · PocketFun 项目验收 Dashboard`,
     shortTitle: mod.title,
+    mount() { gallery?.mount(); },
     cleanup() { gallery?.cleanup(); visualCleanup(); },
   };
 }

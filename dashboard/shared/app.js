@@ -65,6 +65,7 @@ async function renderTarget(target, { pushHistory = false, scrollTop = true } = 
   closeMobileSidebar();
   setActiveNavItem(target.view === "overview" ? "overview" : target.moduleId);
   setLoading(true);
+  let mount;
 
   if (pushHistory) {
     history.pushState({ view: target.view, moduleId: target.moduleId }, "", target.url);
@@ -91,6 +92,7 @@ async function renderTarget(target, { pushHistory = false, scrollTop = true } = 
       currentCleanup();
       currentCleanup = res.cleanup || (() => {});
       mainEl.replaceChildren(res.node);
+      mount = res.mount;
       document.title = res.title || "PocketFun 项目验收 Dashboard";
       if (mobileTitleEl) {
         mobileTitleEl.textContent = res.shortTitle || moduleMetaById.get(target.moduleId)?.shortTitle || target.moduleId;
@@ -100,6 +102,7 @@ async function renderTarget(target, { pushHistory = false, scrollTop = true } = 
     currentKey = key;
     const fragment = target.moduleId === "arena-3d" ? location.hash : "";
     if (!scrollArenaFragment(fragment) && scrollTop) window.scrollTo({ top: 0, behavior: "instant" });
+    mount?.();
   } finally {
     if (seq === navSeq) setLoading(false);
   }
