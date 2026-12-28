@@ -7,12 +7,13 @@ import { crc32 } from "node:zlib";
 import { ARENA_ACTION_MANIFEST, arenaActions } from "../dashboard/shared/arena-actions.js";
 
 const { values } = parseArgs({
-  options: Object.fromEntries(["source", "pages-data", "source-sha", "run-id", "attempt", "captured-at"]
+  options: Object.fromEntries(["source", "pages-data", "source-sha", "run-id", "attempt", "captured-at", "renderer"]
     .map(name => [name, { type: "string" }])),
 });
-const { source, "pages-data": pagesData, "source-sha": sourceSha, "run-id": runId, attempt, "captured-at": capturedAt } = values;
+const { source, "pages-data": pagesData, "source-sha": sourceSha, "run-id": runId, attempt, "captured-at": capturedAt, renderer } = values;
 if (!source || !pagesData) throw new Error("Pass --source and --pages-data");
 const manifest = { sourceSha, runId, attempt, capturedAt };
+if (renderer !== undefined) manifest.renderer = renderer;
 const entries = arenaActions(manifest);
 const input = resolve(source);
 const root = resolve(pagesData);

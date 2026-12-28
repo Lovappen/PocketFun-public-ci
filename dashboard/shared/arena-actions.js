@@ -6,8 +6,12 @@ export const ARENA_CHARACTERS = [
 ];
 
 export function arenaActions(manifest) {
-  const { sourceSha, runId, attempt, capturedAt } = manifest ?? {};
-  if (Object.keys(manifest ?? {}).length !== 4 ||
+  const { sourceSha, runId, attempt, capturedAt, renderer } = manifest ?? {};
+  const hasRenderer = Object.hasOwn(manifest ?? {}, "renderer");
+  const keys = Object.keys(manifest ?? {});
+  if (keys.length !== (hasRenderer ? 5 : 4) ||
+      keys.some(key => !["sourceSha", "runId", "attempt", "capturedAt", "renderer"].includes(key)) ||
+      (hasRenderer && renderer !== "wgpu") ||
       typeof sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(sourceSha) ||
       typeof runId !== "string" || !/^[1-9][0-9]{0,19}$/.test(runId) ||
       typeof attempt !== "string" || !/^[1-9][0-9]{0,8}$/.test(attempt) ||

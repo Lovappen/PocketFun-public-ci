@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -56,7 +56,7 @@ function isFirstViewportLink(link) {
   return left >= 0 && right <= innerWidth && top >= sticky && bottom <= innerHeight && link.contains(hit);
 }
 
-async function checkViewport(browser, width, touch) {
+async function checkViewport(browser, width, touch, renderer) {
   phase = 82;
   firstViewWidth = width;
   firstViewCheck = "overview";
@@ -98,6 +98,7 @@ async function checkViewport(browser, width, touch) {
   firstViewCheck = "fragment-url";
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   const gallery = page.locator("#arena-action-gallery");
+  await gallery.getByText(renderer === "wgpu" ? /Vulkan 软件驱动，保留场景背景/ : /ThreeRT CPU 软件离屏渲染/).waitFor();
   firstViewCheck = "fragment";
   await gallery.waitFor();
   await page.waitForFunction(() => {
@@ -129,7 +130,9 @@ async function checkViewport(browser, width, touch) {
   await cards.first().click();
   const dialog = gallery.getByRole("dialog");
   await page.keyboard.press("ArrowRight");
-  assert.match(await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href"), /kitsune-s1-1\.png$/);
+  const original = await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href");
+  assert.match(original, /kitsune-s1-1\.png$/);
+  assert.equal(new URL(await cards.nth(1).locator("img").getAttribute("src"), page.url()).href, original);
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await actions.selectOption({ label: "后方 · 1 档 · 触发 1" });
@@ -368,10 +371,18 @@ async function checkChromePlayback() {
 }
 
 try {
+  const manifest = JSON.parse(readFileSync(resolve(root, "data/arena-actions.json"), "utf8"));
+  const { arenaActions } = await import("../dashboard/shared/arena-actions.js");
+  const { renderer, ...cpuManifest } = manifest;
+  arenaActions(manifest);
+  assert.deepEqual(arenaActions(cpuManifest), arenaActions({ ...cpuManifest, renderer: "wgpu" }));
+  for (const invalidRenderer of ["cpu", "", "Vulkan", null, undefined, true]) {
+    assert.throws(() => arenaActions({ ...cpuManifest, renderer: invalidRenderer }), /Invalid Arena action gallery manifest/);
+  }
   browser = await chromium.launch({ channel: "chromium" });
-  const narrow = await checkViewport(browser, 320, true);
-  const mobile = await checkViewport(browser, 390, true);
-  const desktop = await checkViewport(browser, 1440, false);
+  const narrow = await checkViewport(browser, 320, true, renderer);
+  const mobile = await checkViewport(browser, 390, true, renderer);
+  const desktop = await checkViewport(browser, 1440, false, renderer);
   if (!narrow || !mobile || !desktop) {
     phase = process.env.ARENA_CHROME_EXECUTABLE ? 84 : 87;
     await checkChromePlayback();

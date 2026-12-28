@@ -168,7 +168,10 @@ export async function loadArenaGallery() {
   const node = el("section", { id: "arena-action-gallery", class: "arena-gallery", "aria-labelledby": "arena-gallery-title" },
     el("h2", { id: "arena-gallery-title" }, "全角色动作图集"),
     el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成（每条含截图和短片）`),
-    el("p", {}, "图集由 ThreeRT 软件离屏渲染，使用原始角色与动作。每个动作选用一个固定全身机位，尽量减少遮挡。中性背景下不显示场景与粒子特效。"),
+    el("p", {}, manifest.renderer === "wgpu"
+      ? "图集由 WGPU 离屏渲染，使用 Vulkan 软件驱动，保留场景背景。"
+      : "图集由 ThreeRT CPU 软件离屏渲染，使用中性背景，不显示场景与粒子特效。",
+    " 使用原始角色与动作，每个动作选用一个固定全身机位，尽量减少遮挡。"),
     el("p", {}, "短片以每秒 12 帧展示一个完整动作周期，超过 8 秒的动作会加速播放。各平台截图与实测运行帧率见多平台对比区。"),
     el("p", { class: "arena-gallery-provenance" }, "来源 ", el("code", { title: manifest.sourceSha }, manifest.sourceSha.slice(0, 12)),
       el("button", { type: "button", title: manifest.sourceSha, onClick: async event => {
