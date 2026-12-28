@@ -50,8 +50,8 @@ const TAB_ROUTES = [
 // Secondary business domain pages identified via inspect() visible text diffs
 // after clicking Canvas-scanned card/button hit targets (zero layout-rect dependency).
 // Ordered most-specific first so sub-pages win over parent domain headers.
-const SECONDARY_TAB_BUDGET_MS = 22_000;
-const SECONDARY_MAX_CANDIDATES_PER_TAB = 12;
+const SECONDARY_TAB_BUDGET_MS = 45_000;
+const SECONDARY_MAX_CANDIDATES_PER_TAB = 16;
 
 const SECONDARY_SCENE_MATCHERS = [
   {
@@ -1101,6 +1101,172 @@ async function scanCanvasClickTargets(page, opts = {}) {
     .catch(() => []);
 }
 
+async function sampleCanvasFrame(page) {
+  return page
+    .evaluate(() => {
+      const canvas = document.querySelector("#pocket");
+      if (!canvas?.width || !canvas.height) return null;
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.round(rect.width);
+      const H = Math.round(rect.height);
+      if (W < 64 || H < 64) return null;
+
+      const copy = document.createElement("canvas");
+      copy.width = W;
+      copy.height = H;
+      const ctx = copy.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(canvas, 0, 0, W, H);
+      const { data } = ctx.getImageData(0, 0, W, H);
+
+      // Left-edge strip (x = 1..24) catches slide-ios translateX left-edge bleed directly.
+      const edgeXs = [1, 4, 8, 12, 16, 20, 24].filter((x) => x < W);
+      const edge = [];
+      for (let y = 4; y < H - 4; y += 16) {
+        const rowOffset = y * W;
+        for (const x of edgeXs) {
+          const idx = (rowOffset + x) * 4;
+          edge.push((data[idx] << 16) | (data[idx + 1] << 8) | data[idx + 2]);
+        }
+      }
+
+      // Coarse body grid catches FunTabStage cross-fades, sheet-up modals, and vertical scroll.
+      const body = [];
+      for (let y = 16; y < H - 16; y += 24) {
+        const rowOffset = y * W;
+        for (let x = 28; x < W - 12; x += 24) {
+          const idx = (rowOffset + x) * 4;
+          body.push((data[idx] << 16) | (data[idx + 1] << 8) | data[idx + 2]);
+        }
+      }
+      return { edge, body };
+    })
+    .catch(() => null);
+}
+
+function diffCanvasFrames(prev, curr, channelTol = 6) {
+  if (!prev || !curr || prev.edge.length !== curr.edge.length || prev.body.length !== curr.body.length) {
+    return { edgeDiffs: Infinity, bodyDiffs: Infinity, totalDiffs: Infinity, bodyCount: 0 };
+  }
+  const pixelChanged = (a, b) => {
+    if (a === b) return false;
+    const dr = Math.abs(((a >> 16) & 0xff) - ((b >> 16) & 0xff));
+    const dg = Math.abs(((a >> 8) & 0xff) - ((b >> 8) & 0xff));
+    const db = Math.abs((a & 0xff) - (b & 0xff));
+    return dr + dg + db > channelTol;
+  };
+  let edgeDiffs = 0;
+  for (let i = 0; i < prev.edge.length; i++) {
+    if (pixelChanged(prev.edge[i], curr.edge[i])) edgeDiffs++;
+  }
+  let bodyDiffs = 0;
+  for (let i = 0; i < prev.body.length; i++) {
+    if (pixelChanged(prev.body[i], curr.body[i])) bodyDiffs++;
+  }
+  return {
+    edgeDiffs,
+    bodyDiffs,
+    totalDiffs: edgeDiffs + bodyDiffs,
+    bodyCount: prev.body.length,
+  };
+}
+
+/**
+ * Wait until `#pocket` canvas transitions (especially 260ms `slide-ios` pushes/pops
+ * and 180ms `FunTabStage` cross-fades on software WASM runners) finish painting with
+ * zero left-edge motion across consecutive polls.
+ */
+async function waitForCanvasSettled(page, opts = {}) {
+  const minWaitMs = opts.minWaitMs ?? 520;
+  const maxWaitMs = Math.max(minWaitMs + 180, opts.maxWaitMs ?? 1250);
+  const pollMs = opts.pollMs ?? 90;
+  const stableChecks = opts.stableChecks ?? 2;
+  const startMs = Date.now();
+
+  if (minWaitMs > 0) {
+    await page.waitForTimeout(minWaitMs);
+  }
+
+  let prev = await sampleCanvasFrame(page);
+  if (!prev) {
+    const remaining = Math.max(0, 700 - (Date.now() - startMs));
+    if (remaining > 0) await page.waitForTimeout(remaining);
+    return false;
+  }
+
+  let stableCount = 0;
+  while (Date.now() - startMs < maxWaitMs) {
+    await page.waitForTimeout(pollMs);
+    const curr = await sampleCanvasFrame(page);
+    if (!curr) return false;
+    const diff = diffCanvasFrames(prev, curr);
+    const bodyThreshold = Math.max(2, Math.floor(diff.bodyCount * 0.015));
+    if (diff.edgeDiffs === 0 && diff.bodyDiffs <= bodyThreshold) {
+      stableCount++;
+      if (stableCount >= stableChecks) return true;
+    } else {
+      stableCount = 0;
+    }
+    prev = curr;
+  }
+  return false;
+}
+
+/**
+ * Scroll a PocketJS `ScrollablePage` vertically via controlled pointer drag
+ * (with wheel fallback), dragging along the outer left gutter (x = 10px, outside
+ * `px-5` cards/buttons) and holding briefly before release to cancel fling inertia.
+ */
+async function scrollCanvasVertical(page, bounds, deltaY, preferredMethod = "auto") {
+  if (!deltaY) return { moved: false, method: "none" };
+  const bx = bounds?.x ?? 0;
+  const by = bounds?.y ?? 0;
+  const bw = bounds?.width ?? VIEWPORT.width;
+  const bh = bounds?.height ?? VIEWPORT.height;
+  const before = await sampleCanvasFrame(page);
+
+  if (preferredMethod !== "wheel") {
+    const dragX = bx + 10;
+    const total = Math.abs(deltaY);
+    const dirDown = deltaY > 0;
+    let remaining = total;
+    while (remaining > 0) {
+      const chunk = Math.min(remaining, 280);
+      const startY = dirDown
+        ? by + Math.round(bh * 0.65)
+        : by + Math.round(bh * 0.30);
+      const endY = dirDown
+        ? Math.max(by + 96, startY - chunk)
+        : Math.min(by + bh - 96, startY + chunk);
+      await page.mouse.move(dragX, startY);
+      await page.mouse.down();
+      await page.mouse.move(dragX, endY, { steps: 14 });
+      await page.waitForTimeout(50);
+      await page.mouse.up();
+      await page.waitForTimeout(280);
+      remaining -= chunk;
+    }
+    const afterDrag = await sampleCanvasFrame(page);
+    const dragDiff = diffCanvasFrames(before, afterDrag);
+    if (dragDiff.totalDiffs >= 8) {
+      return { moved: true, method: "drag" };
+    }
+  }
+
+  if (preferredMethod !== "drag") {
+    await page.mouse.move(bx + bw / 2, by + bh / 2);
+    await page.mouse.wheel(0, deltaY);
+    await page.waitForTimeout(280);
+    const afterWheel = await sampleCanvasFrame(page);
+    const wheelDiff = diffCanvasFrames(before, afterWheel);
+    if (wheelDiff.totalDiffs >= 8) {
+      return { moved: true, method: "wheel" };
+    }
+  }
+
+  return { moved: false, method: "none" };
+}
+
 async function dismissWaveTermsModalIfPresent(page) {
   const { list } = await readVisibleTextSet(page);
   if (!listHasKeyword(list, "用户生成内容使用条款") && !listHasKeyword(list, "我已滑动阅读至底部")) {
@@ -1122,7 +1288,7 @@ async function dismissWaveTermsModalIfPresent(page) {
   });
   if (acceptTargets.length > 0) {
     await page.mouse.click(acceptTargets[0].x, acceptTargets[0].y, { delay: 80 });
-    await page.waitForTimeout(420);
+    await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
     return true;
   }
   return false;
@@ -1138,12 +1304,41 @@ async function clickBottomTab(page, bounds, tabIndex) {
   const x = bounds.x + 8 + ((tabIndex + 0.5) * (bounds.width - 16)) / 5;
   const y = bounds.y + bounds.height - 27;
   await page.mouse.click(x, y, { delay: 80 });
-  await page.waitForTimeout(450);
+  await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
 }
 
 async function returnToRootTab(page, bounds, tab, rootTextSet) {
   const cur0 = await readVisibleTextSet(page);
   if (isAtExpectedRoot(rootTextSet, cur0.set)) return true;
+
+  // Poll until exiting AnimatedPageStack / modal transitions unmount completely
+  // before deciding whether another back click is needed (prevents misclicking
+  // MineProfileHeader on tab_profile while a pop animation is still finishing).
+  const waitUntilPopOrRoot = async (beforeSet, maxWaitMs = 1250) => {
+    const startMs = Date.now();
+    await page.waitForTimeout(320);
+    let lastSnap = await readVisibleTextSet(page);
+    while (true) {
+      if (isAtExpectedRoot(rootTextSet, lastSnap.set)) {
+        await waitForCanvasSettled(page, { minWaitMs: 140, maxWaitMs: 550, pollMs: 70, stableChecks: 2 });
+        return { atRoot: true, changed: true, snap: lastSnap };
+      }
+      const delta = diffTextSets(beforeSet, lastSnap.set);
+      if (delta.removed.length >= 2 || delta.added.length >= 2) {
+        await waitForCanvasSettled(page, { minWaitMs: 160, maxWaitMs: 550, pollMs: 70, stableChecks: 2 });
+        const recheck = await readVisibleTextSet(page);
+        if (isAtExpectedRoot(rootTextSet, recheck.set)) {
+          return { atRoot: true, changed: true, snap: recheck };
+        }
+        return { atRoot: false, changed: true, snap: recheck };
+      }
+      if (Date.now() - startMs >= maxWaitMs) {
+        return { atRoot: false, changed: false, snap: lastSnap };
+      }
+      await page.waitForTimeout(90);
+      lastSnap = await readVisibleTextSet(page);
+    }
+  };
 
   // If a standalone GameSurface accidentally opened, click its floating "返回 PocketFun" button
   if (listHasKeyword(cur0.list, "返回 PocketFun")) {
@@ -1157,9 +1352,8 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
     } else if (bounds) {
       await page.mouse.click(bounds.x + bounds.width - 68, bounds.y + 32, { delay: 80 });
     }
-    await page.waitForTimeout(480);
-    const afterGame = await readVisibleTextSet(page);
-    if (isAtExpectedRoot(rootTextSet, afterGame.set)) return true;
+    const afterGame = await waitUntilPopOrRoot(cur0.set, 1250);
+    if (afterGame.atRoot) return true;
   }
 
   // If a modal sheet (help / legal / wave terms) is open, dismiss via scrim
@@ -1171,10 +1365,9 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
   ) {
     if (bounds) {
       await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + 80, { delay: 80 });
-      await page.waitForTimeout(380);
     }
-    const afterScrim = await readVisibleTextSet(page);
-    if (isAtExpectedRoot(rootTextSet, afterScrim.set)) return true;
+    const afterScrim = await waitUntilPopOrRoot(cur0.set, 1100);
+    if (afterScrim.atRoot) return true;
   }
 
   // If clicking a card switched root tabs (e.g., PlayGridCard -> universe), click back to current tab
@@ -1191,25 +1384,26 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
     if (isAtExpectedRoot(rootTextSet, afterTab.set)) return true;
   }
 
-  // Standard AnimatedPageStack back button at top-left (height 56px, px-3 -> center ~ (32, 28))
+  // Standard AnimatedPageStack back button at top-left (px-3 = 12px + 44x44 MobileBackButton -> center (34, 28))
   const backPoints = bounds
     ? [
-        { x: bounds.x + 32, y: bounds.y + 28 },
-        { x: bounds.x + 36, y: bounds.y + 32 },
-        { x: bounds.x + 24, y: bounds.y + 28 },
+        { x: bounds.x + 34, y: bounds.y + 28 },
+        { x: bounds.x + 28, y: bounds.y + 28 },
+        { x: bounds.x + 40, y: bounds.y + 30 },
       ]
     : [
-        { x: 32, y: 28 },
-        { x: 36, y: 32 },
-        { x: 24, y: 28 },
+        { x: 34, y: 28 },
+        { x: 28, y: 28 },
+        { x: 40, y: 30 },
       ];
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const beforeBack = await readVisibleTextSet(page);
+    if (isAtExpectedRoot(rootTextSet, beforeBack.set)) return true;
     const pt = backPoints[attempt % backPoints.length];
     await page.mouse.click(pt.x, pt.y, { delay: 70 });
-    await page.waitForTimeout(450);
-    const cur = await readVisibleTextSet(page);
-    if (isAtExpectedRoot(rootTextSet, cur.set)) return true;
+    const res = await waitUntilPopOrRoot(beforeBack.set, 1250);
+    if (res.atRoot) return true;
   }
 
   // Final recovery: re-click current bottom tab
@@ -1300,7 +1494,7 @@ async function main() {
 
       if (hasLoginGate) {
         // Wait for the 280ms AnimatedLoginGate enter transition to finish cleanly.
-        await page.waitForTimeout(450);
+        await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
         const loginMod = ensureMod("login");
         const loginAudit = await auditCanvasAndTree(page);
         const loginRel = await saveShot(page, opts.outDir, "login", opts.commit, opts.runId, "login_gate_phone");
@@ -1345,7 +1539,7 @@ async function main() {
         await page.mouse.click(enterPt.x, enterPt.y, { delay: 80 });
         loginMod.actionsExecuted++;
         // Allow 280ms AnimatedLoginGate exit transition to complete cleanly.
-        await page.waitForTimeout(550);
+        await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
       }
 
       const capturedSceneKeys = new Set();
@@ -1383,7 +1577,7 @@ async function main() {
           if (targets.length > 0) {
             const subErrorsBefore = sysErrors;
             await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
-            await page.waitForTimeout(850);
+            await waitForCanvasSettled(page, { minWaitMs: 620, maxWaitMs: 1350, pollMs: 90, stableChecks: 2 });
             const afterSub = await readVisibleTextSet(page);
             const diff = diffTextSets(beforeSub.set, afterSub.set);
             if (diff.added.length >= 1 || diff.removed.length >= 1) {
@@ -1412,7 +1606,7 @@ async function main() {
             const beforeSub = await readVisibleTextSet(page);
             const subErrorsBefore = sysErrors;
             await page.mouse.click(pill.x, pill.y, { delay: 80 });
-            await page.waitForTimeout(400);
+            await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
             const afterSub = await readVisibleTextSet(page);
             const diff = diffTextSets(beforeSub.set, afterSub.set);
             const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
@@ -1436,7 +1630,7 @@ async function main() {
           if (targets.length > 0) {
             const subErrorsBefore = sysErrors;
             await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
-            await page.waitForTimeout(850);
+            await waitForCanvasSettled(page, { minWaitMs: 620, maxWaitMs: 1350, pollMs: 90, stableChecks: 2 });
             const afterSub = await readVisibleTextSet(page);
             const diff = diffTextSets(beforeSub.set, afterSub.set);
             if (diff.added.length >= 1 || diff.removed.length >= 1) {
@@ -1461,7 +1655,7 @@ async function main() {
             const beforeSub = await readVisibleTextSet(page);
             const subErrorsBefore = sysErrors;
             await page.mouse.click(pill.x, pill.y, { delay: 80 });
-            await page.waitForTimeout(400);
+            await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
             const afterSub = await readVisibleTextSet(page);
             const diff = diffTextSets(beforeSub.set, afterSub.set);
             const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
@@ -1488,7 +1682,7 @@ async function main() {
             const beforeSub = await readVisibleTextSet(page);
             const subErrorsBefore = sysErrors;
             await page.mouse.click(pill.x, pill.y, { delay: 80 });
-            await page.waitForTimeout(400);
+            await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
             const afterSub = await readVisibleTextSet(page);
             const diff = diffTextSets(beforeSub.set, afterSub.set);
             const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
@@ -1518,7 +1712,7 @@ async function main() {
           .then(() => true)
           .catch(() => false);
         if (!shown) return;
-        await page.waitForTimeout(450);
+        await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
         const agreeH = await page.waitForFunction(
           readCanvasCheck,
           { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
@@ -1540,7 +1734,7 @@ async function main() {
         const enterP = await enterH.jsonValue();
         await enterH.dispose();
         await page.mouse.click(enterP.x, enterP.y, { delay: 80 });
-        await page.waitForTimeout(550);
+        await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
       };
 
       const recoverSystemUiIfNavigatedAway = async (tabIndex) => {
@@ -1555,7 +1749,7 @@ async function main() {
         if (tabIndex > 0 && b) {
           const tx = 8 + ((tabIndex + 0.5) * (b.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x: tx, y: b.height - 27 } });
-          await page.waitForTimeout(550);
+          await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
         }
         return true;
       };
@@ -1566,7 +1760,7 @@ async function main() {
         if (tab.index > 0 && bounds) {
           const x = 8 + ((tab.index + 0.5) * (bounds.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x, y: bounds.height - 27 } });
-          await page.waitForTimeout(550);
+          await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
           shellMod.actionsExecuted++;
         }
 
@@ -1599,6 +1793,7 @@ async function main() {
         let attempts = 0;
         let capturedOnTab = 0;
         let scrollDelta = 0;
+        let scrollMethod = "auto";
         let tabAborted = false;
 
         try {
@@ -1609,10 +1804,11 @@ async function main() {
 
             if (scrollPass > 0) {
               try {
-                await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-                await page.mouse.wheel(0, 320);
-                scrollDelta += 320;
-                await page.waitForTimeout(280);
+                const stepY = 260;
+                const scrolled = await scrollCanvasVertical(page, bounds, stepY, scrollMethod);
+                if (!scrolled.moved) break;
+                scrollMethod = scrolled.method;
+                scrollDelta += stepY;
               } catch {
                 break;
               }
@@ -1638,7 +1834,7 @@ async function main() {
               const secErrorsBefore = sysErrors;
               try {
                 await page.mouse.click(pt.x, pt.y, { delay: 80 });
-                await page.waitForTimeout(420);
+                await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1300, pollMs: 90, stableChecks: 2 });
 
                 // Guard against accidental full-page navigation to a standalone game bundle
                 if (await recoverSystemUiIfNavigatedAway(tab.index)) {
@@ -1704,9 +1900,7 @@ async function main() {
         } finally {
           if (scrollDelta > 0) {
             try {
-              await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-              await page.mouse.wheel(0, -scrollDelta);
-              await page.waitForTimeout(200);
+              await scrollCanvasVertical(page, bounds, -scrollDelta, scrollMethod);
             } catch {
               // Non-fatal
             }
