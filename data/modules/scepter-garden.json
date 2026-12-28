@@ -10,9 +10,9 @@
   "progress": 84,
   "summary": "男女双版本房间业务域、FunApp 紫罗兰视图与 FunTabStage inline 4 路由切换动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（scepter_garden_home）已持续发布并对齐最新 0717927c，进入真机 BLE 联动 QA 阶段。",
   "description": "支持男女双版本房间探索与互动脚本联动，统一通过 Pocket 宿主设备契约执行输出与安全停机。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",

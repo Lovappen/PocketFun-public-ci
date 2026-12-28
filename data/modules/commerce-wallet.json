@@ -10,9 +10,9 @@
   "progress": 86,
   "summary": "VIP 会员页、钱包流水、订单支付视图、FunTabStage inline 零白名单动画与离线预览 fail-closed 会话隔离已全量合入；PR #335（经独立双重 Review 通过，合入 0717927c）完成 5 项 P0 + 6 项 P1 计费隔离加固，落地规范 storageScope / env:userId 匹配、createOrder 后置异常熔断、idempotency_conflict 防重放与窄屏自动换行；二级页实时截图（commerce_wallet_hub）已由 explore-and-publish（51844153712 / 51857848289 / 52219104873）持续发布，最新 0717927c 同步全量 CI（52219087717 / 52219098893）；生产放量前待完成批次 3 Sandbox/隔离支付渠道实测与上线后 24 小时自动看护配置。",
   "description": "覆盖商业化全链路 UI 与端侧支付桥接，所有扣费/退款/补偿/重试路径须通过独立双重 Review、合成可计数边界回归及上线后 24 小时看护。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",

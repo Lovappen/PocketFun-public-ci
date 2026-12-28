@@ -10,9 +10,9 @@
   "progress": 84,
   "summary": "广场 Tab 已完成波形广场与情报局/花火视频业务域二级页总装接线、会话隔离与 PR #318 标题不裁切修复；PR #329 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），全部 34/34 UI 模块实时截图已持续发布并对齐最新 0717927c，进入测试环境只读接口联调与真机体验 QA 阶段。",
   "description": "负责国内元力 FUN 社区动态、波形广场浏览/试玩、内容详情与社交互动体验。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "sceneLabels": {
     "square_offline": "广场页（空态 / 访客态）",
     "square_authed": "广场页（内容流 / 展开态）"

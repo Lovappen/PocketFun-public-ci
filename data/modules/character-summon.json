@@ -10,9 +10,9 @@
   "progress": 84,
   "summary": "角色总览、激活等级展示、紫罗兰视图与 FunTabStage inline 路由动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页面实时截图（character_summon_catalog）已持续发布；最新主线 0717927c 同步全量 CI 与探图，进入真机召唤联调 QA 阶段。",
   "description": "承接宇宙空间角色生态核心入口，支持男女版角色目录浏览、新角色召唤/激活、当前陪伴角色切换与角色状态同步。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",

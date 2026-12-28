@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.warofcyberspace",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 80,
-  "summary": "第一章 1-1 至 1-4、剧情（136 页/91 语音）、机库预览、四首领阶段及 Ludus 1800 步确定性回归已合入 main，接入三端桌面冒烟与 Chromium 交互验收；实时首屏与战斗运行态截图已由 explore-and-publish（51857848289 / 52217636226 / 52219104873）持续发布，最新主线 0717927c 同步全量双平台 CI（52219087717 / 52219098893）。",
+  "progress": 84,
+  "summary": "第一章 1-1 至 1-4、剧情（136 页/91 语音）、机库预览、四首领阶段及 Ludus 1800 步确定性回归已合入 main，接入三端桌面冒烟与 Chromium 交互验收；PR #340/#341 全量落地 CyberAnimatedStage / CyberAnimatedOverlay 默认出入场转场（覆盖全部主页面、简报面板与弹窗）、逐节点退场 hitPass: 1 及窄屏 flex-wrap/shrink-0 HUD 适配；最新主线 8e4c7669 经 Ubuntu 全量 CI（52227165633）与 explore-and-publish（52227176326）全绿验收并同步实时截图。",
   "description": "《赛博之战》独立 Pocket 游戏包。已完成第一章离线街机与原版战斗闭环、设备租约离线时间轴；待补全第二章数据、真机 BLE 停机与双宿主统一登录。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "sceneLabels": {
     "entry": "入口 / 选关页",
     "battle": "战斗画面",
@@ -30,7 +30,8 @@
   "checklist": [
     { "title": "第一章 1-1 ~ 1-4 关卡、四首领与本地结算", "status": "passed", "scope": "Gameplay", "evidence": "已合入 main，Ludus 1800 步固定步回归与街机 900 步扰动回归已纳入 npm test。" },
     { "title": "剧情（136 页 / 91 语音）与机库 6 系 16 皮肤预览", "status": "passed", "scope": "Story / Hangar", "evidence": "离线模式可完整预览与训练等级调整。" },
-    { "title": "Web Chromium & 三端桌面宿主内嵌启动、交互与自动化 UI 实图采集", "status": "passed", "scope": "Web / Desktop", "evidence": "Chromium 交互烟测、桌面三端冒烟与 explore-and-publish（51857848289 / 52217636226 / 52219104873）持续校验并归档实图。" },
+    { "title": "PR #340/#341 全界面默认出入场转场与窄屏 HUD 适配", "status": "passed", "scope": "Motion / Layout", "evidence": "CyberAnimatedStage / CyberAnimatedOverlay 已覆盖全部主页面、简报面板与弹窗默认出入场转场及逐节点退场 hitPass: 1，同步完成窄屏 flex-wrap/shrink-0 HUD 适配；Ubuntu 52227165633 与 Explore 52227176326 全绿。" },
+    { "title": "Web Chromium & 三端桌面宿主内嵌启动、交互与自动化 UI 实图采集", "status": "passed", "scope": "Web / Desktop", "evidence": "Chromium 交互烟测、桌面三端冒烟与 explore-and-publish（51857848289 / 52217636226 / 52219104873 / 52227176326）持续校验并归档实图（对齐 8e4c7669）。" },
     { "title": "设备正式授权、真机 BLE 节奏联动与失联安全停机", "status": "in_progress", "scope": "BLE Hardware", "evidence": "离线时间轴与 Guest 租约状态机已入仓，默认关闭授权，待真机联调。" },
     { "title": "双宿主同摘要免登与统一认证独立入口回跳", "status": "not_started", "scope": "Auth / Multi-Host", "evidence": "依赖统一认证扩展与第二宿主联合验证。" }
   ],

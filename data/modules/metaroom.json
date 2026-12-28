@@ -10,9 +10,9 @@
   "progress": 86,
   "summary": "独立 Pocket 游戏包已完成宇宙目录注册（PR #309）、原生 BLE 租约桥接与 stop() 租约释放（PR #313 / #315）及 PR #323（d8599c92）玩法与安全边界波次加固；经 Ubuntu（51863292581）、Windows（51863296899）与 Explore（51862865824）三线全绿，首屏与实时运行态双图已稳定发布并同步至最新 0717927c，进入多端真机 BLE 硬件 QA 验收阶段。",
   "description": "对应原版 Meta 调校室 / 元力补完计划玩法，包含角色实时互动（live）、记忆回放（memo）、设备能力映射与解锁成就。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",

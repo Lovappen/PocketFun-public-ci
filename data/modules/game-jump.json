@@ -10,9 +10,9 @@
   "progress": 86,
   "summary": "独立 Pocket 游戏包已完成宇宙目录注册（PR #309）、原生 BLE 租约桥接（PR #313）及 PR #336 深度加固（BLE 租约排空、NaN 数值钳位、退出缓存快照与窄屏文本换行）；Ubuntu（52217623243）与 Explore（52217636226）双绿，首屏与实时运行态双图已稳定发布并同步至最新 0717927c，进入多端真机 BLE 硬件 QA 验收阶段。",
   "description": "蓄力跳跃节奏小游戏，支持触控/设备输入联动、连击计分、排行榜结算与跨宿主独立运行。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",
