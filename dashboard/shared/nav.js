@@ -82,6 +82,11 @@ export function isFiniteNum(v) {
   return typeof v === "number" && Number.isFinite(v) && v >= 0;
 }
 
+export function isMeasuredMetric(value, spec, arena3d) {
+  // Arena hosts use zero as the sentinel for an unavailable GPU timer.
+  return isFiniteNum(value) && !(arena3d && spec.key === "gpuFrameMs" && value === 0);
+}
+
 export function fmtMetricVal(value, spec) {
   const num = spec.decimals === 0 ? Math.round(value).toLocaleString("en-US") : value.toFixed(spec.decimals);
   return spec.unit ? `${num} ${spec.unit}` : num;

@@ -4,6 +4,7 @@ import {
   fmtMetricVal,
   fmtTime,
   isFiniteNum,
+  isMeasuredMetric,
   resolveSitePath,
   statusBadge,
 } from "./nav.js";
@@ -75,13 +76,15 @@ function computeDiff(imgA, imgB, canvas, gain) {
   };
 }
 
-function buildMetricsStrip(metrics) {
+function buildMetricsStrip(metrics, arena3d) {
   if (!metrics || typeof metrics !== "object") return null;
   const chips = [];
   for (const spec of METRIC_SPECS) {
-    if (!isFiniteNum(metrics[spec.key])) continue;
+    const value = metrics[spec.key];
+    const measured = isMeasuredMetric(value, spec, arena3d);
+    if (!measured && !(arena3d && spec.key === "gpuFrameMs")) continue;
     chips.push(
-      el("span", { class: "metric-chip" }, el("span", {}, spec.label), el("strong", {}, fmtMetricVal(metrics[spec.key], spec))),
+      el("span", { class: "metric-chip" }, el("span", {}, spec.label), el("strong", {}, measured ? fmtMetricVal(value, spec) : "未采集")),
     );
   }
   if (isFiniteNum(metrics.renderWidth) && isFiniteNum(metrics.renderHeight) && metrics.renderWidth > 0) {
@@ -129,6 +132,7 @@ function ensureLightbox() {
  * Returns a cleanup callback to detach window listeners on SPA route leave.
  */
 export function mountVisualSection(container, mod) {
+  const arena3d = mod.id === "arena-3d";
   const snapshots = Array.isArray(mod.snapshots) ? mod.snapshots : [];
   const platforms = Array.isArray(mod.platforms) ? mod.platforms : [];
   const sceneLabels = mod.sceneLabels || {};
@@ -479,7 +483,7 @@ export function mountVisualSection(container, mod) {
         ),
         el("div", { style: { fontSize: "12px", color: "var(--muted)", marginTop: "2px" } }, `环境：${snap.host || snap.environment || "—"} · 时间：${fmtTime(snap.capturedAt)}`),
         snap.summary ? el("div", { style: { marginTop: "5px", fontSize: "12.5px" } }, snap.summary) : null,
-        buildMetricsStrip(snap.metrics),
+        buildMetricsStrip(snap.metrics, arena3d),
       );
 
     if (state.mode === "gallery") {
@@ -495,7 +499,7 @@ export function mountVisualSection(container, mod) {
     const lm = leftSnap?.metrics;
     const rm = rightSnap?.metrics;
     if (!lm || !rm) return;
-    const pairs = METRIC_SPECS.filter((s) => isFiniteNum(lm[s.key]) && isFiniteNum(rm[s.key]));
+    const pairs = METRIC_SPECS.filter((s) => isMeasuredMetric(lm[s.key], s, arena3d) && isMeasuredMetric(rm[s.key], s, arena3d));
     if (!pairs.length) return;
 
     const grid = el("div", { class: "perf-delta-grid" });

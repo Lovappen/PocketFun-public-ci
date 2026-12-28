@@ -7,6 +7,7 @@ import {
   fmtMetricVal,
   fmtTime,
   isFiniteNum,
+  isMeasuredMetric,
   resolveSitePath,
   statusBadge,
 } from "./nav.js";
@@ -208,7 +209,7 @@ export async function renderModuleView(rawId) {
       const metricSummary = m
         ? METRIC_SPECS.filter((sp) => isFiniteNum(m[sp.key]))
             .slice(0, 4)
-            .map((sp) => `${sp.label}: ${fmtMetricVal(m[sp.key], sp)}`)
+            .map((sp) => `${sp.label}: ${isMeasuredMetric(m[sp.key], sp, arena) ? fmtMetricVal(m[sp.key], sp) : "未采集"}`)
             .join(" · ")
         : "—";
 
