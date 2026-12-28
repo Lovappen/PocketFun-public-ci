@@ -55,8 +55,11 @@ async function checkViewport(browser, width, touch) {
   const gallery = page.locator("#arena-action-gallery");
   await gallery.waitFor();
   await page.waitForFunction(() => {
-    const gallery = document.getElementById("arena-action-gallery");
-    return gallery && Math.abs(gallery.getBoundingClientRect().top) < 100;
+    const title = document.getElementById("arena-gallery-title");
+    const bar = document.querySelector(".mobile-topbar");
+    const top = bar?.getBoundingClientRect().bottom ?? 0;
+    const bounds = title?.getBoundingClientRect();
+    return bounds && bounds.top >= top && bounds.top <= top + 96;
   });
   const cards = gallery.locator(".arena-gallery-card");
   assert.equal(await cards.count(), 12);
@@ -155,9 +158,10 @@ async function checkChromePlayback() {
 
 try {
   browser = await chromium.launch({ channel: "chromium" });
+  const narrow = await checkViewport(browser, 320, true);
   const mobile = await checkViewport(browser, 390, true);
   const desktop = await checkViewport(browser, 1440, false);
-  if (!mobile || !desktop) {
+  if (!narrow || !mobile || !desktop) {
     phase = process.env.ARENA_CHROME_EXECUTABLE ? 84 : 87;
     await checkChromePlayback();
   }

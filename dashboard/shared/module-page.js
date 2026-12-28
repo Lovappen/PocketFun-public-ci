@@ -112,8 +112,6 @@ export async function renderModuleView(rawId) {
         el("span", {}, galleryMeta ? "工程提交：" : "最近提交：", el("code", {}, mod.latestCommit || "—")),
         el("span", {}, galleryMeta ? "工程 CI：" : "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
         el("span", {}, galleryMeta ? "工程更新：" : "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
-        galleryMeta ? el("span", {}, `动作图集 · ${galleryMeta.imageCount} 张截图 · ${galleryMeta.videoCount} 段视频 · `,
-          el("code", { title: galleryMeta.sourceSha }, galleryMeta.sourceSha.slice(0, 12)), " · ", fmtTime(galleryMeta.capturedAt)) : null,
       ),
     ),
   );

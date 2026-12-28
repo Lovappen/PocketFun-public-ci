@@ -95,7 +95,8 @@ export async function loadArenaGallery() {
       const label = `${entry.name} · ${entry.label}`;
       const button = el("button", { type: "button", class: "arena-gallery-card" },
         el("img", { src: resolveSitePath(entry.image), alt: "", loading: "lazy", width: 540, height: 960 }),
-        el("span", {}, label));
+        el("span", { class: "arena-gallery-caption" }, el("span", {}, label),
+          el("span", { class: "arena-gallery-play-mark", "aria-hidden": "true" }, "▶")));
       button.addEventListener("click", () => {
         trigger = button;
         select(index);
@@ -120,7 +121,7 @@ export async function loadArenaGallery() {
   const run = `https://github.com/Lovappen/tryjoy-public-ci/actions/runs/${manifest.runId}/attempts/${manifest.attempt}`;
   const node = el("section", { id: "arena-action-gallery", class: "arena-gallery", "aria-labelledby": "arena-gallery-title" },
     el("h2", { id: "arena-gallery-title" }, "全角色动作图集"),
-    el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成 · ThreeRT 软件参考渲染（非设备 GPU）`),
+    el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成（每条含截图和短片） · ThreeRT 软件参考渲染（非设备 GPU）`),
     el("p", { class: "arena-gallery-provenance" }, "来源 ", el("code", { title: manifest.sourceSha }, manifest.sourceSha.slice(0, 12)),
       el("button", { type: "button", title: manifest.sourceSha, onClick: async event => {
         const button = event.currentTarget;
