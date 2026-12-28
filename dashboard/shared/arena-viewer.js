@@ -47,6 +47,21 @@ export function createArenaViewerDialog({ previewPath } = {}) {
     class: "arena-viewer-file-input", "aria-label": "选择 GLB 文件",
   });
   const filePicker = el("label", { for: "arena-viewer-file", class: "arena-viewer-pick" }, "选择本地 GLB");
+  const motionInput = el("input", {
+    type: "file", id: "arena-viewer-motion-file", accept: ".anim",
+    class: "arena-viewer-file-input", "aria-label": "选择 Unity 动画文件",
+    "aria-describedby": "arena-viewer-motion-status",
+  });
+  const motionPicker = el("label", { for: "arena-viewer-motion-file", class: "arena-viewer-pick" }, "导入 Unity 动画");
+  const originalMotion = button("A · 原 GLB", { "aria-pressed": "true" });
+  const importedMotion = button("B · Unity 导出曲线", { "aria-pressed": "false" });
+  const motionDownload = button("下载动画 JSON");
+  const motionStatus = el("p", { id: "arena-viewer-motion-status", class: "arena-viewer-status", role: "status" });
+  const motionOptions = el("div", { class: "arena-viewer-files arena-viewer-motion-options", hidden: "" },
+    el("div", { class: "arena-viewer-motion-switch", role: "group", "aria-label": "动画来源对照" },
+      originalMotion, importedMotion), motionDownload);
+  const motionTools = el("div", { class: "arena-viewer-motion-tools", hidden: "" },
+    motionInput, motionPicker, motionOptions, motionStatus);
   const remember = el("input", { type: "checkbox" });
   const clear = button("清除本地模型");
   const status = el("p", { class: "arena-viewer-status", role: "status" });
@@ -76,8 +91,8 @@ export function createArenaViewerDialog({ previewPath } = {}) {
   dialog.append(
     el("header", { class: "arena-viewer-header" },
       el("div", {}, el("h3", { id: "arena-viewer-title" }, "实时 3D"),
-        el("p", {}, "Three.js WebGL · 原始 GLB")), close),
-    el("div", { class: "arena-viewer-files arena-viewer-model-picker" }, fileInput, filePicker),
+        el("p", {}, "Three.js WebGL")), close),
+    el("div", { class: "arena-viewer-files arena-viewer-model-picker" }, fileInput, filePicker, motionTools),
     stage, gestures, controls,
     el("div", { class: "arena-viewer-files" },
       el("label", { class: "arena-viewer-remember" }, remember, "在此浏览器记住模型"), clear),
@@ -87,6 +102,10 @@ export function createArenaViewerDialog({ previewPath } = {}) {
   let engine;
   let canvas;
   let currentFile;
+  let motion;
+  let motionFileName;
+  let preferImported = false;
+  let motionRequest = 0;
   let generation = 0;
   let busy = false;
   let cachePresent = false;
@@ -101,6 +120,21 @@ export function createArenaViewerDialog({ previewPath } = {}) {
     clock.textContent = `${time.toFixed(2)} / ${duration.toFixed(2)} 秒`;
   }
 
+  function isMotionClip() {
+    return Boolean(engine && motion && engine.clipName.toLowerCase() === motion.name.toLowerCase());
+  }
+
+  function describeMotion() {
+    if (!motion) {
+      motionStatus.textContent = "选择本地 .anim，例如 Luna-4-default.anim。";
+      return;
+    }
+    const active = isMotionClip()
+      ? preferImported ? "当前显示 B · Unity 导出曲线。" : "当前显示 A · 原 GLB。"
+      : `切回 ${clipLabel(motion.name)} 可使用 A/B 对照。`;
+    motionStatus.textContent = `${motionFileName} · ${active}`;
+  }
+
   function sync() {
     const duration = engine?.duration ?? 0;
     controls.disabled = controls.hidden = gestures.hidden = !engine;
@@ -111,6 +145,14 @@ export function createArenaViewerDialog({ previewPath } = {}) {
     focus.disabled = !engine || !/^luna-4-default$/i.test(engine.clipName) || duration < 3;
     focus.setAttribute("aria-pressed", String(Boolean(engine?.focused)));
     if (engine) clip.value = engine.clipName;
+    motionTools.hidden = !engine;
+    motionInput.disabled = !engine;
+    motionOptions.hidden = !motion;
+    const canCompare = isMotionClip();
+    originalMotion.disabled = importedMotion.disabled = !canCompare;
+    originalMotion.setAttribute("aria-pressed", String(canCompare && !preferImported));
+    importedMotion.setAttribute("aria-pressed", String(canCompare && preferImported));
+    motionDownload.disabled = !motion;
     clear.disabled = !busy && !currentFile && !cachePresent && !remember.checked;
     filePicker.textContent = engine ? "更换本地 GLB" : "选择本地 GLB";
     for (const [key, control] of cameraButtons) control.setAttribute("aria-pressed", String(camera === key));
@@ -123,9 +165,15 @@ export function createArenaViewerDialog({ previewPath } = {}) {
     canvas?.remove();
     canvas = undefined;
     currentFile = undefined;
+    motion = undefined;
+    motionFileName = undefined;
+    preferImported = false;
+    motionRequest++;
     busy = false;
     clip.replaceChildren();
     fileInput.value = "";
+    motionInput.value = "";
+    describeMotion();
     camera = "default";
     placeholder.hidden = false;
     stage.removeAttribute("aria-busy");
@@ -208,6 +256,58 @@ export function createArenaViewerDialog({ previewPath } = {}) {
     void loadModel(file.name, () => file.arrayBuffer(), file);
   }
 
+  async function useAnimation(file) {
+    if (!file || !engine) return;
+    const request = ++motionRequest;
+    if (!/\.anim$/i.test(file.name)) {
+      motionStatus.textContent = "请选择本地 Unity .anim 文件。";
+      return;
+    }
+    const stem = file.name.slice(0, -5).toLowerCase();
+    const clipName = engine.clips.find(({ name }) => name.toLowerCase() === stem)?.name ?? engine.clipName;
+    motionStatus.textContent = `正在读取 ${file.name}…`;
+    try {
+      const [text, { readMotion }] = await Promise.all([file.text(), import("./arena-motion.js")]);
+      if (request !== motionRequest || !dialog.open || !engine) return;
+      const imported = readMotion(text, clipName);
+      engine.useMotion(imported);
+      engine.setSourceMotion(true);
+      motion = imported;
+      motionFileName = file.name;
+      preferImported = true;
+      describeMotion();
+      sync();
+    } catch {
+      if (request === motionRequest) {
+        motionStatus.textContent = "无法导入动画。请选择与当前 GLB 片段对应的 Unity .anim 文件。";
+      }
+    }
+  }
+
+  function selectMotion(useImported) {
+    if (!isMotionClip()) return;
+    engine.setSourceMotion(useImported);
+    preferImported = useImported;
+    describeMotion();
+    sync();
+  }
+
+  function downloadMotion() {
+    if (!motion) return;
+    const data = {
+      name: motion.name,
+      duration: motion.duration,
+      tracks: motion.tracks.map(({ nodePath, path, times, values, interpolation }) =>
+        ({ nodePath, path, times: Array.from(times), values: Array.from(values), interpolation })),
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data) + "\n"], { type: "application/json" }));
+    const link = el("a", { href: url, download: `${motion.name.replace(/[^a-z0-9._-]/gi, "_")}.json` });
+    dialog.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function restoreModel() {
     const request = generation;
     try {
@@ -263,6 +363,14 @@ export function createArenaViewerDialog({ previewPath } = {}) {
     fileInput.value = "";
     useFile(file);
   });
+  motionInput.addEventListener("change", () => {
+    const [file] = motionInput.files;
+    motionInput.value = "";
+    void useAnimation(file);
+  });
+  originalMotion.addEventListener("click", () => selectMotion(false));
+  importedMotion.addEventListener("click", () => selectMotion(true));
+  motionDownload.addEventListener("click", downloadMotion);
   stage.addEventListener("dragover", event => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
@@ -292,7 +400,12 @@ export function createArenaViewerDialog({ previewPath } = {}) {
   next.addEventListener("click", () => { engine?.step(1); sync(); });
   focus.addEventListener("click", () => { if (engine) engine.setFocus(!engine.focused); sync(); });
   position.addEventListener("input", () => { engine?.seek(Number(position.value)); sync(); });
-  clip.addEventListener("change", () => { engine?.setClip(clip.value); sync(); });
+  clip.addEventListener("change", () => {
+    engine?.setClip(clip.value);
+    if (isMotionClip()) engine.setSourceMotion(preferImported);
+    describeMotion();
+    sync();
+  });
   for (const [key, control] of cameraButtons) control.addEventListener("click", () => {
     engine?.setCamera(key);
     camera = key;

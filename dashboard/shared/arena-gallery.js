@@ -44,6 +44,9 @@ export async function loadArenaGallery() {
       label: "原旋转切线近似 · 对照机位", description: s4CurvesDescription }],
     ["sdkcurves", { rendition: comparison.sdkCurves, left: comparison.three, leftLabel: sdkLabel,
       label: "ThreeRT · SDK 原曲线对照", description: `${sdkLabel} · SDK 按 7 条原曲线采样（非 Unity 录屏）` }],
+    ["sdkexport", { rendition: comparison.sdkExport, left: comparison.three, leftLabel: `${sdkLabel} · 原 GLB · 同机位`,
+      label: "ThreeRT · Unity 全片段曲线对照",
+      description: "ThreeRT CPU 软件离屏 · QA 播放 · Unity .anim 全片段位置、旋转与缩放曲线 · 同机位（非 Unity 录屏）" }],
   ].filter(([, mode]) => mode.rendition)) : new Map();
   const requestedComparison = incoming.searchParams.getAll("compare");
   const deepComparison = deepLink?.id === "luna-s4-0" && requestedComparison.length === 1

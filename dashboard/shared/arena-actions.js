@@ -5,6 +5,7 @@ export function arenaSceneComparison(config, gallery) {
   const renditions = {
     three: "threert-sdk",
     sdkCurves: "threert-source-curves",
+    sdkExport: "threert-unity-export",
     web: "threejs-web",
     camera: "threejs-s4-camera",
     curves: "threejs-source-curves",
@@ -37,8 +38,8 @@ export function arenaSceneComparison(config, gallery) {
   if (optional.s4Curves && !(optional.web && optional.camera && optional.curves)) {
     throw new Error("Combined Arena S4 experiment requires the original, camera, and source curves videos");
   }
-  if (optional.sdkCurves && !optional.three) {
-    throw new Error("Arena SDK curve experiment requires the baseline SDK video");
+  if ((optional.sdkCurves || optional.sdkExport) && !optional.three) {
+    throw new Error("Arena SDK curve experiments require the baseline SDK video");
   }
   return { ...config, scene, ...optional, videos: [scene, ...Object.values(optional)].filter(Boolean).map(item => item.video) };
 }

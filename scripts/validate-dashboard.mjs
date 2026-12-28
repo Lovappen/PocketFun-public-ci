@@ -254,7 +254,7 @@ function main() {
       galleryBytes += png.length + size.size;
     }
     if (existsSync(comparisonFile)) {
-      assert(lstatSync(comparisonFile).isFile() && lstatSync(comparisonFile).size <= 1024, "Invalid Arena Scene comparison manifest");
+      assert(lstatSync(comparisonFile).isFile() && lstatSync(comparisonFile).size <= 1280, "Invalid Arena Scene comparison manifest");
       const { videos } = arenaSceneComparison(JSON.parse(readFileSync(comparisonFile, "utf8")), manifest);
       for (const video of videos) {
         const file = join(siteRoot, video);

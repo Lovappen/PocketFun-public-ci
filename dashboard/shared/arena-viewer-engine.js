@@ -91,6 +91,111 @@ function setS4View(camera, target) {
   camera.getWorldDirection(target).multiplyScalar(1.63 / -target.z).add(camera.position);
 }
 
+const TRACK_PATH = { quaternion: "rotation", position: "translation", scale: "scale" };
+
+function motionPath(path) {
+  return path.split("/").map(part => part.replace(/[^a-z0-9]/gi, "").toLowerCase()).join("/");
+}
+
+class MotionInterpolant extends THREE.Interpolant {
+  copySampleValue_(index) {
+    const size = this.valueSize;
+    const start = (index * 3 + 1) * size;
+    for (let i = 0; i < size; i++) this.resultBuffer[i] = this.sampleValues[start + i];
+    return this.resultBuffer;
+  }
+
+  interpolate_(right, start, time, end) {
+    const size = this.valueSize;
+    const span = end - start;
+    const t = (time - start) / span, t2 = t * t, t3 = t2 * t;
+    const from = (right * 3 - 2) * size;
+    const to = (right * 3 + 1) * size;
+    const values = this.sampleValues;
+    const result = this.resultBuffer;
+    for (let i = 0; i < size; i++) {
+      result[i] = (2 * t3 - 3 * t2 + 1) * values[from + i] +
+        (t3 - 2 * t2 + t) * span * values[from + size + i] +
+        (-2 * t3 + 3 * t2) * values[to + i] +
+        (t3 - t2) * span * values[to - size + i];
+    }
+    if (size === 4) {
+      const length = Math.hypot(result[0], result[1], result[2], result[3]);
+      if (!(length > 1e-8)) throw new Error("源动作曲线产生了无效的旋转。");
+      for (let i = 0; i < size; i++) result[i] /= length;
+    }
+    return result;
+  }
+}
+
+function posesMatch(a, b, rotation, tolerance) {
+  if (rotation) {
+    const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    const length = Math.hypot(a[0], a[1], a[2], a[3]) * Math.hypot(b[0], b[1], b[2], b[3]);
+    return length > 0 && 2 * Math.acos(Math.min(1, Math.abs(dot) / length)) <= tolerance;
+  }
+  return a.every((value, index) => Math.abs(value - b[index]) <= tolerance);
+}
+
+function prepareSourceMotion(model, original, motion) {
+  const mismatch = () => new Error("源动作与此 GLB 的骨骼、关键帧或时长不匹配。");
+  if (Math.abs(original.duration - motion.duration) > 1e-4 || !Array.isArray(motion.tracks)) {
+    throw mismatch();
+  }
+  const source = new Map();
+  for (const track of motion.tracks) {
+    if (typeof track.nodePath !== "string" || !track.nodePath || track.interpolation !== "CUBICSPLINE" ||
+        !["rotation", "translation", "scale"].includes(track.path)) throw mismatch();
+    const key = track.path + ":" + motionPath(track.nodePath);
+    if (source.has(key)) throw mismatch();
+    source.set(key, track);
+  }
+  const { associations, json } = model.parser;
+  let replaced = 0;
+  const tracks = original.tracks.map(track => {
+    const binding = THREE.PropertyBinding.parseTrackName(track.name);
+    const property = TRACK_PATH[binding.propertyName];
+    if (!property) return track;
+    const rotation = property === "rotation";
+    const size = rotation ? 4 : 3;
+    const originalValues = track.createInterpolant(new Float32Array(size));
+    const first = originalValues.evaluate(track.times[0]).slice();
+    const active = track.times.some(time => !posesMatch(
+      first, originalValues.evaluate(time), rotation, rotation ? 3e-5 : 1e-5));
+    if (!active) return track;
+
+    const node = THREE.PropertyBinding.findNode(model.scene, binding.nodeName);
+    if (!node) throw mismatch();
+    const ancestors = [];
+    for (let parent = node; parent && parent !== model.scene; parent = parent.parent) {
+      const index = associations.get(parent)?.nodes;
+      ancestors.push(json.nodes[index]?.name ?? parent.name);
+    }
+    const nodePath = motionPath(ancestors.reverse().join("/"));
+    const access = path => source.get(property + ":" + path);
+    const match = access(nodePath) ?? access(nodePath.replace(/^rootnode\//, ""));
+    if (!match || !Array.isArray(match.times) || !Array.isArray(match.values) ||
+        match.times.length !== track.times.length || match.values.length !== track.times.length * size * 3 ||
+        !match.values.every(Number.isFinite)) throw mismatch();
+    for (const [index, time] of match.times.entries()) {
+      if (!Number.isFinite(time) || Math.abs(time - track.times[index]) > 1e-4) throw mismatch();
+      const from = (index * 3 + 1) * size;
+      if (!posesMatch(match.values.slice(from, from + size),
+        originalValues.evaluate(track.times[index]), rotation, rotation ? 0.001 : 1e-4)) throw mismatch();
+    }
+
+    const Track = rotation ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack;
+    const replacement = new Track(track.name, match.times, match.values);
+    replacement.getValueSize = () => size;
+    replacement.createInterpolant = result =>
+      new MotionInterpolant(replacement.times, replacement.values, size, result);
+    replaced++;
+    return replacement;
+  });
+  if (!replaced) throw mismatch();
+  return new THREE.AnimationClip(original.name, original.duration, tracks);
+}
+
 export async function createArenaViewer(canvas, fileBytes, { onTime, onError } = {}) {
   validateGlb(fileBytes);
   const manager = new THREE.LoadingManager();
@@ -107,7 +212,8 @@ export async function createArenaViewer(canvas, fileBytes, { onTime, onError } =
   const clips = model.animations.filter(clip => Number.isFinite(clip.duration) && clip.duration > 0);
   let clip = clips.find(candidate => candidate.name === DEFAULT_CLIP) ?? clips[0];
   let renderer, controls, observer, environment, mixer;
-  let action, pendingFrame, previous, cameraPreset = "default";
+  let action, pendingFrame, previous, cameraPreset = "default", sourceClip;
+  let sourceEnabled = false;
   let seconds = 0, playing = true, focused = false, disposed = false, contextLost = false;
   let previousWidth = 0, previousHeight = 0, previousRatio = 0;
   const originalTouchAction = canvas.style.touchAction;
@@ -242,13 +348,17 @@ export async function createArenaViewer(canvas, fileBytes, { onTime, onError } =
     queue();
   }
 
-  function changeClip(next) {
+  function selectAction(animation) {
     action?.stop();
-    clip = next;
-    focused = false;
-    action = mixer.clipAction(clip).reset().setLoop(THREE.LoopOnce, 1);
+    action = mixer.clipAction(animation).reset().setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;
     action.play();
+  }
+
+  function changeClip(next) {
+    clip = next;
+    focused = false;
+    selectAction(sourceEnabled && sourceClip.name === clip.name ? sourceClip : clip);
     seconds = 0;
     sample(seconds);
   }
@@ -264,6 +374,7 @@ export async function createArenaViewer(canvas, fileBytes, { onTime, onError } =
     canvas.removeEventListener("webglcontextlost", onContextLost);
     mixer?.stopAllAction();
     mixer?.uncacheRoot(model.scene);
+    sourceClip = undefined;
     disposeModel(model.scenes);
     environment?.dispose();
     renderer?.dispose();
@@ -345,10 +456,43 @@ export async function createArenaViewer(canvas, fileBytes, { onTime, onError } =
       seek(focused && (seconds < start || seconds >= end) ? start : seconds);
     },
     setCamera,
+    useMotion(motion) {
+      if (disposed) return;
+      const target = clips.find(candidate => candidate.name === motion?.name);
+      if (!target || !Number.isFinite(motion.duration)) {
+        throw new Error("此 GLB 中没有同名、有效的原始动作。");
+      }
+      const next = prepareSourceMotion(model, target, motion);
+      const oldSource = sourceClip;
+      const selectingNewClip = target !== clip;
+      clip = target;
+      sourceClip = next;
+      if (selectingNewClip) focused = false;
+      seconds = Math.min(seconds, target.duration);
+      selectAction(sourceEnabled ? sourceClip : clip);
+      if (oldSource) mixer.uncacheClip(oldSource);
+      sample(seconds);
+      previous = undefined;
+      notifyTime();
+      queue();
+    },
+    setSourceMotion(enabled) {
+      if (disposed) return;
+      const useSource = Boolean(enabled);
+      if (useSource && sourceClip?.name !== clip.name) throw new Error("请先导入当前动作的源曲线。");
+      if (useSource === sourceEnabled) return;
+      sourceEnabled = useSource;
+      selectAction(useSource ? sourceClip : clip);
+      sample(seconds);
+      previous = undefined;
+      notifyTime();
+      queue();
+    },
     setClip(name) {
       if (disposed || name === clip.name) return;
       const next = clips.find(candidate => candidate.name === name);
       if (!next) return;
+      if (sourceClip?.name !== next.name) sourceEnabled = false;
       changeClip(next);
       previous = undefined;
       notifyTime();

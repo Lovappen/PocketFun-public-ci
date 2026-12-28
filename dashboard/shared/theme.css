@@ -1348,3 +1348,19 @@ table.data-table tr:hover td {
 .arena-viewer-placeholder { text-shadow: 0 1px .4rem #080b13; }
 .arena-viewer-placeholder a { display: inline-block; padding: .35rem .55rem; border-radius: .4rem; background: #111622e6; }
 .arena-viewer-controls[hidden] { display: none; }
+
+.arena-viewer-motion-tools {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .55rem;
+  min-width: 0;
+}
+.arena-viewer-motion-tools[hidden], .arena-viewer-motion-options[hidden] { display: none; }
+.arena-viewer-motion-switch { display: flex; flex-wrap: wrap; gap: .35rem; }
+.arena-viewer-motion-tools .arena-viewer-status {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--muted);
+}
