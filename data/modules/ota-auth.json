@@ -11,9 +11,9 @@
   "summary": "PR #324（e46276b0）落地 PKCE 授权码存储、HTTPS 换票器与签名 OTA 自动化测试矩阵，PR #325 完成宿主 PKCE 接线与被动吊销回弹，经 Ubuntu（51863292581）与 Windows（51863296899）全量 CI 双绿并同步最新 0717927c（52219087717 / 52219098893）；待部署测试/正式更新源演练冷启激活与崩溃回退，并由服务端注册游戏业务受众回调。",
   "description": "负责主包与游戏包独立热更新（Ed25519 验签、cacheFirst、崩溃自动回退）以及双宿主免登、独立入口统一登录 PKCE 契约。",
   "headlineMetric": "PR #324/#325 PKCE 宿主接线 + 签名 OTA 矩阵全绿",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "highlights": [
     { "label": "签名算法与校验", "value": "Ed25519", "detail": "PR #324 签名 OTA 测试矩阵与坏包拒绝双平台全绿" },
     { "label": "OTA 预检能力", "value": "4 项", "detail": "Wave 32-5 (PR #283) + 固件 OTA 二级页已合入" },

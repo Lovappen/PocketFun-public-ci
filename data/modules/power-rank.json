@@ -10,9 +10,9 @@
   "progress": 85,
   "summary": "排行榜列表、成就徽章墙、隐私设置视图与 FunTabStage inline 路由动画已接入设备页元力榜与 BusinessDomainsHost 5 Tab 导航及会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（power_rank_list）已持续发布并对齐最新 0717927c，进入权限分级与真机榜单 QA 阶段。",
   "description": "整合设备页元力榜入口、周期榜单、成就进度统计与合规权限分级控制（未绑定设备与 U0–U4 展示规则一致）。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",

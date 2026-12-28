@@ -7,13 +7,13 @@
   "packageId": "cn.lovappen.pocketfun.foundation",
   "hasUi": false,
   "status": "ready_for_qa",
-  "progress": 94,
-  "summary": "已推进至 Wave 32 及 PR #323–#338 全域加固波次：107 个 Foundation 模块、81+ Flutter SystemUI 插件、9 款独立游戏原生 BLE 租约桥接、PKCE/签名 OTA 矩阵（PR #324）、声网账号池安全限流（PR #331）、计费隔离（PR #335）与 BLE 电机安全防线（PR #337）全面落地；最新主线 0717927c 同步全量 14 包 + Flutter 宿主单测双平台 CI（52219087717 / 52219098893）与 OHOS 包结构门禁。",
+  "progress": 95,
+  "summary": "已推进至 Wave 32 及 PR #323–#341 全域加固波次：107 个 Foundation 模块、81+ Flutter SystemUI 插件、9 款独立游戏原生 BLE 租约桥接、PKCE/签名 OTA 矩阵（PR #324）、声网账号池安全限流（PR #331）、计费隔离（PR #335）、BLE 电机安全防线（PR #337）及 PR #339 核心 BLE 底座深度加固（client.js、products.js、dk03.js、pocket-bluetooth.ts、host.ts）全面落地；经 Ubuntu + Windows CI（52222133741 / 52222139360）及最新主线 8e4c7669 全量 14 包 + Flutter 宿主单测（52227165633）与 OHOS 包结构门禁验证全绿。",
   "description": "PocketFun 跨端基础能力底座（无 UI）：TypeScript QuickJS 0.1.49 Guest SDK、Flutter 原生宿主插件注册体系、HarmonyOS NEXT opt-in 原生包与零 Node 依赖红线门禁。",
-  "headlineMetric": "107 SDK 模块 · PR #323–#338 全域安全加固",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "headlineMetric": "107 SDK 模块 · PR #323–#341 全域安全与动效加固",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "highlights": [
     {
       "label": "Guest Foundation SDK 模块",
@@ -84,6 +84,12 @@
       "status": "passed",
       "scope": "TypeScript SDK",
       "evidence": "PR #284 (79ee68c6) 已合入主线，107 模块全部通过 SDK 红线测试。"
+    },
+    {
+      "title": "PR #339 核心 BLE 底座安全加固（client / products / dk03 / pocket-bluetooth / host）",
+      "status": "passed",
+      "scope": "BLE Foundation",
+      "evidence": "PR #339 核心 BLE 底座加固（client.js、products.js、dk03.js、pocket-bluetooth.ts、host.ts）已通过 Ubuntu + Windows CI（52222133741 / 52222139360）及最新主线 8e4c7669 全量 CI（52227165633）绿灯验证。"
     },
     {
       "title": "Flutter SystemUI 宿主插件注册与能力防冲突检查",

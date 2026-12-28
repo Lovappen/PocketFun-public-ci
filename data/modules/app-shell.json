@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 88,
-  "summary": "单一 Solid/TSX 主包（设备/广场/宇宙/活动/我的）已完成 PR #302 全 9 个业务域总装、PR #318–#322 零白名单转场动画与全量波次 PR #323–#338 加固；全部 34/34 UI 模块自动化实时截图已由 explore-and-publish（51844153712 / 51857848289 / 52211154682 / 52213804301 / 52217636226 / 52219104873）持续覆盖，最新主线 0717927c 已触发 Ubuntu（52219087717）、Windows（52219098893）全量 CI 与实时探图，待移动端真机签包与桌面焦点验收。",
+  "progress": 90,
+  "summary": "单一 Solid/TSX 主包（设备/广场/宇宙/活动/我的）已完成 PR #302 全 9 个业务域总装、PR #318–#322 零白名单转场动画与 PR #323–#341 全量波次加固：PR #339 落地 legalDoc 退场快照防闪烁缓存，PR #340/#341 补齐 ui.tsx FunPlayGridCard text-wrap 换行适配并达成全部 14 款独立游戏与 5 个主 Tab 100% 默认出入场动效覆盖；全部 34/34 UI 模块自动化实时截图已由 explore-and-publish（52227176326）持续覆盖并对齐最新主线 8e4c7669（Ubuntu CI 52227165633 全绿），待移动端真机签包与桌面焦点验收。",
   "description": "PocketFun 主应用壳（SystemUI），负责五 Tab 路由、安全区、通知横幅、子游戏浮层 Surface 挂载与返回栈管理。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "sceneLabels": {
     "tab_devices": "设备 Tab",
     "tab_square": "广场 Tab",
@@ -86,10 +86,16 @@
       "evidence": "ci.yml 覆盖 macOS / Windows / Ubuntu 构建、单测、桌面冒烟与 Chromium 烟测。"
     },
     {
+      "title": "PR #339 legalDoc 退场缓存与 PR #340/#341 全量 14 款游戏 + 5 Tab 动效及卡片换行覆盖",
+      "status": "passed",
+      "scope": "Motion / Layout",
+      "evidence": "PR #339 落地 legalDoc 退场防闪烁缓存，PR #340/#341 补齐 ui.tsx FunPlayGridCard text-wrap 换行并达成 100% 14 游戏与 5 Tab 默认出入场动效覆盖，已在 8e4c7669（Ubuntu 52227165633 / Explore 52227176326）验证全绿。"
+    },
+    {
       "title": "自动探索全界面（离线 / 已登录 / 更新态）零报错与多视口截屏",
       "status": "passed",
       "scope": "Web E2E",
-      "evidence": "explore-and-publish.yml（51844153712 / 51857848289 / 52211154682 / 52213804301 / 52217636226 / 52219104873）持续回传 34/34 UI 模块实图与 Layout Doctor 零报错报告。"
+      "evidence": "explore-and-publish.yml（51844153712 / 51857848289 / 52211154682 / 52213804301 / 52217636226 / 52219104873 / 52227176326）持续回传 34/34 UI 模块实图与 Layout Doctor 零报错报告（对齐 8e4c7669）。"
     },
     {
       "title": "iOS / Android 正式签包、安装、并装隔离与真机生命周期",

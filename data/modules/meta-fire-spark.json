@@ -10,9 +10,9 @@
   "progress": 84,
   "summary": "互动视频流、TSD 波形轨控制、紫罗兰视图与 FunTabStage inline 路由动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（meta_fire_spark_list）已持续发布并对齐最新 0717927c，进入真机视频播放器与 BLE 联动 QA 阶段。",
   "description": "承接广场视频内容流与边看边玩体验，支持音视频时间轴与压缩 TSD 波形轨精准同步、设备标签筛选及倍速/拖动重同步。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",

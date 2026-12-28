@@ -11,9 +11,9 @@
   "summary": "已对齐 funapp 登录先导准入与官方视觉资产，PR #325（100834ac，Ubuntu 51866504251 绿灯）完成错误提示脱敏与交互打磨、宿主 PKCE 授权存储接线及被动吊销自动回弹登录门禁；全部 34/34 UI 模块实时截图已持续发布并同步至最新 0717927c，macOS 宿主鉴权就绪，待移动真机证书环境联调一键登录与第三方授权。",
   "description": "PocketFun 统一登录先导门禁，对齐 funapp LoginPage / LoginForm 视觉与准入规则；正式宿主通过受控桥接认证且 Guest 不存 Token，静态 Web 预览需勾选协议后方可体验进入主界面。",
   "headlineMetric": "PR #325 PKCE 宿主接线 + 被动吊销自动回弹已合入",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "highlights": [
     {
       "label": "视觉资产对齐",

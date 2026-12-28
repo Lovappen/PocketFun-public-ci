@@ -10,9 +10,9 @@
   "progress": 88,
   "summary": "已承载全部 11 款独立游戏入口与 AI 陪伴聊天二级页总装接线，11/11 独立游戏全部具备主界面与运行态双图并通过 PR #323 / #336 深度加固；34/34 UI 模块实时截图已由 explore-and-publish（51844153712 / 51857848289 / 52211154682 / 52217636226 / 52219104873）持续发布，最新主线 0717927c 同步双平台全量 CI（52219087717 / 52219098893），进入移动真机全目录 QA 验收阶段。",
   "description": "「宇宙」Tab 汇总独立游戏包、远程互动与 AI 陪伴聊天入口，通过 platform.apps.open 按白名单安全拉起已注册游戏包。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "sceneLabels": {
     "universe_offline": "宇宙页（游戏目录卡片）",
     "universe_authed": "宇宙页（已登录 / 收藏态）"

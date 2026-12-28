@@ -10,9 +10,9 @@
   "progress": 85,
   "summary": "记忆碎片图鉴网格、档案成就/历史视图与 FunTabStage inline 4 路由动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（meta_archive_achievements / meta_archive_history）已持续发布并对齐最新 0717927c，进入真机图鉴 QA 阶段。",
   "description": "提供记忆碎片图鉴展示、限定收集进度、稀有度概率说明及角色语音/CG 解锁回顾。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",
