@@ -88,6 +88,7 @@ async function checkViewport(browser, width, touch) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   assert.equal(await entry.evaluate(isFirstViewportLink), true);
   await entry.click();
+  firstViewCheck = "fragment-url";
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   const gallery = page.locator("#arena-action-gallery");
   firstViewCheck = "fragment";
@@ -97,7 +98,8 @@ async function checkViewport(browser, width, touch) {
     const bar = document.querySelector(".mobile-topbar");
     const top = bar?.getBoundingClientRect().bottom ?? 0;
     const bounds = title?.getBoundingClientRect();
-    return bounds && bounds.top >= top && bounds.top <= top + 96;
+    const hit = bounds && document.elementFromPoint((bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2);
+    return bounds && bounds.top >= top && bounds.top <= top + 96 && title.contains(hit) && document.activeElement === title;
   });
   const cards = gallery.locator(".arena-gallery-card");
   firstViewCheck = "inventory";
@@ -115,6 +117,7 @@ async function checkViewport(browser, width, touch) {
   const characters = gallery.getByRole("combobox", { name: "角色", exact: true });
   const actions = gallery.getByRole("combobox", { name: "动作", exact: true });
   await characters.selectOption("kitsune");
+  phase = 111;
   assert.equal(await cards.count(), 48);
   await cards.first().click();
   const dialog = gallery.getByRole("dialog");
@@ -123,11 +126,12 @@ async function checkViewport(browser, width, touch) {
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await actions.selectOption({ label: "后方 · 1 档 · 触发 1" });
+  phase = 112;
   assert.equal(await cards.count(), 1);
   await cards.first().click();
   await dialog.waitFor();
 
-  phase = 84;
+  phase = 113;
   assert.equal(requests.some(url => url.endsWith(".mp4")), false);
   const png = await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href");
   assert.ok(png.startsWith(site + "media/arena-3d/") && png.endsWith("kitsune-p1-1-1.png"));
@@ -136,6 +140,7 @@ async function checkViewport(browser, width, touch) {
   await dialog.getByRole("button", { name: "复制动作链接", exact: true }).click();
   await page.waitForFunction(expected => globalThis.copiedArenaLink === expected, linkedAction);
   const mp4 = png.replace(/\.png$/, ".mp4");
+  phase = 114;
   const supportsH264 = await page.evaluate(() => Boolean(document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"')));
   if (supportsH264) {
     await playAndPause(page, dialog, mp4);
@@ -174,7 +179,7 @@ async function checkViewport(browser, width, touch) {
   await page.waitForFunction(() => document.querySelector("#arena-action-gallery dialog img").naturalWidth === 540);
   assert.equal(requests.slice(beforeDeepLink).some(url => url.endsWith(".mp4")), false);
   if (supportsH264) {
-    phase = 84;
+    phase = 115;
     await playAndPause(page, dialog, mp4);
     phase = 85;
   }
@@ -244,7 +249,8 @@ try {
 } catch {
   const viewport = [320, 390, 1440].indexOf(firstViewWidth);
   const check = firstViewChecks.indexOf(firstViewCheck);
-  const code = phase === 82 && viewport >= 0 && check >= 0
+  const code = phase === 82 && viewport >= 0 && firstViewCheck === "fragment-url" ? 108 + viewport
+    : phase === 82 && viewport >= 0 && check >= 0
     ? 90 + viewport * firstViewChecks.length + check
     : phase;
   process.exitCode = code;

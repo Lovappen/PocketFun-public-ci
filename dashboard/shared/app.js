@@ -39,6 +39,20 @@ function setLoading(loading) {
   progressEl?.classList.toggle("active", loading);
 }
 
+function scrollArenaFragment(hash, focus = false) {
+  if (!["#arena-action-gallery", "#sec-visual"].includes(hash)) return false;
+  const section = document.getElementById(hash.slice(1));
+  if (!section) return false;
+  const heading = section.querySelector("h2") ?? section;
+  const topbar = document.querySelector(".mobile-topbar")?.getBoundingClientRect().bottom ?? 0;
+  if (focus) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+  window.scrollTo({ top: window.scrollY + heading.getBoundingClientRect().top - topbar - 12, behavior: "instant" });
+  return true;
+}
+
 async function renderTarget(target, { pushHistory = false, scrollTop = true } = {}) {
   const key = target.view === "overview" ? "overview" : `module:${target.moduleId}`;
   if (key === currentKey && !pushHistory) return;
@@ -85,10 +99,7 @@ async function renderTarget(target, { pushHistory = false, scrollTop = true } = 
 
     currentKey = key;
     const fragment = target.moduleId === "arena-3d" ? location.hash : "";
-    const fragmentTarget = ["#arena-action-gallery", "#sec-visual"].includes(fragment)
-      ? document.getElementById(fragment.slice(1)) : null;
-    if (fragmentTarget) fragmentTarget.scrollIntoView();
-    else if (scrollTop) window.scrollTo({ top: 0, behavior: "instant" });
+    if (!scrollArenaFragment(fragment) && scrollTop) window.scrollTo({ top: 0, behavior: "instant" });
   } finally {
     if (seq === navSeq) setLoading(false);
   }
@@ -103,6 +114,13 @@ function interceptSpaLinks() {
     if (anchor.hasAttribute("download")) return;
 
     const href = anchor.getAttribute("href");
+    if (currentKey === "module:arena-3d" && ["#arena-action-gallery", "#sec-visual"].includes(href)) {
+      if (!document.getElementById(href.slice(1))) return;
+      e.preventDefault();
+      if (location.hash !== href) history.pushState(history.state, "", href);
+      scrollArenaFragment(href, true);
+      return;
+    }
     if (!href || href.startsWith("#")) return;
 
     // Explicit SPA attributes (fast path)
