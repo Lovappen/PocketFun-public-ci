@@ -13,7 +13,7 @@
  *   node scripts/validate-dashboard.mjs --site <assembled-site-dir> [--check-voltwing]
  */
 
-import { ARENA_ACTION_MANIFEST, arenaActions } from "../dashboard/shared/arena-actions.js";
+import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, arenaActions, arenaSceneComparison } from "../dashboard/shared/arena-actions.js";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
@@ -223,6 +223,7 @@ function main() {
   }
 
   const galleryFile = join(siteRoot, ARENA_ACTION_MANIFEST);
+  const comparisonFile = join(siteRoot, ARENA_SCENE_COMPARISON);
   const checkedVideos = new Set();
   const gallerySummary = overview.modules.find(module => module.id === "arena-3d")?.actionGallery;
   if (existsSync(galleryFile)) {
@@ -252,8 +253,22 @@ function main() {
       checkedVideos.add(video);
       galleryBytes += png.length + size.size;
     }
+    if (existsSync(comparisonFile)) {
+      assert(lstatSync(comparisonFile).isFile() && lstatSync(comparisonFile).size <= 1024, "Invalid Arena Scene comparison manifest");
+      const { videos } = arenaSceneComparison(JSON.parse(readFileSync(comparisonFile, "utf8")), manifest);
+      for (const video of videos) {
+        const file = join(siteRoot, video);
+        const size = lstatSync(file);
+        assert(size.isFile() && size.size > 16 && size.size <= 4 * 1024 * 1024 &&
+          realpathSync(file).startsWith(realpathSync(siteRoot) + sep + "media" + sep + "arena-3d" + sep) &&
+          readFileSync(file).toString("ascii", 4, 8) === "ftyp", "Invalid Arena Scene MP4");
+        checkedVideos.add(video);
+        galleryBytes += size.size;
+      }
+    }
     assert(galleryBytes <= 256 * 1024 * 1024, "Arena gallery exceeds 256 MiB");
   } else {
+    assert(!existsSync(comparisonFile), "Arena Scene comparison requires its matching gallery");
     assert(!arenaModule?.actionGallery && !gallerySummary, "Arena gallery metadata has no media manifest");
   }
 

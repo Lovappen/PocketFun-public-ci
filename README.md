@@ -54,6 +54,10 @@ For a reviewed WGPU capture, add `--renderer wgpu` to the importer command. Omit
 
 The importer uses `ffprobe` to verify video metadata and `ffmpeg` to decode each complete PNG and every frame of each MP4. A malformed, truncated, or empty file prevents ingestion. Dashboard assembly and validation check the gallery manifest, media references, signatures, PNG dimensions, and byte limits without a decoder dependency. Ordinary exploration continues to use the existing per-module snapshots.
 
+An optional `data/arena-scene-comparison.json` in pages-data adds a paired player to Luna `s4-0`. Set `galleryRunId` and `galleryAttempt` to the current action gallery metadata. Set `threeStartMs` to the start offset in the original ThreeRT gallery MP4 and `durationMs` to the length of the aligned segment. The required `scene` and optional `three` objects each contain `sourceSha`, `runId`, `attempt`, and `startMs`. Use strings for run IDs and attempts, and integer milliseconds for offsets and duration.
+
+Stage each reviewed rendition at `media/arena-3d/<sha12>-<runId>-<attempt>-luna-s4-0-<suffix>.mp4`, using `flutter-scene` for `scene` and `threert-sdk` for `three`. Review the same Luna action and animation interval in all clips, including any playback-speed conversion. Before staging, use the same hosted metadata and full-frame decode checks as gallery ingestion. Each file must contain only one H.264 yuv420p video stream at 360×640, last no more than 8.5 seconds, include the configured interval, and fit within 4 MiB. When replacing the underlying gallery run, remove the old comparison config and its MP4s or stage a newly reviewed alignment.
+
 The smoke check serves the site under its GitHub Pages path on loopback and exercises overview and module navigation, mobile and desktop layouts, deep links, on-demand loading, and H.264 playback. If Playwright Chromium lacks H.264, the smoke verifies the MP4 range response and exits 87. Retry with `ARENA_CHROME_EXECUTABLE` set to the absolute path of the pinned Chrome for Testing binary to verify playback.
 
 #### Refresh the six-platform comparison

@@ -1180,5 +1180,9 @@ table.data-table tr:hover td {
 .arena-gallery-dialog [role="status"]:empty { margin: 0; }
 .arena-gallery-dialog-source { flex: none; min-width: 0; margin: 0; }
 .arena-gallery-dialog-media { min-height: 0; min-width: 0; overflow: auto; }
+.arena-scene-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.arena-scene-pair[hidden], .arena-gallery-dialog button[hidden] { display: none; }
+.arena-scene-pair video { width: 100%; max-height: 50vh; aspect-ratio: 9 / 16; object-fit: contain; }
+.arena-scene-pair button { grid-column: 1 / -1; justify-self: center; }
 .arena-gallery-dialog img, .arena-gallery-dialog video { display: block; width: auto; height: auto; max-width: 100%; max-height: 65dvh; margin: 0 auto; }
 .arena-gallery-dialog img[hidden], .arena-gallery-dialog video[hidden], .arena-gallery-dialog a[hidden] { display: none; }

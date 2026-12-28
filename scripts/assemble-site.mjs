@@ -17,7 +17,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rm
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ARENA_ACTION_MANIFEST, arenaActions } from "../dashboard/shared/arena-actions.js";
+import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, arenaActions, arenaSceneComparison } from "../dashboard/shared/arena-actions.js";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO_ROOT = resolve(SCRIPT_DIR, "..");
@@ -303,6 +303,10 @@ function main() {
   const referencedMedia = new Set();
   let actionGallery;
   const galleryFile = pagesData && join(pagesData, ARENA_ACTION_MANIFEST);
+  const comparisonFile = pagesData && join(pagesData, ARENA_SCENE_COMPARISON);
+  if (comparisonFile && existsSync(comparisonFile) && !existsSync(galleryFile)) {
+    throw new Error("Arena Scene comparison requires its matching gallery");
+  }
   if (galleryFile && existsSync(galleryFile)) {
     for (const directory of ["data", "media", "media/arena-3d"]) {
       if (!lstatSync(join(pagesData, directory)).isDirectory()) throw new Error(`Invalid gallery directory: ${directory}`);
@@ -326,6 +330,17 @@ function main() {
       }
     }
     writeFileSync(join(outDir, ARENA_ACTION_MANIFEST), JSON.stringify(manifest) + "\n");
+    if (comparisonFile && existsSync(comparisonFile)) {
+      if (!lstatSync(comparisonFile).isFile()) throw new Error("Arena Scene comparison manifest must be a regular file");
+      const config = readJson(comparisonFile);
+      const { videos } = arenaSceneComparison(config, manifest);
+      for (const video of videos) {
+        if (!lstatSync(join(pagesData, video)).isFile()) throw new Error("Arena Scene comparison video must be a regular file");
+        cpSync(join(pagesData, video), join(outDir, video));
+        referencedMedia.add(video);
+      }
+      writeFileSync(join(outDir, ARENA_SCENE_COMPARISON), JSON.stringify(config) + "\n");
+    }
   }
 
   for (const regEntry of registry.modules) {

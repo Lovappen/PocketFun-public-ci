@@ -1,4 +1,4 @@
-import { ARENA_ACTION_MANIFEST, ARENA_CHARACTERS, arenaActions } from "./arena-actions.js";
+import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, ARENA_CHARACTERS, arenaActions, arenaSceneComparison } from "./arena-actions.js";
 import { el, resolveSitePath } from "./nav.js";
 
 export async function loadArenaGallery() {
@@ -7,6 +7,13 @@ export async function loadArenaGallery() {
   if (!response.ok) throw new Error("无法读取动作图集");
   const manifest = await response.json();
   const entries = arenaActions(manifest);
+  let comparison;
+  try {
+    const response = await fetch(resolveSitePath(ARENA_SCENE_COMPARISON));
+    if (response.ok) comparison = arenaSceneComparison(await response.json(), manifest);
+  } catch {
+    // A comparison never blocks the main gallery.
+  }
   const isWgpu = manifest.renderer === "wgpu";
   const captureSource = isWgpu
     ? "Ubuntu 24.04 · ThreeRT WGPU 离屏 · Vulkan 软件驱动 · 12 fps 导出"
@@ -39,6 +46,142 @@ export async function loadArenaGallery() {
   const play = el("button", { type: "button" }, "播放短视频");
   const videoLink = el("a", { target: "_blank", rel: "noopener", hidden: "" }, "直接打开 MP4");
   const playbackNote = el("p", { role: "status", class: "arena-gallery-provenance" });
+  const compareButton = el("button", { type: "button" }, "对照 Flutter Scene");
+  compareButton.hidden = true;
+  const paired = el("div", { class: "arena-scene-pair" });
+  paired.hidden = true;
+  const pairVideos = ["ThreeRT", "Flutter Scene"].map(label =>
+    el("video", { muted: "", playsinline: "", preload: "none", "aria-label": label }));
+  if (comparison) {
+    const seconds = ms => (ms / 1000).toFixed(2);
+    const interval = offset => `${seconds(offset)}–${seconds(offset + comparison.durationMs)} 秒`;
+    function sourceLink(source) {
+      return el("a", {
+        href: `https://github.com/Lovappen/tryjoy-public-ci/actions/runs/${source.runId}/attempts/${source.attempt}`,
+        title: source.sourceSha,
+      }, "采集记录");
+    }
+    const baseline = el("p", {});
+    const variant = comparison.three && el("select", { "aria-label": "ThreeRT 版本" },
+      el("option", { value: "original" }, "图集原版"),
+      el("option", { value: "sdk" }, "SDK 校正版本"));
+    paired.append(
+      el("div", {}, ...(variant ? [variant] : []), baseline, pairVideos[0]),
+      el("div", {}, el("p", {}, `Flutter Scene · Chromium WebGL2 · ${interval(comparison.scene.startMs)} · `,
+        sourceLink(comparison.scene)), pairVideos[1]));
+    const toggle = el("button", { type: "button" }, "同步播放");
+    const focus = el("button", { type: "button", "aria-pressed": "false" }, "循环 2.33–2.92 秒");
+    const offsets = [comparison.threeStartMs / 1000, comparison.scene.startMs / 1000];
+    const length = comparison.durationMs / 1000;
+    let epoch = 0;
+    let starting = false;
+    let playing = false;
+    let focused = false;
+    let clock;
+    let validInterval = true;
+    const stop = () => {
+      epoch++;
+      starting = playing = false;
+      cancelAnimationFrame(clock);
+      for (const clip of pairVideos) clip.pause();
+      toggle.textContent = "同步播放";
+    };
+    const synchronize = () => {
+      if (!playing) return;
+      const elapsed = pairVideos[0].currentTime - offsets[0];
+      if (focused && elapsed >= 2.92) {
+        for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + 2.33;
+      } else if (elapsed >= length) { stop(); return; }
+      else if (Math.abs(pairVideos[1].currentTime - offsets[1] - elapsed) > 0.18) {
+        pairVideos[1].currentTime = offsets[1] + elapsed;
+      }
+      clock = requestAnimationFrame(synchronize);
+    };
+    for (const [index, clip] of pairVideos.entries()) {
+      clip.addEventListener("ended", stop);
+      clip.addEventListener("loadedmetadata", () => {
+        if (paired.hidden) return;
+        if (Number.isFinite(clip.duration) && clip.duration + 0.035 >= offsets[index] + length) return;
+        validInterval = false;
+        stop();
+        playbackNote.textContent = "短片未覆盖配置的对照时间段。";
+      });
+      clip.addEventListener("error", () => {
+        if (paired.hidden) return;
+        stop();
+        playbackNote.textContent = "此浏览器无法播放对照短片。";
+      });
+    }
+    toggle.addEventListener("click", async () => {
+      if (!validInterval) return;
+      if (playing || starting) { stop(); return; }
+      const request = ++epoch;
+      starting = true;
+      toggle.textContent = "暂停对照";
+      try {
+        if (pairVideos[0].currentTime < offsets[0] ||
+            pairVideos[0].currentTime - offsets[0] >= length - 0.10) {
+          for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + (focused ? 2.33 : 0);
+        }
+        await Promise.all(pairVideos.map(clip => clip.play()));
+        if (request !== epoch) return;
+        starting = false;
+        playing = true;
+        synchronize();
+      } catch {
+        if (request !== epoch) return;
+        stop();
+        playbackNote.textContent = "此浏览器无法播放对照短片。";
+      }
+    });
+    paired.append(toggle);
+    if (length >= 2.92) {
+      paired.append(focus);
+      focus.addEventListener("click", () => {
+        stop();
+        focused = !focused;
+        focus.setAttribute("aria-pressed", String(focused));
+        for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + (focused ? 2.33 : 0);
+        toggle.click();
+      });
+    }
+    function setupPair() {
+      stop();
+      focused = false;
+      validInterval = true;
+      playbackNote.textContent = "";
+      focus.setAttribute("aria-pressed", "false");
+      const corrected = variant?.value === "sdk" ? comparison.three : undefined;
+      const start = corrected?.startMs ?? comparison.threeStartMs;
+      offsets[0] = start / 1000;
+      baseline.replaceChildren(
+        `${corrected ? "Ubuntu 24.04 · ThreeRT SDK CPU 软件离屏 · SDK 校正版本" : captureSource} · ${interval(start)} · `,
+        sourceLink(corrected ?? manifest));
+      pairVideos[0].src = resolveSitePath(corrected?.video ?? current.video);
+      pairVideos[1].src = resolveSitePath(comparison.scene.video);
+      for (const [index, clip] of pairVideos.entries()) {
+        clip.muted = true;
+        clip.currentTime = offsets[index];
+      }
+    }
+    variant?.addEventListener("change", setupPair);
+    compareButton.addEventListener("click", () => {
+      if (!paired.hidden) { resetMedia(); return; }
+      resetMedia();
+      if (variant) variant.value = "original";
+      paired.hidden = false;
+      setupPair();
+      image.hidden = true;
+      compareButton.textContent = "关闭对照";
+    });
+    paired.addEventListener("reset", () => {
+      stop();
+      for (const clip of pairVideos) {
+        clip.removeAttribute("src");
+        clip.load();
+      }
+    });
+  }
   const close = el("button", { type: "submit" }, "关闭");
   const previous = el("button", { type: "button" }, "上一条");
   const next = el("button", { type: "button" }, "下一条");
@@ -65,6 +208,11 @@ export async function loadArenaGallery() {
   });
   function resetMedia() {
     videoRequest++;
+    if (!paired.hidden) {
+      paired.hidden = true;
+      paired.dispatchEvent(new Event("reset"));
+    }
+    compareButton.textContent = "对照 Flutter Scene";
     playbackNote.textContent = "";
     videoLink.hidden = true;
     video.pause();
@@ -113,6 +261,7 @@ export async function loadArenaGallery() {
     if (!entry) return;
     resetMedia();
     current = entry;
+    compareButton.hidden = !comparison || entry.id !== "luna-s4-0";
     copy.textContent = "复制动作链接";
     copyField.hidden = true;
     previous.disabled = index === 0;
@@ -132,10 +281,10 @@ export async function loadArenaGallery() {
     step(event.key === "ArrowLeft" ? -1 : 1);
   });
   dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, el("form", { method: "dialog" }, close)),
-    el("div", { class: "arena-gallery-tools arena-gallery-dialog-actions" }, previous, next, original, copy, play, videoLink),
+    el("div", { class: "arena-gallery-tools arena-gallery-dialog-actions" }, previous, next, original, copy, play, compareButton, videoLink),
     copyField, playbackNote,
     el("p", { class: "arena-gallery-provenance arena-gallery-dialog-source" }, captureSource),
-    el("div", { class: "arena-gallery-dialog-media" }, image, video));
+    el("div", { class: "arena-gallery-dialog-media" }, image, video, paired));
 
   function shown() {
     return entries.filter(entry => !character.value || entry.character === character.value);

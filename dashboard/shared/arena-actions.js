@@ -1,4 +1,29 @@
 export const ARENA_ACTION_MANIFEST = "data/arena-actions.json";
+export const ARENA_SCENE_COMPARISON = "data/arena-scene-comparison.json";
+
+export function arenaSceneComparison(config, gallery) {
+  const keys = ["galleryRunId", "galleryAttempt", "threeStartMs", "durationMs", "scene", "three"];
+  function rendition(value, suffix) {
+    if (!value || Object.keys(value).length !== 4 ||
+        typeof value.sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(value.sourceSha) ||
+        typeof value.runId !== "string" || !/^[1-9][0-9]{0,19}$/.test(value.runId) ||
+        typeof value.attempt !== "string" || !/^[1-9][0-9]{0,8}$/.test(value.attempt) ||
+        !Number.isSafeInteger(value.startMs) || value.startMs < 0 ||
+        value.startMs + config.durationMs > 8500) {
+      throw new Error("Invalid Arena Scene video rendition");
+    }
+    return { ...value, video: `media/arena-3d/${value.sourceSha.slice(0, 12)}-${value.runId}-${value.attempt}-luna-s4-0-${suffix}.mp4` };
+  }
+  if (!gallery || !config || Object.keys(config).some(key => !keys.includes(key)) ||
+      config.galleryRunId !== gallery.runId || config.galleryAttempt !== gallery.attempt ||
+      ![config.threeStartMs, config.durationMs].every(Number.isSafeInteger) ||
+      config.threeStartMs < 0 || config.durationMs < 250 || config.threeStartMs + config.durationMs > 8500) {
+    throw new Error("Invalid Arena Scene comparison manifest");
+  }
+  const scene = rendition(config.scene, "flutter-scene");
+  const three = Object.hasOwn(config, "three") ? rendition(config.three, "threert-sdk") : undefined;
+  return { ...config, scene, three, videos: three ? [scene.video, three.video] : [scene.video] };
+}
 
 export const ARENA_CHARACTERS = [
   ["luna", "Luna"], ["kitsune", "Kitsune"], ["lilith", "Lilith"],
