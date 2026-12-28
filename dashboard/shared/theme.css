@@ -1175,6 +1175,7 @@ table.data-table tr:hover td {
   max-width: 100%;
 }
 .arena-gallery-dialog-actions a { display: inline-flex; align-items: center; }
+.arena-gallery-dialog-actions button[aria-label="复制动作链接"] { min-inline-size: 7em; }
 .arena-gallery-dialog [role="status"]:empty { margin: 0; }
 .arena-gallery-dialog-media { min-height: 0; min-width: 0; overflow: auto; }
 .arena-gallery-dialog img, .arena-gallery-dialog video { display: block; width: auto; height: auto; max-width: 100%; max-height: 65dvh; margin: 0 auto; }

@@ -31,7 +31,7 @@ export async function loadArenaGallery() {
   const video = el("video", { controls: "", muted: "", playsinline: "", preload: "none", hidden: "" });
   const original = el("a", { target: "_blank", rel: "noopener" }, "打开原图");
   const copy = el("button", { type: "button", "aria-label": "复制动作链接" }, "复制动作链接");
-  const copyField = el("input", { type: "url", readonly: "", hidden: "", "aria-label": "动作链接" });
+  const copyField = el("input", { type: "text", inputmode: "url", readonly: "", hidden: "", dir: "ltr", "aria-label": "动作链接" });
   const play = el("button", { type: "button" }, "播放短视频");
   const videoLink = el("a", { target: "_blank", rel: "noopener", hidden: "" }, "直接打开 MP4");
   const playbackNote = el("p", { role: "status", class: "arena-gallery-provenance" });
@@ -56,7 +56,8 @@ export async function loadArenaGallery() {
       copyField.value = url;
       copyField.hidden = false;
       copyField.focus();
-      copyField.select();
+      copyField.setSelectionRange(0, url.length);
+      copy.textContent = "手动复制";
     }
   });
   function resetMedia() {

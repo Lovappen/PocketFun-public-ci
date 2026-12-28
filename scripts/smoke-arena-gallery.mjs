@@ -155,10 +155,15 @@ async function checkViewport(browser, width, touch) {
   phase = 121;
   await page.evaluate(() => { globalThis.denyArenaClipboard = true; });
   await copy.click();
+  phase = 122;
   const fallbackLink = dialog.getByRole("textbox", { name: "动作链接", exact: true });
   await fallbackLink.waitFor();
+  phase = 123;
   assert.equal(await fallbackLink.inputValue(), linkedAction);
-  assert.equal(await fallbackLink.evaluate(field => field === document.activeElement), true);
+  phase = 124;
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "动作链接");
+  phase = 125;
+  assert.deepEqual(await fallbackLink.evaluate(field => [field.selectionStart, field.selectionEnd]), [0, linkedAction.length]);
   await page.evaluate(() => { globalThis.denyArenaClipboard = false; });
   const mp4 = png.replace(/\.png$/, ".mp4");
   phase = 114;
