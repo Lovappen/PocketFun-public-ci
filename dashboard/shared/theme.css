@@ -1155,9 +1155,27 @@ table.data-table tr:hover td {
 .arena-gallery-card .arena-gallery-caption { display: flex; gap: .3rem; justify-content: space-between; align-items: center; padding: .42rem; font-size: .8rem; }
 .arena-gallery-caption span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .arena-gallery-play-mark { flex: none; color: var(--accent); }
-.arena-gallery-dialog { max-width: min(92vw, 42rem); max-height: 94dvh; border: 1px solid var(--border); border-radius: .85rem; color: var(--text); background: var(--panel, #151d2c); }
+.arena-gallery-dialog {
+  width: min(92vw, 42rem);
+  max-height: 94dvh;
+  padding: clamp(.65rem, 3vw, 1rem);
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+  color: var(--text);
+  background: var(--panel, #151d2c);
+  overflow: auto;
+}
+.arena-gallery-dialog[open] { display: flex; flex-direction: column; gap: .5rem; }
 .arena-gallery-dialog::backdrop { background: #080b13d9; }
-.arena-gallery-dialog-head { justify-content: space-between; }
-.arena-gallery-dialog-head h3 { margin: .35rem 0; }
-.arena-gallery-dialog img, .arena-gallery-dialog video { display: block; width: auto; height: auto; max-width: 100%; max-height: 70dvh; margin: .5rem auto; }
+.arena-gallery-dialog-head { justify-content: space-between; flex: none; }
+.arena-gallery-dialog-head h3 { flex: 1; min-width: 0; margin: .35rem 0; overflow-wrap: anywhere; }
+.arena-gallery-dialog .arena-gallery-dialog-actions { flex: none; gap: .35rem; margin: 0; }
+.arena-gallery-dialog button, .arena-gallery-dialog-actions a {
+  min-height: 44px;
+  max-width: 100%;
+}
+.arena-gallery-dialog-actions a { display: inline-flex; align-items: center; }
+.arena-gallery-dialog [role="status"]:empty { margin: 0; }
+.arena-gallery-dialog-media { min-height: 0; min-width: 0; overflow: auto; }
+.arena-gallery-dialog img, .arena-gallery-dialog video { display: block; width: auto; height: auto; max-width: 100%; max-height: 65dvh; margin: 0 auto; }
 .arena-gallery-dialog img[hidden], .arena-gallery-dialog video[hidden], .arena-gallery-dialog a[hidden] { display: none; }

@@ -122,7 +122,8 @@ export async function loadArenaGallery() {
     step(event.key === "ArrowLeft" ? -1 : 1);
   });
   dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, close),
-    image, video, el("div", { class: "arena-gallery-tools" }, previous, next, original, copy, play, videoLink), copyField, playbackNote);
+    el("div", { class: "arena-gallery-tools arena-gallery-dialog-actions" }, previous, next, original, copy, play, videoLink),
+    copyField, playbackNote, el("div", { class: "arena-gallery-dialog-media" }, image, video));
 
   function shown() {
     return entries.filter(entry => !character.value || entry.character === character.value);
