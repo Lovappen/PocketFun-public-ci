@@ -10,9 +10,9 @@
   "progress": 85,
   "summary": "SyncDo 桌面工作区（本地视频同步 / 屏幕采集追踪叠层 / 波形脚本播放三标签、FunTabStage inline 切换动画与单一 GATT 独占仲裁）已全量合入；PR #338（合入 0717927c）修复多次调用 play+stop 竞态、暂停态原生会话清理、合规门禁与窄屏文本换行；全部 3 个工作区标签实时截图已持续发布并同步最新 0717927c 全量 CI（52219087717 / 52219098893）与探图（52219104873），进入真机固件轨迹映射对照 QA 阶段。",
   "description": "Windows / macOS 内置 SyncDo 工作区（严格排除 Electron）。提供本地视频解码、窗口/屏幕授权采集、运动追踪叠层、设备映射输出与与设备页共享的单一 GATT 独占会话。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "macos",

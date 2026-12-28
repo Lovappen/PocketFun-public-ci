@@ -10,9 +10,9 @@
   "progress": 86,
   "summary": "已实现登录/退出、U0–U4 合规等级展示、游戏收藏/最近记录、应用更新、我的/硬件中心 6 子页 FunTabStage inline 动画及全部业务二级页总装；PR #333 加固 mine 模块 OTA 中止锁、跨设备竞态、登出后 PII 与 PermissionState 隔离，经 Ubuntu（52211089745）、Windows（52211096042）与 Explore（52211154682）三线全绿；全二级页实时截图已持续发布并对齐最新 0717927c，待批次 3 真实账号写入与渠道支付真机联调。",
   "description": "「我的」Tab 承载账号会话状态、隐私隔离存储、游戏收藏与最近游玩记录、OTA 更新入口以及后续会员/订单/钱包入口。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "sceneLabels": {
     "profile_offline": "我的页（未登录态）",
     "profile_authed": "我的页（已登录 / 收藏 / 更新态）",

@@ -10,9 +10,9 @@
   "progress": 85,
   "summary": "社区波形流、分类筛选、AnimatedModalSheet 筛选面板、举报抽屉 FunTabStage inline 动画与波形试玩已接入广场 Tab 二级路由；PR #327（d8605aac）完成波形播放安全与状态边界加固，经 Ubuntu（52208970690）与 Windows（52208976267）全量 CI 双绿；二级页实时截图（wave_square_feed）已持续发布并同步至最新 0717927c，进入真机 TSD 波形播放停机与 UGC 上传联调 QA 阶段。",
   "description": "承接广场核心 UGC 波形生态，支持 TSD 波形在线试玩、按设备型号能力过滤、创作者主页与发布管理。",
-  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
-  "latestRunId": "52219087717",
-  "updatedAt": "2026-12-28T03:45:00Z",
+  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
+  "latestRunId": "52227165633",
+  "updatedAt": "2026-12-28T05:05:00Z",
   "platforms": [
     {
       "platform": "web",
