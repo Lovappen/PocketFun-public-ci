@@ -22,6 +22,9 @@ export async function loadArenaGallery() {
   const requested = incoming.searchParams.getAll("action");
   const deepLink = requested.length === 1 && ["", "#arena-action-gallery"].includes(incoming.hash)
     ? entries.find(entry => entry.id === requested[0]) : undefined;
+  const requestedComparison = incoming.searchParams.getAll("compare");
+  const deepComparison = comparison && deepLink?.id === "luna-s4-0" &&
+    requestedComparison.length === 1 && requestedComparison[0] === "scene";
 
   function actionUrl(id) {
     const url = new URL(resolveSitePath("games/arena-3d/"));
@@ -70,7 +73,11 @@ export async function loadArenaGallery() {
       el("div", {}, el("p", {}, `Flutter Scene · Chromium WebGL2 · ${interval(comparison.scene.startMs)} · `,
         sourceLink(comparison.scene)), pairVideos[1]));
     const toggle = el("button", { type: "button" }, "同步播放");
-    const focus = el("button", { type: "button", "aria-pressed": "false" }, "循环 2.33–2.92 秒");
+    const focus = el("button", { type: "button", "aria-pressed": "false" }, "循环 2.33–3.00 秒");
+    const frameDuration = 1 / 12;
+    const focusStart = 28 * frameDuration;
+    // Match the eight sampled poses, frames 28 through 35 inclusive.
+    const focusEnd = 36 * frameDuration;
     const offsets = [comparison.threeStartMs / 1000, comparison.scene.startMs / 1000];
     const length = comparison.durationMs / 1000;
     let epoch = 0;
@@ -89,10 +96,10 @@ export async function loadArenaGallery() {
     const synchronize = () => {
       if (!playing) return;
       const elapsed = pairVideos[0].currentTime - offsets[0];
-      if (focused && elapsed >= 2.92) {
-        for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + 2.33;
+      if (focused && elapsed >= focusEnd) {
+        for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + focusStart;
       } else if (elapsed >= length) { stop(); return; }
-      else if (Math.abs(pairVideos[1].currentTime - offsets[1] - elapsed) > 0.18) {
+      else if (Math.abs(pairVideos[1].currentTime - offsets[1] - elapsed) >= frameDuration) {
         pairVideos[1].currentTime = offsets[1] + elapsed;
       }
       clock = requestAnimationFrame(synchronize);
@@ -121,7 +128,7 @@ export async function loadArenaGallery() {
       try {
         if (pairVideos[0].currentTime < offsets[0] ||
             pairVideos[0].currentTime - offsets[0] >= length - 0.10) {
-          for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + (focused ? 2.33 : 0);
+          for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + (focused ? focusStart : 0);
         }
         await Promise.all(pairVideos.map(clip => clip.play()));
         if (request !== epoch) return;
@@ -135,13 +142,13 @@ export async function loadArenaGallery() {
       }
     });
     paired.append(toggle);
-    if (length >= 2.92) {
+    if (length >= focusEnd) {
       paired.append(focus);
       focus.addEventListener("click", () => {
         stop();
         focused = !focused;
         focus.setAttribute("aria-pressed", String(focused));
-        for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + (focused ? 2.33 : 0);
+        for (const [index, clip] of pairVideos.entries()) clip.currentTime = offsets[index] + (focused ? focusStart : 0);
         toggle.click();
       });
     }
@@ -211,6 +218,10 @@ export async function loadArenaGallery() {
     if (!paired.hidden) {
       paired.hidden = true;
       paired.dispatchEvent(new Event("reset"));
+      if (openedFromLink && location.href === incoming.href) {
+        incoming.searchParams.delete("compare");
+        history.replaceState(history.state, "", incoming);
+      }
     }
     compareButton.textContent = "对照 Flutter Scene";
     playbackNote.textContent = "";
@@ -229,6 +240,7 @@ export async function loadArenaGallery() {
       copy.textContent = "复制动作链接";
     }
     if (!video.hidden) { resetMedia(); return; }
+    if (!paired.hidden) resetMedia();
     video.poster = resolveSitePath(current.image);
     video.src = resolveSitePath(current.video);
     video.hidden = false;
@@ -251,6 +263,7 @@ export async function loadArenaGallery() {
       openedFromLink = false;
       if (location.href === incoming.href) {
         incoming.searchParams.delete("action");
+        incoming.searchParams.delete("compare");
         history.replaceState(history.state, "", incoming);
       }
     }
@@ -347,6 +360,7 @@ export async function loadArenaGallery() {
       select(index);
       openedFromLink = true;
       dialog.showModal();
+      if (deepComparison) compareButton.click();
     },
     cleanup() {
       openedFromLink = false;
