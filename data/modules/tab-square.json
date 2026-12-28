@@ -6,13 +6,13 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 75,
-  "summary": "广场 Tab 已通过 PR #291 + PR #302（163efa64）完成波形广场与情报局/花火视频业务域二级页总装接线及会话隔离；待下一轮自动探索采集全二级页实图与测试环境只读接口联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯；PR #318 消除广场入口与媒体卡标题裁切，55 张单轮实图已上线；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 84,
+  "summary": "广场 Tab 已完成波形广场与情报局/花火视频业务域二级页总装接线、会话隔离与 PR #318 标题不裁切修复；PR #329 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），全部 34/34 UI 模块实时截图已持续发布并对齐最新 0717927c，进入测试环境只读接口联调与真机体验 QA 阶段。",
   "description": "负责国内元力 FUN 社区动态、波形广场浏览/试玩、内容详情与社交互动体验。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "sceneLabels": {
     "square_offline": "广场页（空态 / 访客态）",
     "square_authed": "广场页（内容流 / 展开态）"
@@ -65,14 +65,20 @@
       "evidence": "PR #291（6ca8be05）与 PR #302（163efa64）已完成波形广场及内容域 AnimatedPageStack 接线。"
     },
     {
-      "title": "自动探索二级页实图采集与测试环境接口联调（只读业务场景）",
+      "title": "自动化 UI 二级页实图采集与 PR #329 三线回归",
+      "status": "passed",
+      "scope": "Visual / CI",
+      "evidence": "PR #329 经 Ubuntu（52211089745）、Windows（52211096042）与 Explore（52211154682）三线全绿，广场页及波形/情报二级页实图已持续发布并同步至 0717927c。"
+    },
+    {
+      "title": "测试环境网关只读接口契约联调与移动真机验收",
       "status": "in_progress",
       "scope": "API Integration",
-      "evidence": "已升级 explore-pocketfun-ui.mjs 自动探索二级页，待采集实图并接入测试环境网关契约验收。"
+      "evidence": "待接入测试环境只读业务场景完成接口契约联调与 iOS / Android 真机验收。"
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集全二级页实图并完成测试环境只读接口联调"
+    "待测试环境只读接口契约联调与移动真机体验验收"
   ],
   "snapshots": []
 }

@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.commerce",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 78,
-  "summary": "VIP 会员页、钱包流水、订单支付视图与可计数付费边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入，且已通过 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与离线预览 fail-closed 会话隔离总装；待自动探索采集 UI 实图与上线后看护配置；Run 51844153712 已采集并发布实时二级页面截图（commerce_wallet_hub），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #322（强制双人独立审查双 PASS）将三标签切换接入 FunTabStage inline 并清空动画白名单豁免；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "progress": 86,
+  "summary": "VIP 会员页、钱包流水、订单支付视图、FunTabStage inline 零白名单动画与离线预览 fail-closed 会话隔离已全量合入；PR #335（经独立双重 Review 通过，合入 0717927c）完成 5 项 P0 + 6 项 P1 计费隔离加固，落地规范 storageScope / env:userId 匹配、createOrder 后置异常熔断、idempotency_conflict 防重放与窄屏自动换行；二级页实时截图（commerce_wallet_hub）已由 explore-and-publish（51844153712 / 51857848289 / 52219104873）持续发布，最新 0717927c 同步全量 CI（52219087717 / 52219098893）；生产放量前待完成批次 3 Sandbox/隔离支付渠道实测与上线后 24 小时自动看护配置。",
   "description": "覆盖商业化全链路 UI 与端侧支付桥接，所有扣费/退款/补偿/重试路径须通过独立双重 Review、合成可计数边界回归及上线后 24 小时看护。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -53,14 +53,20 @@
       "evidence": "PR #296 已通过双人独立付费合规审查 A+B 及合成可计数边界回归单测。"
     },
     {
-      "title": "UI 自动探索实图采集、逐渠道放量与上线后 24 小时看护",
+      "title": "PR #335 计费隔离加固（5 P0 + 6 P1、熔断与幂等冲突）、双人独立审查与自动化 UI 实图采集",
+      "status": "passed",
+      "scope": "Billing Guard / Visual",
+      "evidence": "PR #335（合入 0717927c，独立双重 Review 通过）落地规范 storageScope / env:userId 匹配、createOrder 后置异常熔断、idempotency_conflict 与窄屏换行；explore-and-publish（51844153712 / 51857848289 / 52219104873）持续发布二级页实图。"
+    },
+    {
+      "title": "批次 3 Sandbox / 隔离支付渠道实测、逐渠道放量与上线后 24 小时自动看护",
       "status": "in_progress",
       "scope": "Release Gate",
-      "evidence": "已接入自动探索脚本二级页路径，待归档实图，并在生产启用前配置逐渠道放量与 24 小时自动看护。"
+      "evidence": "生产启用前须完成 iOS Sandbox 与 Android 隔离渠道真机联调，并配置逐渠道放量及 24 小时自动看护。"
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页 UI 实图；生产放量前须完成渠道实测与 24 小时看护配置"
+    "批次 3 生产放量前须完成 iOS Sandbox / Android 隔离支付渠道真机联调与上线后 24 小时自动看护配置"
   ],
   "snapshots": []
 }

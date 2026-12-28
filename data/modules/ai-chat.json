@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.aichat",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 76,
-  "summary": "对话列表、SSE 流式渲染与紫罗兰视图已通过 PR #292 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航、AnimatedPageStack 过场动画与会话隔离总装；待自动探索采集 UI 实图及上线前费用边界双审与长聊语义验收；Run 51844153712 已采集并发布实时二级页面截图（ai_chat_characters），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #320 域内 4 路由切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "progress": 86,
+  "summary": "对话列表、SSE 流式渲染与紫罗兰视图已合入并接入 BusinessDomainsHost 5 Tab 导航与 FunTabStage inline 过场动画；PR #326 与 PR #330（b53a7377，经独立双重 Review 通过）完成费用放大边界、会话隔离与流式安全加固，Ubuntu（52208970690）与 Windows（52208976267）全量 CI 双绿，34/34 UI 模块自动化实时截图（含 ai_chat_characters 二级页）已由 explore-and-publish（51844153712 / 51857848289 / 52219104873）持续发布；最新主线 0717927c 同步全量 CI（52219087717 / 52219098893）与实时探图，上线前待完成长聊真实间隔语义验收与移动端真机联调。",
   "description": "提供角色日常陪伴对话、开放剧情分支推进、历史消息分页与语音播报入口；涉及第三方模型按量费用，上线前须通过独立双重 Review 与可计数费用回归。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -53,14 +53,20 @@
       "evidence": "PR #292（25902412）完成视图与单测，PR #302（163efa64）已完成 BusinessDomainsHost 5 Tab 导航与会话隔离接线。"
     },
     {
-      "title": "UI 自动探索实图采集、费用边界回归双审与长聊语义验收",
+      "title": "自动化 UI 二级页实图采集与 PR #326 / #330 费用边界双人独立审查",
+      "status": "passed",
+      "scope": "Visual / Cost Guard",
+      "evidence": "explore-and-publish（51844153712 / 51857848289 / 52219104873）持续发布 ai_chat_characters 二级页实图；PR #326 + #330（b53a7377）完成费用放大边界回归与独立双重 Review，Ubuntu（52208970690）与 Windows（52208976267）双绿。"
+    },
+    {
+      "title": "上线前长对话真实间隔与恢复两问语义验收及移动端真机联调",
       "status": "in_progress",
-      "scope": "Cost Guard",
-      "evidence": "已接入自动探索二级页路径；批次 3 强制要求上线前完成实图采集、费用放大边界自动化回归、独立双审与长聊语义验收。"
+      "scope": "Semantic QA / Mobile",
+      "evidence": "批次 3 强制要求生产启用前完成长对话真实间隔与恢复两问语义验收，以及 iOS / Android 真机联调。"
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页 UI 实图；上线前须完成费用放大边界双审与长聊语义验收"
+    "生产启用前须完成长对话真实间隔与恢复两问语义验收及 iOS / Android 真机联调"
   ],
   "snapshots": []
 }
