@@ -98,7 +98,10 @@ async function checkViewport(browser, width, touch, renderer) {
   firstViewCheck = "fragment-url";
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   const gallery = page.locator("#arena-action-gallery");
-  await gallery.getByText(renderer === "wgpu" ? /Vulkan 软件驱动，保留场景背景/ : /ThreeRT CPU 软件离屏渲染/).waitFor();
+  const captureSource = renderer === "wgpu"
+    ? /Ubuntu 24\.04 · ThreeRT WGPU 离屏 · Vulkan 软件驱动 · 12 fps 导出/
+    : /Ubuntu 24\.04 · ThreeRT CPU 软件离屏渲染 · 12 fps 导出/;
+  await gallery.locator(":scope > p").filter({ hasText: captureSource }).waitFor();
   firstViewCheck = "fragment";
   await gallery.waitFor();
   await page.waitForFunction(() => {
@@ -214,6 +217,7 @@ async function checkViewport(browser, width, touch, renderer) {
   await page.goto(site);
   const beforeDeepLink = requests.length;
   await page.goto(linkedAction);
+  await dialog.locator(".arena-gallery-dialog-source").filter({ hasText: captureSource }).waitFor();
   await dialog.waitFor();
   phase = 131;
   assert.equal(await characters.inputValue(), "kitsune");

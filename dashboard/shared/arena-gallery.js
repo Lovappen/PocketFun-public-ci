@@ -7,6 +7,10 @@ export async function loadArenaGallery() {
   if (!response.ok) throw new Error("无法读取动作图集");
   const manifest = await response.json();
   const entries = arenaActions(manifest);
+  const isWgpu = manifest.renderer === "wgpu";
+  const captureSource = isWgpu
+    ? "Ubuntu 24.04 · ThreeRT WGPU 离屏 · Vulkan 软件驱动 · 12 fps 导出"
+    : "Ubuntu 24.04 · ThreeRT CPU 软件离屏渲染 · 12 fps 导出";
   const incoming = new URL(location.href);
   const requested = incoming.searchParams.getAll("action");
   const deepLink = requested.length === 1 && ["", "#arena-action-gallery"].includes(incoming.hash)
@@ -129,7 +133,9 @@ export async function loadArenaGallery() {
   });
   dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, el("form", { method: "dialog" }, close)),
     el("div", { class: "arena-gallery-tools arena-gallery-dialog-actions" }, previous, next, original, copy, play, videoLink),
-    copyField, playbackNote, el("div", { class: "arena-gallery-dialog-media" }, image, video));
+    copyField, playbackNote,
+    el("p", { class: "arena-gallery-provenance arena-gallery-dialog-source" }, captureSource),
+    el("div", { class: "arena-gallery-dialog-media" }, image, video));
 
   function shown() {
     return entries.filter(entry => !character.value || entry.character === character.value);
@@ -168,11 +174,10 @@ export async function loadArenaGallery() {
   const node = el("section", { id: "arena-action-gallery", class: "arena-gallery", "aria-labelledby": "arena-gallery-title" },
     el("h2", { id: "arena-gallery-title" }, "全角色动作图集"),
     el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成（每条含截图和短片）`),
-    el("p", {}, manifest.renderer === "wgpu"
-      ? "图集由 WGPU 离屏渲染，使用 Vulkan 软件驱动，保留场景背景。"
-      : "图集由 ThreeRT CPU 软件离屏渲染，使用中性背景，不显示场景与粒子特效。",
-    " 使用原始角色与动作，每个动作选用一个固定全身机位，尽量减少遮挡。"),
-    el("p", {}, "短片以每秒 12 帧展示一个完整动作周期，超过 8 秒的动作会加速播放。各平台截图与实测运行帧率见多平台对比区。"),
+    el("p", { class: "arena-gallery-provenance" }, captureSource),
+    el("p", {}, isWgpu ? "保留场景背景。" : "使用中性背景，隐藏场景与粒子特效。",
+      " 使用原始角色与动作，每个动作选用一个固定全身机位，尽量减少遮挡。"),
+    el("p", {}, "每段短片展示一个完整动作周期，超过 8 秒的动作会加速播放。各平台 APP 实测截图与运行帧率见跨端对照。"),
     el("p", { class: "arena-gallery-provenance" }, "来源 ", el("code", { title: manifest.sourceSha }, manifest.sourceSha.slice(0, 12)),
       el("button", { type: "button", title: manifest.sourceSha, onClick: async event => {
         const button = event.currentTarget;
@@ -180,7 +185,6 @@ export async function loadArenaGallery() {
         catch { button.textContent = manifest.sourceSha; }
       } }, "复制 SHA"),
       " · ", el("a", { href: run }, `CI ${manifest.runId}`), " · ", el("time", { datetime: manifest.capturedAt }, manifest.capturedAt)),
-    el("p", { class: "arena-gallery-provenance" }, "原动作超过 8 秒时，短片压缩播放时长。"),
     el("div", { class: "arena-gallery-tools" }, el("label", {}, "角色", character),
       el("label", {}, "动作", action), count, el("a", { href: "#sec-visual" }, "查看跨端对照")),
     grid, dialog);
