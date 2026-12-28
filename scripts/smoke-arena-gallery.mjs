@@ -157,6 +157,8 @@ async function checkViewport(browser, width, touch) {
   await page.waitForFunction(expected => globalThis.copiedArenaLink === expected, linkedAction);
   phase = 121;
   await page.evaluate(() => { globalThis.denyArenaClipboard = true; });
+  // Exercise manual selection separately from the pointer close path. Mobile
+  // browser text-selection UI can retain a system gesture until dismissed.
   await copy.click();
   phase = 122;
   const fallbackLink = dialog.getByRole("textbox", { name: "动作链接", exact: true });
@@ -167,7 +169,12 @@ async function checkViewport(browser, width, touch) {
   await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "动作链接");
   phase = 125;
   assert.deepEqual(await fallbackLink.evaluate(field => [field.selectionStart, field.selectionEnd]), [0, linkedAction.length]);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement?.classList.contains("arena-gallery-card"));
   await page.evaluate(() => { globalThis.denyArenaClipboard = false; });
+  await cards.first().click();
+  await dialog.waitFor();
   const mp4 = png.replace(/\.png$/, ".mp4");
   phase = 114;
   const supportsH264 = await page.evaluate(() => Boolean(document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"')));

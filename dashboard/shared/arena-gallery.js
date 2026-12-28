@@ -54,7 +54,7 @@ export async function loadArenaGallery() {
       if (!dialog.open || current !== entry) return;
       copyField.value = url;
       copyField.hidden = false;
-      copyField.focus();
+      copyField.focus({ preventScroll: true });
       copyField.setSelectionRange(0, url.length);
       copy.textContent = "手动复制";
     }
