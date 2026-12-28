@@ -1,5 +1,6 @@
 import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, ARENA_CHARACTERS, arenaActions, arenaSceneComparison } from "./arena-actions.js";
 import { el, resolveSitePath } from "./nav.js";
+import { createArenaViewerDialog } from "./arena-viewer.js";
 
 export async function loadArenaGallery() {
   const response = await fetch(resolveSitePath(ARENA_ACTION_MANIFEST));
@@ -385,9 +386,11 @@ export async function loadArenaGallery() {
   character.value = deepLink?.character ?? "luna";
   updateActions();
 
+  const viewer = createArenaViewerDialog({ previewPath: entries.find(entry => entry.id === "luna-s4-0")?.image });
   const run = `https://github.com/Lovappen/tryjoy-public-ci/actions/runs/${manifest.runId}/attempts/${manifest.attempt}`;
   const node = el("section", { id: "arena-action-gallery", class: "arena-gallery", "aria-labelledby": "arena-gallery-title" },
-    el("h2", { id: "arena-gallery-title" }, "全角色动作图集"),
+    el("div", { class: "arena-gallery-heading" },
+      el("h2", { id: "arena-gallery-title" }, "全角色动作图集"), viewer.entry),
     el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成（每条含截图和短片）`),
     el("p", { class: "arena-gallery-provenance" }, captureSource),
     el("p", {}, isWgpu ? "保留场景背景。" : "使用中性背景，隐藏场景与粒子特效。",
@@ -402,10 +405,13 @@ export async function loadArenaGallery() {
       " · ", el("a", { href: run }, `CI ${manifest.runId}`), " · ", el("time", { datetime: manifest.capturedAt }, manifest.capturedAt)),
     el("div", { class: "arena-gallery-tools" }, el("label", {}, "角色", character),
       el("label", {}, "动作", action), count, el("a", { href: "#sec-visual" }, "查看跨端对照")),
-    grid, dialog);
+    grid, dialog, viewer.dialog);
   return {
     node,
+    openViewer: viewer.open,
     mount() {
+      viewer.mount();
+      if (viewer.dialog.open) return;
       if (!deepLink || !node.isConnected || location.href !== incoming.href) return;
       const index = matches.indexOf(deepLink);
       if (index < 0) return;
@@ -416,6 +422,7 @@ export async function loadArenaGallery() {
       if (deepComparison) compareButton.click();
     },
     cleanup() {
+      viewer.cleanup();
       openedFromLink = false;
       if (dialog.open) dialog.close();
       resetMedia();

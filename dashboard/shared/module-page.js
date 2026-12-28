@@ -127,7 +127,11 @@ export async function renderModuleView(rawId) {
   if (moduleId === "arena-3d") {
     try {
       gallery = await loadArenaGallery();
-      if (gallery) frag.append(gallery.node);
+      if (gallery) {
+        actions.prepend(el("button", { type: "button", class: "btn primary",
+          onClick: () => gallery.openViewer() }, "打开实时 3D"));
+        frag.append(gallery.node);
+      }
     } catch {
       frag.append(el("p", { class: "banner error", role: "status" }, "动作图集暂时无法加载。"));
     }

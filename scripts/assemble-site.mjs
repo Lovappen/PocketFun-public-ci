@@ -16,6 +16,8 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, arenaActions, arenaSceneComparison } from "../dashboard/shared/arena-actions.js";
 
@@ -227,6 +229,29 @@ function pickPreviewImage(mod) {
   return typeof firstFrame === "string" ? firstFrame : null;
 }
 
+// Keep the viewer on the Pages origin. Verify the public npm release before
+// extracting the modules it imports, without installation or lifecycle scripts.
+function stageThree(outDir) {
+  const version = "0.180.0";
+  const sha512 = "o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==";
+  const archive = execFileSync("curl", [
+    "--disable", "--fail", "--silent", "--show-error", "--proto", "=https",
+    "--retry", "2", "--max-time", "60", "--max-filesize", "16777216",
+    `https://registry.npmjs.org/three/-/three-${version}.tgz`,
+  ], { maxBuffer: 16777216, timeout: 190000 });
+  if (createHash("sha512").update(archive).digest("base64") !== sha512) {
+    throw new Error("Unexpected Three.js release digest");
+  }
+  const target = join(outDir, "shared/three-r180");
+  mkdirSync(target, { recursive: true });
+  execFileSync("tar", ["-xzf", "-", "-C", target, "--strip-components=1",
+    "--no-same-owner", "--no-same-permissions",
+    "package/LICENSE", "package/build/three.core.js", "package/build/three.module.js",
+    "package/examples/jsm/loaders/GLTFLoader.js", "package/examples/jsm/utils/BufferGeometryUtils.js",
+    "package/examples/jsm/controls/OrbitControls.js", "package/examples/jsm/environments/RoomEnvironment.js",
+  ], { input: archive, timeout: 20000 });
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const { repoRoot, pagesData, outDir } = opts;
@@ -236,6 +261,7 @@ function main() {
 
   // 1. Copy shared frontend shell
   cpSync(join(repoRoot, "dashboard/shared"), join(outDir, "shared"), { recursive: true });
+  stageThree(outDir);
   cpSync(join(repoRoot, "dashboard/index.html"), join(outDir, "index.html"));
   if (existsSync(join(repoRoot, "dashboard/arena-compare/index.html"))) {
     mkdirSync(join(outDir, "arena-compare"), { recursive: true });
