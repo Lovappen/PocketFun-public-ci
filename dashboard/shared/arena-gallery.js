@@ -49,6 +49,7 @@ export async function loadArenaGallery() {
   const play = el("button", { type: "button" }, "播放短视频");
   const videoLink = el("a", { target: "_blank", rel: "noopener", hidden: "" }, "直接打开 MP4");
   const playbackNote = el("p", { role: "status", class: "arena-gallery-provenance" });
+  const dialogSource = el("p", { class: "arena-gallery-provenance arena-gallery-dialog-source" }, captureSource);
   const compareButton = el("button", { type: "button" }, "对照 Flutter Scene");
   compareButton.hidden = true;
   const paired = el("div", { class: "arena-scene-pair" });
@@ -67,10 +68,10 @@ export async function loadArenaGallery() {
     const baseline = el("p", {});
     const variant = comparison.three && el("select", { "aria-label": "ThreeRT 版本" },
       el("option", { value: "original" }, "图集原版"),
-      el("option", { value: "sdk" }, "SDK 校正版本"));
+      el("option", { value: "sdk" }, "SDK 实验版"));
     paired.append(
       el("div", {}, ...(variant ? [variant] : []), baseline, pairVideos[0]),
-      el("div", {}, el("p", {}, `Flutter Scene · Chromium WebGL2 · ${interval(comparison.scene.startMs)} · `,
+      el("div", {}, el("p", {}, `Flutter Scene WebGL2 · SwiftShader · 12 fps 导出 · ${interval(comparison.scene.startMs)} · `,
         sourceLink(comparison.scene)), pairVideos[1]));
     const toggle = el("button", { type: "button" }, "同步播放");
     const focus = el("button", { type: "button", "aria-pressed": "false" }, "循环 2.33–3.00 秒");
@@ -162,7 +163,7 @@ export async function loadArenaGallery() {
       const start = corrected?.startMs ?? comparison.threeStartMs;
       offsets[0] = start / 1000;
       baseline.replaceChildren(
-        `${corrected ? "Ubuntu 24.04 · ThreeRT SDK CPU 软件离屏 · SDK 校正版本" : captureSource} · ${interval(start)} · `,
+        `${corrected ? "ThreeRT CPU 软件离屏 · 12 fps 导出" : captureSource} · ${interval(start)} · `,
         sourceLink(corrected ?? manifest));
       pairVideos[0].src = resolveSitePath(corrected?.video ?? current.video);
       pairVideos[1].src = resolveSitePath(comparison.scene.video);
@@ -177,6 +178,7 @@ export async function loadArenaGallery() {
       resetMedia();
       if (variant) variant.value = "original";
       paired.hidden = false;
+      dialogSource.hidden = true;
       setupPair();
       image.hidden = true;
       compareButton.textContent = "关闭对照";
@@ -215,6 +217,7 @@ export async function loadArenaGallery() {
   });
   function resetMedia() {
     videoRequest++;
+    dialogSource.hidden = false;
     if (!paired.hidden) {
       paired.hidden = true;
       paired.dispatchEvent(new Event("reset"));
@@ -296,7 +299,7 @@ export async function loadArenaGallery() {
   dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, el("form", { method: "dialog" }, close)),
     el("div", { class: "arena-gallery-tools arena-gallery-dialog-actions" }, previous, next, original, copy, play, compareButton, videoLink),
     copyField, playbackNote,
-    el("p", { class: "arena-gallery-provenance arena-gallery-dialog-source" }, captureSource),
+    dialogSource,
     el("div", { class: "arena-gallery-dialog-media" }, image, video, paired));
 
   function shown() {
