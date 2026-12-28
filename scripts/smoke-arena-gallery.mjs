@@ -291,8 +291,27 @@ function closeClickCode(error, width, deepLink) {
 async function closeDialog(page, dialog, hasPageError, width, touch, deepLink) {
   const close = dialog.getByRole("button", { name: "关闭", exact: true });
   try {
-    if (touch) await close.tap();
-    else await close.click();
+    if (touch) {
+      // A modal is in the top layer, outside the scrollable gallery's hit
+      // region. Tap its real viewport coordinates without scrolling the page
+      // behind it. Require both a visible target and a trusted activation.
+      await close.waitFor();
+      const point = await close.evaluate(async button => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const rect = button.getBoundingClientRect();
+        const x = Math.floor(rect.left + rect.width / 2);
+        const y = Math.floor(rect.top + rect.height / 2);
+        if (button.disabled || rect.height < 44 || rect.width < 36 ||
+            !button.contains(document.elementFromPoint(x, y))) return null;
+        globalThis.arenaCloseTapped = false;
+        button.addEventListener("click", event => { globalThis.arenaCloseTapped = event.isTrusted; }, { once: true });
+        return { x, y };
+      });
+      assert.ok(point);
+      await page.touchscreen.tap(point.x, point.y);
+      await page.waitForFunction(() => globalThis.arenaCloseTapped);
+    } else await close.click();
   } catch (error) {
     if (page.isClosed()) phase = closeClickCode(error, width, deepLink);
     else if (hasPageError()) phase = 137;
