@@ -1224,6 +1224,7 @@ async function scrollCanvasVertical(page, bounds, deltaY, preferredMethod = "aut
   const bw = bounds?.width ?? VIEWPORT.width;
   const bh = bounds?.height ?? VIEWPORT.height;
   const before = await sampleCanvasFrame(page);
+  if (!before) return { moved: false, method: "none" };
 
   if (preferredMethod !== "wheel") {
     const dragX = bx + 10;
@@ -1240,15 +1241,18 @@ async function scrollCanvasVertical(page, bounds, deltaY, preferredMethod = "aut
         : Math.min(by + bh - 96, startY + chunk);
       await page.mouse.move(dragX, startY);
       await page.mouse.down();
-      await page.mouse.move(dragX, endY, { steps: 14 });
-      await page.waitForTimeout(50);
-      await page.mouse.up();
+      try {
+        await page.mouse.move(dragX, endY, { steps: 14 });
+        await page.waitForTimeout(50);
+      } finally {
+        await page.mouse.up().catch(() => {});
+      }
       await page.waitForTimeout(280);
       remaining -= chunk;
     }
     const afterDrag = await sampleCanvasFrame(page);
     const dragDiff = diffCanvasFrames(before, afterDrag);
-    if (dragDiff.totalDiffs >= 8) {
+    if (Number.isFinite(dragDiff.totalDiffs) && dragDiff.totalDiffs >= 8) {
       return { moved: true, method: "drag" };
     }
   }
@@ -1259,7 +1263,7 @@ async function scrollCanvasVertical(page, bounds, deltaY, preferredMethod = "aut
     await page.waitForTimeout(280);
     const afterWheel = await sampleCanvasFrame(page);
     const wheelDiff = diffCanvasFrames(before, afterWheel);
-    if (wheelDiff.totalDiffs >= 8) {
+    if (Number.isFinite(wheelDiff.totalDiffs) && wheelDiff.totalDiffs >= 8) {
       return { moved: true, method: "wheel" };
     }
   }
@@ -1365,9 +1369,9 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
   ) {
     if (bounds) {
       await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + 80, { delay: 80 });
+      const afterScrim = await waitUntilPopOrRoot(cur0.set, 1100);
+      if (afterScrim.atRoot) return true;
     }
-    const afterScrim = await waitUntilPopOrRoot(cur0.set, 1100);
-    if (afterScrim.atRoot) return true;
   }
 
   // If clicking a card switched root tabs (e.g., PlayGridCard -> universe), click back to current tab
