@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.mall",
   "hasUi": true,
   "status": "in_progress",
-  "progress": 78,
-  "summary": "装扮橱窗、衣橱换装与商业化边界单测已通过双人独立付费合规审查（A+B）并经 PR #296 合入，且已通过 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与会话隔离总装；待自动探索采集 UI 实图与真机渠道联调；Run 51844153712 已采集并发布实时二级页面截图（cosmetic_mall_catalog），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #320 装扮商城/成就徽章切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "progress": 86,
+  "summary": "装扮橱窗、衣橱换装与商业化边界单测已合入并接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #334（经独立双重 Review 通过）修复退款与穿戴竞态、徽章合规/账本门禁、资源包同步竞态并完善 FunTabStage 动效与窄屏文本换行，经 Ubuntu（52213793014）、Windows（52213799196）与 Explore（52213804301）三线全绿；实时二级页截图（cosmetic_mall_catalog）已持续发布并对齐最新 0717927c，生产放量前待完成批次 3 移动端 IAP 与装扮资源包真机联调。",
   "description": "包含皮肤与场景橱窗、高清预览图/视频、已拥有衣橱管理、一键穿戴同步及商业化结算入口。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -53,14 +53,20 @@
       "evidence": "PR #296 已通过双人独立付费合规审查 A+B 与合成可计数边界单测。"
     },
     {
-      "title": "UI 自动探索实图采集、资源包联调与渠道放量看护",
+      "title": "PR #334 退款穿戴竞态/徽章账本门禁/资源同步加固、双审与自动化 UI 实图采集",
+      "status": "passed",
+      "scope": "Commerce / Visual",
+      "evidence": "PR #334 通过独立双重 Review 与三线全绿（Ubuntu 52213793014 / Windows 52213799196 / Explore 52213804301），二级页实图已持续归档并同步至 0717927c。"
+    },
+    {
+      "title": "批次 3 移动端 IAP 支付、装扮资源包真机联调与渠道放量看护",
       "status": "in_progress",
       "scope": "Asset / Release",
-      "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 归档实图并完成移动渠道放量前验收。"
+      "evidence": "待批次 3 移动真机 IAP 支付与装扮资源包联调完成后进入放量验收。"
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页 UI 实图并完成移动渠道联调"
+    "批次 3 生产放量前须完成移动端 IAP 支付、装扮资源包真机联调与渠道放量看护"
   ],
   "snapshots": []
 }

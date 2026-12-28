@@ -6,13 +6,13 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.unictrl",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 78,
-  "summary": "万能遥控器（手动滑杆 / 预设波形 / 音频律动 / 视频时间轴 / 体感摇一摇 + 一键急停归零）已全量接线；PR #316（8331e1d2，独立安全与合规审查 PASS）修复离线预览态入口跳转且保持线上合规与 BLE 硬件门禁 100% 严格；Run 51844153712 已采集并发布 universal_controller_home.png，达成 34/34（100%）UI 模块实机截图覆盖；Ubuntu（51851618633）与 Windows（51851623041）双平台全量 14 包 CI 100% 绿灯；待真机 BLE 控频与二级子模式深度实图验收；Run 51857848289 已采齐主页与 100% 落位的手动多通道滑杆控频（universal_controller_manual）实图；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 86,
+  "summary": "万能遥控器（手动滑杆 / 预设波形 / 音频律动 / 视频时间轴 / 体感摇一摇 + 一键急停归零）已全量接线并稳定采集主页及手动多通道滑杆实图；PR #337 落地 5 项 P0 BLE 电机安全修复（单调递增 epoch 防旧指令回放、子模式互斥锁、线性输出门禁、路由弹栈自动停机、登出状态重置与 BLE 重同步），经 Ubuntu（52217623243）与 Explore（52217636226）双绿并同步至最新 0717927c，进入多通道真机 BLE 控频与急停 QA 阶段。",
   "description": "面向多型号元力设备的通用自由控制器，支持滑杆/手绘波形实时下发、自定义预设保存、多通道联动与紧急停机。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -55,10 +55,10 @@
       "evidence": "PR #291（6ca8be05）合入视图并挂载至 SecondaryRouteHost，Explore Run 51772072315 与 Ubuntu/Windows CI 全绿。"
     },
     {
-      "title": "设备能力 Profile 安全限流下发与自动探索二级页 UI 实图采集",
-      "status": "in_progress",
-      "scope": "BLE / Visual",
-      "evidence": "已接入自动探索脚本二级页路径，待下一轮 explore-and-publish 采集实图并完成限流桥接联调。"
+      "title": "PR #337 5 项 P0 BLE 电机安全防线（单调 epoch / 子模式互斥 / 路由弹栈停机 / 登出重同步）与自动化 UI 实图采集",
+      "status": "passed",
+      "scope": "BLE Safety / Visual",
+      "evidence": "PR #337 经 Ubuntu（52217623243）与 Explore（52217636226）双绿，主页与手动多通道滑杆控频实图（universal_controller_home / universal_controller_manual）持续发布并同步至 0717927c。"
     },
     {
       "title": "多端真机急停与断连安全停机验收",
@@ -68,7 +68,7 @@
     }
   ],
   "blockers": [
-    "待真机多通道 BLE 硬件控频实测与二级控频子页面深度采图"
+    "待真机多通道 BLE 硬件控频、急停与断连安全停机实测"
   ],
   "snapshots": []
 }

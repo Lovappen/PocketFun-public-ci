@@ -6,13 +6,13 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 75,
-  "summary": "活动公告 Tab 骨架与底层 WebView/Legacy MessagePack Bridge 安全校验模块已入仓，并经 PR #302（163efa64）接线装扮商城与会员元力币钱包二级页入口；待自动探索实图与国内活动页真实加载联调；Run 51844153712 达成全部 34/34 UI 模块 100% 实时截图覆盖，Ubuntu（51851618633）与 Windows（51851623041）双平台 14 包 + 1,621 项 Flutter 宿主单测 100% 绿灯；PR #318 消除装扮商城与会员钱包副标题裁切；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 84,
+  "summary": "活动公告 Tab、WebView/Legacy MessagePack Bridge 安全校验模块与装扮商城/会员钱包二级页入口已全量合入；PR #318 消除副标题裁切，PR #329 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682）；全量 34/34 UI 模块实时截图已持续发布并对齐最新 0717927c，进入国内 H5 活动页实机联调 QA 阶段。",
   "description": "负责活动落地页列表、内嵌受限 WebView 与国内 H5 MessagePack 桥接契约兼容。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "sceneLabels": {
     "events_offline": "活动页（访客 / 空态）",
     "events_authed": "活动页（公告列表 / 展开态）"
@@ -55,6 +55,12 @@
       "status": "passed",
       "scope": "Foundation Bridge",
       "evidence": "Wave 4 / 10 / 11 桥接与宿主路由已合入主线。"
+    },
+    {
+      "title": "自动化 UI 实图采集与 PR #329 三线回归",
+      "status": "passed",
+      "scope": "Visual / CI",
+      "evidence": "PR #329 经 Ubuntu（52211089745）、Windows（52211096042）与 Explore（52211154682）三线全绿，活动页实图已持续发布并同步至 0717927c。"
     },
     {
       "title": "真实国内活动落地页加载、回调与深链跳转验收",

@@ -6,13 +6,13 @@
   "batchLabel": "批次 2 · 游戏与内容生态",
   "packageId": "cn.lovappen.pocketfun.firespark",
   "hasUi": true,
-  "status": "in_progress",
-  "progress": 76,
-  "summary": "互动视频流、TSD 波形轨控制与紫罗兰视图已通过 PR #294 + #299 合入，并经 PR #302（163efa64）完成 BusinessDomainsHost 5 Tab 导航与会话隔离总装；待自动探索采集 UI 实图与真机播放器联调；Run 51844153712 已采集并发布实时二级页面截图（meta_fire_spark_list），Ubuntu（51851618633）与 Windows（51851623041）全量 14 包双平台 CI 100% 绿灯；PR #320 域内路由切换接入 FunTabStage inline 默认动画；d718890c 经 Ubuntu（51857670757）、Windows（51857674443）全量 14 包 CI 与 55 张实图探索（51857848289）三线全绿。",
+  "status": "ready_for_qa",
+  "progress": 84,
+  "summary": "互动视频流、TSD 波形轨控制、紫罗兰视图与 FunTabStage inline 路由动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（meta_fire_spark_list）已持续发布并对齐最新 0717927c，进入真机视频播放器与 BLE 联动 QA 阶段。",
   "description": "承接广场视频内容流与边看边玩体验，支持音视频时间轴与压缩 TSD 波形轨精准同步、设备标签筛选及倍速/拖动重同步。",
-  "latestCommit": "d718890c",
-  "latestRunId": "51857670757",
-  "updatedAt": "2026-12-25T22:48:00Z",
+  "latestCommit": "0717927c2914e68a447ad620460f399ccd80ca2d",
+  "latestRunId": "52219087717",
+  "updatedAt": "2026-12-28T03:45:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -55,10 +55,10 @@
       "evidence": "PR #294 + #299 合入视图与单测，PR #302（163efa64）已完成内容域 BusinessDomainsHost 接线与会话隔离。"
     },
     {
-      "title": "自动化 UI 二级页实图采集",
-      "status": "in_progress",
-      "scope": "Visual QA",
-      "evidence": "已接入自动探索脚本子页路径，待下一轮 explore-and-publish 自动截屏归档。"
+      "title": "自动化 UI 二级页实图采集与 PR #332 三线回归",
+      "status": "passed",
+      "scope": "Visual / CI",
+      "evidence": "explore-and-publish（51844153712 / 52211154682 / 52219104873）已持续采集并发布 meta_fire_spark_list 实图；PR #332 经 Ubuntu（52211089745）与 Windows（52211096042）全量 CI 双绿。"
     },
     {
       "title": "倍速/快进重同步、切后台停机与弱网缓冲真机验收",
@@ -68,7 +68,7 @@
     }
   ],
   "blockers": [
-    "待运行 explore-and-publish 采集二级页 UI 实图并补验真机播放器与 BLE 联动"
+    "待真机视频播放器倍速/拖动重同步与 BLE 设备联动验收"
   ],
   "snapshots": []
 }
