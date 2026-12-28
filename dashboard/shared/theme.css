@@ -1125,3 +1125,23 @@ table.data-table tr:hover td {
   border-top: 1px solid var(--border);
   padding-top: 14px;
 }
+
+.arena-gallery { min-width: 0; margin: 1.1rem 0; padding: clamp(.75rem, 3vw, 1.5rem); border: 1px solid var(--line, #303d56); border-radius: 1rem; background: var(--panel, #151d2c); }
+.arena-gallery h2 { margin: 0 0 .4rem; }
+.arena-gallery p { margin: .4rem 0; }
+.arena-gallery-provenance { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.arena-gallery-tools, .arena-gallery-dialog-head { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.arena-gallery-tools { margin: .9rem 0; }
+.arena-gallery-tools label { display: flex; gap: .4rem; align-items: center; }
+.arena-gallery select, .arena-gallery button { font: inherit; color: inherit; background: var(--panel, #151d2c); border: 1px solid var(--line, #303d56); border-radius: .5rem; padding: .4rem; }
+.arena-gallery button { cursor: pointer; }
+.arena-gallery-grid { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+.arena-gallery .arena-gallery-card { padding: 0; overflow: hidden; text-align: left; }
+.arena-gallery-card img { width: 100%; height: auto; display: block; background: #161b25; }
+.arena-gallery-card span { display: block; padding: .42rem; font-size: .8rem; }
+.arena-gallery-dialog { max-width: min(92vw, 42rem); max-height: 94dvh; border: 1px solid var(--line, #303d56); border-radius: .85rem; color: var(--text); background: var(--panel, #151d2c); }
+.arena-gallery-dialog::backdrop { background: #080b13d9; }
+.arena-gallery-dialog-head { justify-content: space-between; }
+.arena-gallery-dialog-head h3 { margin: .35rem 0; }
+.arena-gallery-dialog img, .arena-gallery-dialog video { display: block; width: auto; height: auto; max-width: 100%; max-height: 70dvh; margin: .5rem auto; }
+.arena-gallery-dialog [hidden] { display: none; }

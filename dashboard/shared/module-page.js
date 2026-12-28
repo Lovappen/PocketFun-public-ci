@@ -10,6 +10,7 @@ import {
   resolveSitePath,
   statusBadge,
 } from "./nav.js";
+import { loadArenaGallery } from "./arena-gallery.js";
 import { mountVisualSection } from "./visual-compare.js";
 
 export const SAFE_MODULE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -43,11 +44,15 @@ export async function renderModuleView(rawId) {
   const passedChecks = checklist.filter((c) => c.status === "accepted" || c.status === "passed").length;
   const computedProgress = typeof mod.progress === "number" ? mod.progress : (checklist.length ? Math.round((passedChecks / checklist.length) * 100) : 0);
   const fresh = computeFreshness(mod);
+  const galleryMeta = mod.actionGallery;
 
   const frag = document.createDocumentFragment();
   let visualCleanup = () => {};
 
   const actions = el("div", { class: "hero-actions" });
+  if (galleryMeta) {
+    actions.append(el("a", { class: "btn primary", href: "#arena-action-gallery" }, "查看全角色动作图集"));
+  }
   if (mod.demoUrl) {
     actions.append(
       el("a", { class: "btn primary", href: resolveSitePath(mod.demoUrl), target: "_blank", rel: "noopener" }, mod.demoLabel || "打开在线试玩 ↗"),
@@ -104,17 +109,29 @@ export async function renderModuleView(rawId) {
         "div",
         { class: "hero-meta-row" },
         el("span", {}, "所属批次：", el("strong", {}, mod.batchLabel || mod.batch || "—")),
-        el("span", {}, "最近提交：", el("code", {}, mod.latestCommit || "—")),
-        el("span", {}, "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
-        el("span", {}, "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
+        el("span", {}, galleryMeta ? "工程提交：" : "最近提交：", el("code", {}, mod.latestCommit || "—")),
+        el("span", {}, galleryMeta ? "工程 CI：" : "最近 CI Run：", el("code", {}, mod.latestRunId || "—")),
+        el("span", {}, galleryMeta ? "工程更新：" : "更新时间：", el("strong", {}, fmtTime(mod.updatedAt))),
+        galleryMeta ? el("span", {}, `动作图集 · ${galleryMeta.imageCount} 张截图 · ${galleryMeta.videoCount} 段视频 · `,
+          el("code", { title: galleryMeta.sourceSha }, galleryMeta.sourceSha.slice(0, 12)), " · ", fmtTime(galleryMeta.capturedAt)) : null,
       ),
     ),
   );
 
+  let gallery;
+  if (moduleId === "arena-3d") {
+    try {
+      gallery = await loadArenaGallery();
+      if (gallery) frag.append(gallery.node);
+    } catch {
+      frag.append(el("p", { class: "banner error", role: "status" }, "动作图集暂时无法加载。"));
+    }
+  }
+
   if (mod.banner) {
     frag.append(el("div", { class: "banner info", role: "status" }, mod.banner));
   }
-  if (mod.hasUi && fresh.state !== "fresh") {
+  if (mod.hasUi && !galleryMeta && fresh.state !== "fresh") {
     if (mod.status === "not_started") {
       frag.append(
         el(
@@ -170,7 +187,7 @@ export async function renderModuleView(rawId) {
           "div",
           { class: "section-head" },
           el("h2", { class: "section-title" }, "UI 视觉实图与跨端 / 跨版本对比"),
-          el("span", { class: "section-sub" }, "支持全屏画廊、并排对比、卷帘对比与像素级差异分析"),
+          el("span", { class: "section-sub" }, galleryMeta ? "历史跨端截图 · 各平台的来源与采集时间见对应图片" : "支持全屏画廊、并排对比、卷帘对比与像素级差异分析"),
         ),
         visualHost,
       ),
@@ -308,6 +325,6 @@ export async function renderModuleView(rawId) {
     node: wrapper,
     title: `${mod.title} · PocketFun 项目验收 Dashboard`,
     shortTitle: mod.title,
-    cleanup: visualCleanup,
+    cleanup() { gallery?.cleanup(); visualCleanup(); },
   };
 }

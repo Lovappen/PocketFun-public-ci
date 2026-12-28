@@ -13,6 +13,7 @@
  *   node scripts/validate-dashboard.mjs --site <assembled-site-dir> [--check-voltwing]
  */
 
+import { ARENA_ACTION_MANIFEST, arenaActions } from "../dashboard/shared/arena-actions.js";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
@@ -195,10 +196,34 @@ function main() {
     if (m.previewImage) validateImageFile(siteRoot, m.previewImage);
   }
 
+  const galleryFile = join(siteRoot, ARENA_ACTION_MANIFEST);
+  const checkedVideos = new Set();
+  if (existsSync(galleryFile)) {
+    assert(lstatSync(galleryFile).isFile(), "Gallery manifest must be a regular file");
+    let galleryBytes = 0;
+    for (const { image, video } of arenaActions(JSON.parse(readFileSync(galleryFile, "utf8")))) {
+      validateImageFile(siteRoot, image);
+      const png = readFileSync(join(siteRoot, image));
+      assert(png.length <= 2 * 1024 * 1024 && png.length >= 24 && png[0] === 0x89 && png.toString("ascii", 12, 16) === "IHDR" &&
+        png.readUInt32BE(16) === 540 && png.readUInt32BE(20) === 960, `Invalid gallery PNG dimensions: ${image}`);
+      checkedImages.add(image);
+      const file = join(siteRoot, video);
+      const size = lstatSync(file);
+      assert(size.isFile() && size.size > 16 && size.size <= 4 * 1024 * 1024 &&
+        realpathSync(file).startsWith(realpathSync(siteRoot) + sep + "media" + sep + "arena-3d" + sep),
+      `Invalid gallery video file: ${video}`);
+      const header = readFileSync(file).toString("ascii", 4, 8);
+      assert(header === "ftyp", `Invalid MP4 header: ${video}`);
+      checkedVideos.add(video);
+      galleryBytes += png.length + size.size;
+    }
+    assert(galleryBytes <= 256 * 1024 * 1024, "Arena gallery exceeds 256 MiB");
+  }
+
   // Walk media/ to ensure zero unreferenced or unvalidated extra files can leak
   const mediaFiles = collectRelativeFiles(join(siteRoot, "media")).map((rel) => `media/${rel}`);
   for (const rel of mediaFiles) {
-    assert(checkedImages.has(rel), `Unreferenced extra file inside media/: ${rel}`);
+    assert(checkedImages.has(rel) || checkedVideos.has(rel), `Unreferenced extra file inside media/: ${rel}`);
   }
 
   if (opts.checkVoltwing) {

@@ -84,7 +84,11 @@ async function renderTarget(target, { pushHistory = false, scrollTop = true } = 
     }
 
     currentKey = key;
-    if (scrollTop) window.scrollTo({ top: 0, behavior: "instant" });
+    const fragment = target.moduleId === "arena-3d" ? location.hash : "";
+    const fragmentTarget = ["#arena-action-gallery", "#sec-visual"].includes(fragment)
+      ? document.getElementById(fragment.slice(1)) : null;
+    if (fragmentTarget) fragmentTarget.scrollIntoView();
+    else if (scrollTop) window.scrollTo({ top: 0, behavior: "instant" });
   } finally {
     if (seq === navSeq) setLoading(false);
   }
@@ -111,7 +115,8 @@ function interceptSpaLinks() {
     if (spaMod && SAFE_MODULE_ID_RE.test(spaMod) && moduleMetaById.has(spaMod)) {
       e.preventDefault();
       const meta = moduleMetaById.get(spaMod);
-      void renderTarget({ view: "module", moduleId: spaMod, url: resolveSitePath(meta.route) }, { pushHistory: true });
+      const fragment = spaMod === "arena-3d" && ["#arena-action-gallery", "#sec-visual"].includes(anchor.hash) ? anchor.hash : "";
+      void renderTarget({ view: "module", moduleId: spaMod, url: resolveSitePath(meta.route) + fragment }, { pushHistory: true });
       return;
     }
 

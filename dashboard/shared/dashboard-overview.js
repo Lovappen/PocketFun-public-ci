@@ -212,6 +212,7 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
 
   for (const mod of modules) {
     const fresh = computeFreshness(mod);
+    const gallery = mod.actionGallery;
     const thumb = el("div", { class: "module-thumb" });
     if (mod.previewImage) {
       thumb.append(el("img", { src: resolveSitePath(mod.previewImage), alt: mod.title, loading: "lazy" }));
@@ -235,10 +236,10 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
           ? el(
               "span",
               {
-                class: `badge ${fresh.state === "fresh" ? "accepted" : (mod.status === "not_started" ? "muted" : "warn")}`,
+                class: `badge ${(gallery || fresh.state === "fresh") ? "accepted" : (mod.status === "not_started" ? "muted" : "warn")}`,
                 style: { background: "rgba(12,15,22,0.84)" },
               },
-              mod.status === "not_started" && fresh.state !== "fresh" ? "待启动" : fresh.label,
+              gallery ? "动作图集" : (mod.status === "not_started" && fresh.state !== "fresh" ? "待启动" : fresh.label),
             )
           : el("span", { class: "badge purple", style: { background: "rgba(12,15,22,0.84)" } }, "非 UI"),
       ),
@@ -253,8 +254,9 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
       "a",
       {
         class: "module-card",
-        href: resolveSitePath(mod.route),
+        href: resolveSitePath(gallery ? mod.route + "#arena-action-gallery" : mod.route),
         "data-spa-module": mod.id,
+        "data-arena-gallery": gallery ? "true" : null,
         onPointerenter: () => prefetchModule(mod.id),
       },
       thumb,
@@ -263,6 +265,7 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
         { class: "module-card-body" },
         el("div", { class: "module-card-head" }, el("div", { class: "module-card-title" }, mod.title), statusBadge(mod.status)),
         el("div", { class: "module-card-summary" }, mod.summary),
+        gallery ? el("p", {}, `动作图集 · ${gallery.imageCount} 张截图 · ${gallery.videoCount} 段视频`) : null,
         el(
           "div",
           {},
@@ -273,8 +276,8 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
         el(
           "div",
           { class: "module-card-foot" },
-          el("span", { class: "mono" }, mod.latestCommit ? mod.latestCommit.slice(0, 8) : "待首次同步"),
-          el("span", {}, mod.updatedAt ? fmtTime(mod.updatedAt) : "—"),
+          el("span", { class: "mono", title: gallery?.sourceSha }, gallery ? gallery.sourceSha.slice(0, 12) : (mod.latestCommit ? mod.latestCommit.slice(0, 8) : "待首次同步")),
+          el("span", {}, gallery ? fmtTime(gallery.capturedAt) : (mod.updatedAt ? fmtTime(mod.updatedAt) : "—")),
         ),
       ),
     );
@@ -291,7 +294,7 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
       if (show && filterState.stage === "active" && mod.status === "not_started") show = false;
       if (show && filterState.stage === "not_started" && mod.status !== "not_started") show = false;
       if (show && filterState.stage === "attention") {
-        const needsShot = mod.hasUi && mod.status !== "not_started" && fresh.state !== "fresh";
+        const needsShot = mod.hasUi && !mod.actionGallery && mod.status !== "not_started" && fresh.state !== "fresh";
         const hasBlocker = mod.status === "blocked" || (mod.blockerCount || 0) > 0;
         if (!needsShot && !hasBlocker) show = false;
       }

@@ -1,0 +1,39 @@
+export const ARENA_ACTION_MANIFEST = "data/arena-actions.json";
+
+export const ARENA_CHARACTERS = [
+  ["luna", "Luna"], ["kitsune", "Kitsune"], ["lilith", "Lilith"],
+  ["nako", "Nako"], ["queena", "Queena"], ["stella", "Stella"],
+];
+
+export function arenaActions(manifest) {
+  const { sourceSha, runId, attempt, capturedAt } = manifest ?? {};
+  if (Object.keys(manifest ?? {}).length !== 4 ||
+      typeof sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(sourceSha) ||
+      typeof runId !== "string" || !/^[1-9][0-9]{0,19}$/.test(runId) ||
+      typeof attempt !== "string" || !/^[1-9][0-9]{0,8}$/.test(attempt) ||
+      typeof capturedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(capturedAt) ||
+      !Number.isFinite(Date.parse(capturedAt)) ||
+      new Date(capturedAt).toISOString() !== (capturedAt.includes(".") ? capturedAt : capturedAt.replace(/Z$/, ".000Z"))) {
+    throw new Error("Invalid Arena action gallery manifest");
+  }
+  const prefix = `media/arena-3d/${sourceSha.slice(0, 12)}-${runId}-${attempt}`;
+  const entries = [];
+  for (const [character, name] of ARENA_CHARACTERS) {
+    const add = (key, label, clip) => {
+      const id = `${character}-${key}-${clip}`;
+      const stem = `${prefix}-${id}`;
+      entries.push({ id, character, name, label: `${label} · ${clip === 0 ? "循环" : `触发 ${clip}`}`, image: stem + ".png", video: stem + ".mp4" });
+    };
+    for (let pose = 1; pose <= 6; pose++) {
+      for (const clip of [0, 1]) add(`s${pose}`, `动作 ${pose}`, clip);
+    }
+    if (["kitsune", "queena", "stella"].includes(character)) {
+      for (const [index, label] of ["后方", "面对面", "上方"].entries()) {
+        for (let tier = 1; tier <= 4; tier++) {
+          for (const clip of [0, 1, 2]) add(`p${index + 1}-${tier}`, `${label} · ${tier} 档`, clip);
+        }
+      }
+    }
+  }
+  return entries;
+}

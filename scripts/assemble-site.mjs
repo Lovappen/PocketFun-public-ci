@@ -17,6 +17,8 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rm
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { ARENA_ACTION_MANIFEST, arenaActions } from "../dashboard/shared/arena-actions.js";
+
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO_ROOT = resolve(SCRIPT_DIR, "..");
 const SAFE_MEDIA_RE = /^media\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(png|webp)$/;
@@ -252,6 +254,32 @@ function main() {
   let latestExploration = null;
 
   const referencedMedia = new Set();
+  let actionGallery;
+  const galleryFile = pagesData && join(pagesData, ARENA_ACTION_MANIFEST);
+  if (galleryFile && existsSync(galleryFile)) {
+    for (const directory of ["data", "media", "media/arena-3d"]) {
+      if (!lstatSync(join(pagesData, directory)).isDirectory()) throw new Error(`Invalid gallery directory: ${directory}`);
+    }
+    if (!lstatSync(galleryFile).isFile()) throw new Error("Gallery manifest must be a regular file");
+    const manifest = readJson(galleryFile);
+    const entries = arenaActions(manifest);
+    actionGallery = {
+      ...manifest,
+      imageCount: entries.filter(entry => entry.image).length,
+      videoCount: entries.filter(entry => entry.video).length,
+      previewImage: entries.find(entry => entry.id === "luna-s2-0").image,
+    };
+    mkdirSync(join(outDir, "media/arena-3d"), { recursive: true });
+    for (const { image, video } of entries) {
+      for (const rel of [image, video]) {
+        const source = join(pagesData, rel);
+        if (!lstatSync(source).isFile()) throw new Error(`Gallery media must be a regular file: ${rel}`);
+        cpSync(source, join(outDir, rel));
+        referencedMedia.add(rel);
+      }
+    }
+    writeFileSync(join(outDir, ARENA_ACTION_MANIFEST), JSON.stringify(manifest) + "\n");
+  }
 
   for (const regEntry of registry.modules) {
     const baseModPath = join(repoRoot, "data/modules", `${regEntry.id}.json`);
@@ -259,6 +287,9 @@ function main() {
     const dynModPath = pagesData ? join(pagesData, "modules", `${regEntry.id}.json`) : null;
     const dynMod = dynModPath && existsSync(dynModPath) ? readJson(dynModPath) : null;
     const merged = mergeModuleData(baseMod, dynMod);
+    const gallery = regEntry.id === "arena-3d" ? actionGallery : undefined;
+    delete merged.actionGallery;
+    if (gallery) merged.actionGallery = gallery;
 
     // Filter out any snapshot with unsafe paths or missing images on disk
     merged.snapshots = (merged.snapshots || []).filter((snap) => {
@@ -313,9 +344,9 @@ function main() {
 
     if (merged.hasUi) {
       uiModuleCount++;
-      if (merged.snapshots.length > 0) uiModulesWithShots++;
+      if (merged.snapshots.length > 0 || gallery) uiModulesWithShots++;
     }
-    totalScreenshots += shotsCount;
+    totalScreenshots += shotsCount + (gallery?.imageCount ?? 0);
     checklistPassed += clPassed;
     checklistTotal += cl.length;
     const blockers = Array.isArray(merged.blockers) ? merged.blockers : [];
@@ -345,7 +376,8 @@ function main() {
       progress,
       summary: merged.summary,
       headlineMetric: merged.headlineMetric || null,
-      previewImage: pickPreviewImage(merged),
+      previewImage: gallery?.previewImage ?? pickPreviewImage(merged),
+      ...(gallery && { actionGallery: gallery }),
       snapshotCount: merged.snapshots.length,
       screenshotStale,
       checklistPassed: clPassed,

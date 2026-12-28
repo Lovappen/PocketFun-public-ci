@@ -1,0 +1,136 @@
+import { ARENA_ACTION_MANIFEST, ARENA_CHARACTERS, arenaActions } from "./arena-actions.js";
+import { el, resolveSitePath } from "./nav.js";
+
+export async function loadArenaGallery() {
+  const response = await fetch(resolveSitePath(ARENA_ACTION_MANIFEST));
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("无法读取动作图集");
+  const manifest = await response.json();
+  const entries = arenaActions(manifest);
+
+  const character = el("select", { "aria-label": "角色" },
+    el("option", { value: "" }, "全部角色"),
+    ...ARENA_CHARACTERS.map(([id, name]) => el("option", { value: id }, name)));
+  const action = el("select", { "aria-label": "动作" });
+  const grid = el("div", { class: "arena-gallery-grid" });
+  const count = el("span", { "aria-live": "polite" });
+  const dialog = el("dialog", { class: "arena-gallery-dialog", "aria-labelledby": "arena-action-title" });
+  const title = el("h3", { id: "arena-action-title" });
+  const image = el("img", { width: 540, height: 960 });
+  const video = el("video", { controls: "", muted: "", playsinline: "", preload: "none", hidden: "" });
+  const original = el("a", { target: "_blank", rel: "noopener" }, "打开原图");
+  const play = el("button", { type: "button" }, "播放短视频");
+  const videoLink = el("a", { target: "_blank", rel: "noopener", hidden: "" }, "直接打开 MP4");
+  const playbackNote = el("p", { role: "status", class: "arena-gallery-provenance" });
+  const close = el("button", { type: "button", onClick: () => dialog.close() }, "关闭");
+  const previous = el("button", { type: "button" }, "上一条");
+  const next = el("button", { type: "button" }, "下一条");
+  let matches = [];
+  let current;
+  let trigger;
+  let videoRequest = 0;
+  function resetMedia() {
+    videoRequest++;
+    playbackNote.textContent = "";
+    videoLink.hidden = true;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.hidden = true;
+    image.hidden = false;
+    play.textContent = "播放短视频";
+  }
+  play.addEventListener("click", () => {
+    if (!video.hidden) { resetMedia(); return; }
+    video.poster = resolveSitePath(current.image);
+    video.src = resolveSitePath(current.video);
+    video.hidden = false;
+    image.hidden = true;
+    play.textContent = "查看截图";
+    const request = ++videoRequest;
+    const url = video.src;
+    void video.play().catch(error => {
+      if (request !== videoRequest || error.name === "AbortError") return;
+      resetMedia();
+      playbackNote.textContent = "浏览器暂时无法播放此短片。";
+      videoLink.href = url;
+      videoLink.hidden = false;
+    });
+  });
+  dialog.addEventListener("close", () => {
+    resetMedia();
+    if (trigger?.isConnected) trigger.focus();
+  });
+  function select(index) {
+    const entry = matches[index];
+    if (!entry) return;
+    resetMedia();
+    current = entry;
+    previous.disabled = index === 0;
+    next.disabled = index === matches.length - 1;
+    const label = `${entry.name} · ${entry.label}`;
+    title.textContent = label;
+    image.src = resolveSitePath(entry.image);
+    image.alt = label;
+    original.href = image.src;
+  }
+  function step(offset) { select(matches.indexOf(current) + offset); }
+  previous.addEventListener("click", () => step(-1));
+  next.addEventListener("click", () => step(1));
+  dialog.addEventListener("keydown", event => {
+    if (event.target === video || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    step(event.key === "ArrowLeft" ? -1 : 1);
+  });
+  dialog.append(el("div", { class: "arena-gallery-dialog-head" }, title, close),
+    image, video, el("div", { class: "arena-gallery-tools" }, previous, next, original, play, videoLink), playbackNote);
+
+  function shown() {
+    return entries.filter(entry => !character.value || entry.character === character.value);
+  }
+  function render() {
+    matches = shown().filter(entry => !action.value || entry.label === action.value);
+    count.textContent = `显示 ${matches.length} 条`;
+    grid.replaceChildren(...matches.map((entry, index) => {
+      const label = `${entry.name} · ${entry.label}`;
+      const button = el("button", { type: "button", class: "arena-gallery-card" },
+        el("img", { src: resolveSitePath(entry.image), alt: "", loading: "lazy", width: 540, height: 960 }),
+        el("span", {}, label));
+      button.addEventListener("click", () => {
+        trigger = button;
+        select(index);
+        dialog.showModal();
+      });
+      return button;
+    }));
+  }
+  function updateActions() {
+    const previous = action.value;
+    const labels = [...new Set(shown().map(entry => entry.label))];
+    action.replaceChildren(el("option", { value: "" }, "全部动作"),
+      ...labels.map(label => el("option", { value: label }, label)));
+    if (labels.includes(previous)) action.value = previous;
+    render();
+  }
+  character.addEventListener("change", updateActions);
+  action.addEventListener("change", render);
+  character.value = "luna";
+  updateActions();
+
+  const run = `https://github.com/Lovappen/tryjoy-public-ci/actions/runs/${manifest.runId}/attempts/${manifest.attempt}`;
+  const node = el("section", { id: "arena-action-gallery", class: "arena-gallery", "aria-labelledby": "arena-gallery-title" },
+    el("h2", { id: "arena-gallery-title" }, "全角色动作图集"),
+    el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成 · ThreeRT 软件参考渲染（非设备 GPU）`),
+    el("p", { class: "arena-gallery-provenance" }, "来源 ", el("code", { title: manifest.sourceSha }, manifest.sourceSha.slice(0, 12)),
+      el("button", { type: "button", title: manifest.sourceSha, onClick: async event => {
+        const button = event.currentTarget;
+        try { await navigator.clipboard.writeText(manifest.sourceSha); button.textContent = "已复制"; }
+        catch { button.textContent = manifest.sourceSha; }
+      } }, "复制 SHA"),
+      " · ", el("a", { href: run }, `CI ${manifest.runId}`), " · ", el("time", { datetime: manifest.capturedAt }, manifest.capturedAt)),
+    el("p", { class: "arena-gallery-provenance" }, "原动作超过 8 秒时，短片压缩播放时长。"),
+    el("div", { class: "arena-gallery-tools" }, el("label", {}, "角色", character),
+      el("label", {}, "动作", action), count, el("a", { href: "#sec-visual" }, "查看跨端对照")),
+    grid, dialog);
+  return { node, cleanup() { if (dialog.open) dialog.close(); resetMedia(); } };
+}

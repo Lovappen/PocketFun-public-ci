@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import { createReadStream, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [, , directory, playwrightPath] = process.argv;
+if (!directory || !playwrightPath) {
+  console.error("Usage: smoke-arena-gallery.mjs SITE /path/to/playwright/index.mjs");
+  process.exit(81);
+}
+const { chromium } = await import(pathToFileURL(resolve(playwrightPath))).catch(() => {
+  console.error("Arena gallery smoke failed (81)");
+  process.exit(81);
+});
+const root = resolve(directory);
+const prefix = "/PocketFun-public-ci/";
+const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
+  ".css": "text/css", ".json": "application/json", ".png": "image/png", ".mp4": "video/mp4" };
+const server = createServer((request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    if (!pathname.startsWith(prefix)) throw new Error("Invalid site prefix");
+    const relative = pathname.slice(prefix.length);
+    const file = resolve(root, relative.endsWith("/") || !relative ? relative + "index.html" : relative);
+    if (!file.startsWith(root + sep)) throw new Error("Invalid path");
+    const { size } = statSync(file);
+    const match = request.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start = match ? Number(match[1]) : 0;
+    const end = match && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+    if (start > end) { response.writeHead(416).end(); return; }
+    const headers = { "Content-Type": mime[extname(file)] || "application/octet-stream",
+      "Content-Length": end - start + 1, "Accept-Ranges": "bytes" };
+    if (match) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+    response.writeHead(match ? 206 : 200, headers);
+    createReadStream(file, { start, end }).on("error", () => response.destroy()).pipe(response);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const site = origin + prefix;
+let phase = 81;
+let browser;
+
+async function checkViewport(browser, width, touch) {
+  phase = 82;
+  const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch });
+  page.setDefaultTimeout(10000);
+  const requests = [];
+  page.on("request", request => requests.push(request.url()));
+  await page.goto(site + "games/arena-3d/#arena-action-gallery");
+  const gallery = page.locator("#arena-action-gallery");
+  await gallery.waitFor();
+  await page.waitForFunction(() => {
+    const gallery = document.getElementById("arena-action-gallery");
+    return gallery && Math.abs(gallery.getBoundingClientRect().top) < 100;
+  });
+  const cards = gallery.locator(".arena-gallery-card");
+  assert.equal(await cards.count(), 12);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.match(await gallery.innerText(), /6 个角色 · 180\/180 条完成/);
+  assert.ok(requests.includes(site + "data/arena-actions.json"));
+  assert.ok(requests.includes(site + "data/modules/arena-3d.json"));
+
+  phase = 83;
+  const characters = gallery.getByRole("combobox", { name: "角色", exact: true });
+  const actions = gallery.getByRole("combobox", { name: "动作", exact: true });
+  await characters.selectOption("kitsune");
+  assert.equal(await cards.count(), 48);
+  await cards.first().click();
+  const dialog = gallery.getByRole("dialog");
+  await page.keyboard.press("ArrowRight");
+  assert.match(await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href"), /kitsune-s1-1\.png$/);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await actions.selectOption({ label: "后方 · 1 档 · 触发 1" });
+  assert.equal(await cards.count(), 1);
+  await cards.first().click();
+  await dialog.waitFor();
+
+  phase = 84;
+  assert.equal(requests.some(url => url.endsWith(".mp4")), false);
+  const png = await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href");
+  assert.ok(png.startsWith(site + "media/arena-3d/") && png.endsWith("kitsune-p1-1-1.png"));
+  await page.waitForFunction(() => document.querySelector("#arena-action-gallery dialog img").naturalWidth === 540);
+  assert.ok(requests.includes(png));
+  const mp4 = png.replace(/\.png$/, ".mp4");
+  const supportsH264 = await page.evaluate(() => Boolean(document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"')));
+  if (supportsH264) {
+    await playAndPause(page, dialog, mp4);
+    assert.ok(requests.includes(mp4));
+  } else {
+    const response = await page.request.get(mp4, { headers: { Range: "bytes=0-31" } });
+    assert.equal(response.status(), 206);
+    assert.match(response.headers()["content-range"], /^bytes 0-31\/[0-9]+$/);
+    assert.equal((await response.body()).toString("ascii", 4, 8), "ftyp");
+  }
+  assert.ok(requests.filter(url => url.startsWith(origin)).every(url => url.startsWith(site)));
+
+  phase = 85;
+  await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  await characters.selectOption("");
+  await actions.selectOption("");
+  assert.equal(await cards.count(), 180);
+  assert.equal(await page.locator("#sec-visual").count(), 1);
+  await page.goto(site);
+  const overviewCard = page.locator('[data-arena-gallery="true"]');
+  await overviewCard.waitFor();
+  assert.match(await overviewCard.innerText(), /180 张截图 · 180 段视频/);
+  assert.ok((await overviewCard.locator("img").getAttribute("src")).endsWith("luna-s2-0.png"));
+  await overviewCard.click();
+  await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
+  await gallery.waitFor();
+  await page.close();
+  return supportsH264;
+}
+
+async function playAndPause(page, dialog, mp4) {
+  await dialog.getByRole("button", { name: "播放短视频", exact: true }).click();
+  const video = dialog.locator("video");
+  assert.equal(await video.evaluate(element => element.src), mp4);
+  await page.waitForFunction(() => document.querySelector("#arena-action-gallery video").currentTime > 0);
+  await video.evaluate(element => element.pause());
+  assert.equal(await video.evaluate(element => element.paused), true);
+}
+
+async function checkChromePlayback() {
+  const executablePath = process.env.ARENA_CHROME_EXECUTABLE;
+  assert.ok(executablePath, "Chromium without H.264 needs Chrome for Testing");
+  let chrome;
+  const startup = Date.now();
+  const cutoff = setTimeout(() => { void chrome?.kill().catch(() => {}); }, 26000);
+  try {
+    chrome = await chromium.launchServer({ executablePath, timeout: 8000 });
+    assert.ok(Date.now() - startup < 26000);
+    const fallback = await chromium.connect(chrome.wsEndpoint(), { timeout: 5000 });
+    const page = await fallback.newPage({ viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(6000);
+    await page.goto(site + "games/arena-3d/");
+    const gallery = page.locator("#arena-action-gallery");
+    await gallery.locator(".arena-gallery-card").first().click();
+    const dialog = gallery.getByRole("dialog");
+    const png = await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href");
+    assert.ok(png.startsWith(site + "media/arena-3d/"));
+    await playAndPause(page, dialog, png.replace(/\.png$/, ".mp4"));
+  } finally {
+    try { await chrome?.kill(); }
+    finally { clearTimeout(cutoff); }
+  }
+}
+
+try {
+  browser = await chromium.launch({ channel: "chromium" });
+  const mobile = await checkViewport(browser, 390, true);
+  const desktop = await checkViewport(browser, 1440, false);
+  if (!mobile || !desktop) {
+    phase = process.env.ARENA_CHROME_EXECUTABLE ? 84 : 87;
+    await checkChromePlayback();
+  }
+  console.log("Arena gallery mobile and desktop, Pages prefix, and H.264 playback verified.");
+} catch {
+  process.exitCode = phase;
+  console.error(`Arena gallery smoke failed (${phase})`);
+} finally {
+  try {
+    await browser?.close();
+  } catch {
+    if (!process.exitCode) {
+      process.exitCode = 86;
+      console.error("Arena gallery smoke failed (86)");
+    }
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}

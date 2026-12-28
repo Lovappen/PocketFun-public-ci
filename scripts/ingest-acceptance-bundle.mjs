@@ -12,6 +12,8 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, re
 import { basename, join, resolve, sep } from "node:path";
 
 const SAFE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+import { ARENA_ACTION_MANIFEST, arenaActions } from "../dashboard/shared/arena-actions.js";
+
 const SAFE_MEDIA_RE = /^media\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(png|webp)$/;
 
 function parseArgs(argv) {
@@ -100,6 +102,13 @@ function main() {
     for (const s of mergedSnaps) {
       for (const rel of Object.values(s.frames || {})) {
         referencedFiles.add(basename(rel));
+      }
+    }
+    const galleryFile = join(opts.pagesDataDir, ARENA_ACTION_MANIFEST);
+    if (modId === "arena-3d" && existsSync(galleryFile)) {
+      for (const { image, video } of arenaActions(JSON.parse(readFileSync(galleryFile, "utf8")))) {
+        referencedFiles.add(basename(image));
+        referencedFiles.add(basename(video));
       }
     }
     for (const file of readdirSync(targetMediaDir)) {
