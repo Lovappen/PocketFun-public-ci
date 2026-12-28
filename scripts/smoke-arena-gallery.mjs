@@ -44,6 +44,9 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const site = origin + prefix;
 const linkedAction = site + "games/arena-3d/?action=kitsune-p1-1-1#arena-action-gallery";
 let phase = 81;
+let firstViewWidth;
+let firstViewCheck;
+const firstViewChecks = ["overview", "overview-entry", "module-entry", "fragment", "inventory", "layout"];
 let browser;
 
 function isFirstViewportLink(link) {
@@ -55,6 +58,8 @@ function isFirstViewportLink(link) {
 
 async function checkViewport(browser, width, touch) {
   phase = 82;
+  firstViewWidth = width;
+  firstViewCheck = "overview";
   const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch });
   page.setDefaultTimeout(10000);
   await page.addInitScript(() => {
@@ -72,14 +77,20 @@ async function checkViewport(browser, width, touch) {
   assert.match(await overviewCard.innerText(), /180 张截图 · 180 段视频/);
 
   const overviewEntry = page.locator('.overview-view .hero-actions [data-spa-module="arena-3d"]');
+  firstViewCheck = "overview-entry";
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   assert.equal(await overviewEntry.evaluate(isFirstViewportLink), true);
   await overviewEntry.click();
   await page.waitForURL(site + "games/arena-3d/");
   const entry = page.getByRole("link", { name: "查看全角色动作图集", exact: true });
+  firstViewCheck = "module-entry";
+  await entry.waitFor();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   assert.equal(await entry.evaluate(isFirstViewportLink), true);
   await entry.click();
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   const gallery = page.locator("#arena-action-gallery");
+  firstViewCheck = "fragment";
   await gallery.waitFor();
   await page.waitForFunction(() => {
     const title = document.getElementById("arena-gallery-title");
@@ -89,10 +100,12 @@ async function checkViewport(browser, width, touch) {
     return bounds && bounds.top >= top && bounds.top <= top + 96;
   });
   const cards = gallery.locator(".arena-gallery-card");
+  firstViewCheck = "inventory";
   assert.equal(await cards.count(), 12);
   assert.equal(await cards.locator('img[loading="lazy"]').count(), 12);
   assert.equal(await gallery.getByRole("heading", { name: "全角色动作图集", exact: true }).count(), 1);
   assert.equal(await gallery.getByRole("combobox", { name: "角色", exact: true }).locator("option").count(), 7);
+  firstViewCheck = "layout";
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.match(await gallery.innerText(), /6 个角色 · 180\/180 条完成/);
   assert.ok(requests.includes(site + "data/arena-actions.json"));
@@ -229,8 +242,13 @@ try {
   }
   console.log("Arena gallery mobile and desktop, Pages prefix, and H.264 playback verified.");
 } catch {
-  process.exitCode = phase;
-  console.error(`Arena gallery smoke failed (${phase})`);
+  const viewport = [320, 390, 1440].indexOf(firstViewWidth);
+  const check = firstViewChecks.indexOf(firstViewCheck);
+  const code = phase === 82 && viewport >= 0 && check >= 0
+    ? 90 + viewport * firstViewChecks.length + check
+    : phase;
+  process.exitCode = code;
+  console.error(`Arena gallery smoke failed (${code})`);
 } finally {
   try {
     await browser?.close();

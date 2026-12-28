@@ -160,7 +160,8 @@ export async function loadArenaGallery() {
   const run = `https://github.com/Lovappen/tryjoy-public-ci/actions/runs/${manifest.runId}/attempts/${manifest.attempt}`;
   const node = el("section", { id: "arena-action-gallery", class: "arena-gallery", "aria-labelledby": "arena-gallery-title" },
     el("h2", { id: "arena-gallery-title" }, "全角色动作图集"),
-    el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成（每条含截图和短片） · ThreeRT 软件参考渲染（非设备 GPU）`),
+    el("p", {}, `${ARENA_CHARACTERS.length} 个角色 · ${entries.length}/180 条完成（每条含截图和短片）`),
+    el("p", {}, "ThreeRT 软件渲染角色参考。保留真实角色与动作，使用中性背景，隐藏场景及粒子特效。图集不代表六端实机表现。"),
     el("p", { class: "arena-gallery-provenance" }, "来源 ", el("code", { title: manifest.sourceSha }, manifest.sourceSha.slice(0, 12)),
       el("button", { type: "button", title: manifest.sourceSha, onClick: async event => {
         const button = event.currentTarget;
