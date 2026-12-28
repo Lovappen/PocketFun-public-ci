@@ -25,7 +25,8 @@ export async function loadArenaGallery() {
   const requestedComparison = incoming.searchParams.getAll("compare");
   const deepComparison = comparison && deepLink?.id === "luna-s4-0" &&
     requestedComparison.length === 1 && (requestedComparison[0] === "scene" ||
-      (requestedComparison[0] === "threejs" && comparison.web)) ? requestedComparison[0] : undefined;
+      (requestedComparison[0] === "threejs" && comparison.web) ||
+      (requestedComparison[0] === "camera" && comparison.camera)) ? requestedComparison[0] : undefined;
 
   function actionUrl(id) {
     const url = new URL(resolveSitePath("games/arena-3d/"));
@@ -51,7 +52,7 @@ export async function loadArenaGallery() {
   const videoLink = el("a", { target: "_blank", rel: "noopener", hidden: "" }, "直接打开 MP4");
   const playbackNote = el("p", { role: "status", class: "arena-gallery-provenance" });
   const dialogSource = el("p", { class: "arena-gallery-provenance arena-gallery-dialog-source" }, captureSource);
-  const compareButton = el("button", { type: "button" }, "对照 Flutter Scene");
+  const compareButton = el("button", { type: "button" }, "视频对照");
   compareButton.hidden = true;
   const paired = el("div", { class: "arena-scene-pair" });
   paired.hidden = true;
@@ -73,7 +74,8 @@ export async function loadArenaGallery() {
       el("option", { value: "sdk" }, "SDK 实验版"));
     const rightVariant = comparison.web && el("select", { "aria-label": "右侧对照来源" },
       el("option", { value: "scene" }, "Flutter Scene"),
-      el("option", { value: "threejs" }, "Three.js WebGL"));
+      el("option", { value: "threejs" }, "Three.js WebGL"),
+      ...(comparison.camera ? [el("option", { value: "camera" }, "Three.js · S4 近似机位")] : []));
     paired.append(
       el("div", {}, ...(variant ? [variant] : []), baseline, pairVideos[0]),
       el("div", {}, ...(rightVariant ? [rightVariant] : []), reference, pairVideos[1]));
@@ -165,25 +167,42 @@ export async function loadArenaGallery() {
       focus.setAttribute("aria-pressed", "false");
       const corrected = variant?.value === "sdk" ? comparison.three : undefined;
       const isWeb = rightVariant?.value === "threejs";
-      const right = isWeb ? comparison.web : comparison.scene;
-      const start = corrected?.startMs ?? comparison.threeStartMs;
+      const isCamera = rightVariant?.value === "camera";
+      const right = isCamera ? comparison.camera : isWeb ? comparison.web : comparison.scene;
+      const left = isCamera ? comparison.web : corrected;
+      const start = left?.startMs ?? comparison.threeStartMs;
+      if (variant) variant.hidden = isCamera;
+      function videoUrl(rendition, path) {
+        const url = new URL(resolveSitePath(path));
+        if (rendition && (rendition === comparison.web || rendition === comparison.camera)) {
+          url.searchParams.set("v", rendition.runId);
+        }
+        return url.href;
+      }
       offsets[0] = start / 1000;
       offsets[1] = right.startMs / 1000;
       baseline.replaceChildren(
-        `${corrected ? "ThreeRT CPU 软件离屏 · 12 fps 导出" : captureSource} · ${interval(start)} · `,
-        sourceLink(corrected ?? manifest));
-      pairVideos[0].src = resolveSitePath(corrected?.video ?? current.video);
-      const rightLabel = isWeb ? "Three.js WebGL" : "Flutter Scene WebGL2 · SwiftShader";
+        `${isCamera ? "Three.js WebGL · 原机位 · 12 fps 导出" : corrected ? "ThreeRT CPU 软件离屏 · 12 fps 导出" : captureSource} · ${interval(start)} · `,
+        sourceLink(left ?? manifest));
+      pairVideos[0].setAttribute("aria-label", isCamera ? "Three.js WebGL · 原机位" : "ThreeRT");
+      pairVideos[0].src = videoUrl(left, left?.video ?? current.video);
+      const rightLabel = isCamera ? "Three.js · S4 近似机位（非 Unity 录屏）" : isWeb ? "Three.js WebGL" : "Flutter Scene WebGL2 · SwiftShader";
       reference.replaceChildren(`${rightLabel} · 12 fps 导出 · ${interval(right.startMs)} · `, sourceLink(right));
-      pairVideos[1].setAttribute("aria-label", isWeb ? "Three.js WebGL" : "Flutter Scene");
-      pairVideos[1].src = resolveSitePath(right.video);
+      pairVideos[1].setAttribute("aria-label", rightLabel);
+      pairVideos[1].src = videoUrl(right, right.video);
       for (const [index, clip] of pairVideos.entries()) {
         clip.muted = true;
         clip.currentTime = offsets[index];
       }
     }
     variant?.addEventListener("change", setupPair);
-    rightVariant?.addEventListener("change", setupPair);
+    rightVariant?.addEventListener("change", () => {
+      if (openedFromLink && location.href === incoming.href) {
+        incoming.searchParams.set("compare", rightVariant.value);
+        history.replaceState(history.state, "", incoming);
+      }
+      setupPair();
+    });
     compareButton.addEventListener("click", () => {
       if (!paired.hidden) { resetMedia(); return; }
       resetMedia();
@@ -238,7 +257,7 @@ export async function loadArenaGallery() {
         history.replaceState(history.state, "", incoming);
       }
     }
-    compareButton.textContent = "对照 Flutter Scene";
+    compareButton.textContent = "视频对照";
     playbackNote.textContent = "";
     videoLink.hidden = true;
     video.pause();
