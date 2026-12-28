@@ -183,7 +183,7 @@ async function checkViewport(browser, width, touch) {
   assert.ok(requests.filter(url => url.startsWith(origin)).every(url => url.startsWith(site)));
 
   phase = 126;
-  await closeDialog(page, dialog, () => pageError);
+  await closeDialog(page, dialog, () => pageError, width, false);
   phase = 127;
   await characters.selectOption("");
   await actions.selectOption("");
@@ -219,7 +219,7 @@ async function checkViewport(browser, width, touch) {
     await playAndPause(page, dialog, mp4);
   }
   phase = 132;
-  await closeDialog(page, dialog, () => pageError);
+  await closeDialog(page, dialog, () => pageError, width, true);
   phase = 133;
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   await page.waitForFunction(() => document.activeElement?.classList.contains("arena-gallery-card"));
@@ -248,12 +248,40 @@ async function checkViewport(browser, width, touch) {
   return supportsH264;
 }
 
-async function closeDialog(page, dialog, hasPageError) {
+function closeClickCode(error, width, deepLink) {
+  const message = error instanceof Error ? error.message : "";
+  const expected = [
+    /target (?:page|context|browser).*closed|page has been closed/i,
+    /strict mode violation/i,
+    /waiting for scheduled navigations|waiting for navigation/i,
+    /element is not stable/i,
+    /intercepts pointer events/i,
+    /outside of the viewport/i,
+    /scroll.*failed|failed.*scroll|scrolling into view failed|not attached to the DOM|detached from the DOM/i,
+    /timeout|timed out/i,
+  ];
+  // Playwright can log recovered retries. Its last matching line describes
+  // the terminal obstacle more closely than an earlier failed attempt.
+  const lines = message.split("\n");
+  const details = lines.slice(1).reverse();
+  let category = -1;
+  for (const line of details) {
+    category = expected.findIndex(pattern => pattern.test(line));
+    if (category >= 0) break;
+  }
+  if (category < 0) category = expected.findIndex(pattern => pattern.test(lines[0]));
+  if (category < 0) return 141;
+  const viewport = [320, 390, 1440].indexOf(width);
+  return 143 + (viewport * 2 + Number(deepLink)) * expected.length + category;
+}
+
+async function closeDialog(page, dialog, hasPageError, width, deepLink) {
   const close = dialog.getByRole("button", { name: "关闭", exact: true });
   try {
     await close.click();
   } catch (error) {
-    if (hasPageError()) phase = 137;
+    if (page.isClosed()) phase = closeClickCode(error, width, deepLink);
+    else if (hasPageError()) phase = 137;
     else if (await close.count() !== 1) phase = 138;
     else if (!await close.isVisible() || !await close.isEnabled()) phase = 139;
     else if (await close.evaluate(button => {
@@ -261,7 +289,7 @@ async function closeDialog(page, dialog, hasPageError) {
       const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
       return !button.contains(hit);
     })) phase = 140;
-    else phase = 141;
+    else phase = closeClickCode(error, width, deepLink);
     throw error;
   }
   try {
