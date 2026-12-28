@@ -36,9 +36,9 @@ The GitHub Pages site serves a multi-page, data-driven acceptance portal split b
 
 ### Arena 3D action gallery
 
-The Arena module displays a separate capture set alongside the historical platform comparison. A capture set covers 180 clips across six characters. The gallery identifies the source SHA and capture run and labels the images as ThreeRT software reference renders.
+The Arena module displays a separate capture set alongside the historical platform comparison. Each of the six characters has six standard actions with a loop and a trigger, for 72 entries. Kitsune, Queena, and Stella each add rear, face-to-face, and upper postures at four levels, with one loop and two triggers per level, for another 108 entries. Each of the 180 entries pairs a 540 × 960 PNG with a silent 360 × 640 H.264 MP4 up to 8.5 seconds. The gallery shows the source SHA and capture run and identifies its ThreeRT software reference renders.
 
-On an approved hosted runner, pass a directory containing the 360 reviewed PNG and MP4 files to the importer. Each filename is an action ID without a run prefix. The importer writes the fixed manifest and adds the run prefix to published media paths.
+On an approved hosted runner, confirm the capture run and attempt succeeded for the designated source SHA. Review the 360 media files for publication and pass only those files to the importer. Each filename is an action ID without a run prefix. The importer writes `data/arena-actions.json` and adds the run prefix to published media paths.
 
 ```sh
 node scripts/ingest-arena-actions.mjs --source "$CAPTURES" --pages-data "$PAGES_DATA" \
@@ -48,4 +48,10 @@ node scripts/validate-dashboard.mjs --site "$SITE"
 node scripts/smoke-arena-gallery.mjs "$SITE" /absolute/path/to/node_modules/playwright/index.mjs
 ```
 
-The importer requires `ffprobe` to verify the MP4 streams before publication. Normal Dashboard validation checks the gallery manifest, media references, file signatures, PNG dimensions, and byte limits without a system dependency. The smoke check uses Playwright Chromium and serves the assembled site under its GitHub Pages path on loopback. It checks both mobile and desktop, including actual H.264 playback. If bundled Chromium lacks H.264, the smoke checks the MP4 range response and exits 87. Retry with `ARENA_CHROME_EXECUTABLE` set to the absolute path of the pinned Chrome for Testing binary to verify playback. Each entry requires a 540 × 960 PNG and a silent 360 × 640 H.264 MP4 up to 8.5 seconds. Publish only a complete, validated gallery. The deployed site reads `data/arena-actions.json` while ordinary exploration keeps its existing per-module snapshots.
+The importer uses `ffprobe` to verify video metadata and `ffmpeg` to decode each complete PNG and every frame of each MP4. A malformed, truncated, or empty file prevents ingestion. Dashboard assembly and validation check the gallery manifest, media references, signatures, PNG dimensions, and byte limits without a decoder dependency. Ordinary exploration continues to use the existing per-module snapshots.
+
+The smoke check serves the site under its GitHub Pages path on loopback and exercises overview and module navigation, mobile and desktop layouts, deep links, on-demand loading, and H.264 playback. If Playwright Chromium lacks H.264, the smoke verifies the MP4 range response and exits 87. Retry with `ARENA_CHROME_EXECUTABLE` set to the absolute path of the pinned Chrome for Testing binary to verify playback.
+
+#### Refresh the six-platform comparison
+
+Use the existing `pages-data/modules/arena-3d.json` overlay and `pages-data/media/arena-3d/` directory. Confirm the Web, iOS, macOS, Android, Windows, and Linux jobs succeeded in the same Arena matrix run and attempt for the gallery source SHA. Review both PNG frames per platform and include only allowlisted metrics. Preserve the matrix prefix `<sha12>-<runId>-<attempt>-<platform>` on the PNG names. Add six unique snapshot records with their original capture time and source and update each platform's `latestSnapshotId`. Set `defaultLeft` and `defaultRight` to two records from that matrix. Existing overlay records and the baseline comparison history in `data/modules/arena-3d.json` are retained by assembly. Run the same assembly, validation, and smoke checks before publishing.

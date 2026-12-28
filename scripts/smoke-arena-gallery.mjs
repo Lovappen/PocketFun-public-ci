@@ -42,8 +42,16 @@ const server = createServer((request, response) => {
 await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const site = origin + prefix;
+const linkedAction = site + "games/arena-3d/?action=kitsune-p1-1-1#arena-action-gallery";
 let phase = 81;
 let browser;
+
+function isFirstViewportLink(link) {
+  const { left, right, top, bottom } = link.getBoundingClientRect();
+  const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+  const sticky = document.querySelector(".mobile-topbar")?.getBoundingClientRect().bottom ?? 0;
+  return left >= 0 && right <= innerWidth && top >= sticky && bottom <= innerHeight && link.contains(hit);
+}
 
 async function checkViewport(browser, width, touch) {
   phase = 82;
@@ -56,7 +64,21 @@ async function checkViewport(browser, width, touch) {
   });
   const requests = [];
   page.on("request", request => requests.push(request.url()));
-  await page.goto(site + "games/arena-3d/#arena-action-gallery");
+  await page.goto(site);
+  const overviewCard = page.locator('[data-arena-gallery="true"]');
+  await overviewCard.waitFor();
+  assert.equal(await overviewCard.getAttribute("href"), site + "games/arena-3d/#arena-action-gallery");
+  assert.ok((await overviewCard.locator("img").getAttribute("src")).endsWith("luna-s2-0.png"));
+  assert.match(await overviewCard.innerText(), /180 张截图 · 180 段视频/);
+
+  const overviewEntry = page.locator('.overview-view .hero-actions [data-spa-module="arena-3d"]');
+  assert.equal(await overviewEntry.evaluate(isFirstViewportLink), true);
+  await overviewEntry.click();
+  await page.waitForURL(site + "games/arena-3d/");
+  const entry = page.getByRole("link", { name: "查看全角色动作图集", exact: true });
+  assert.equal(await entry.evaluate(isFirstViewportLink), true);
+  await entry.click();
+  await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   const gallery = page.locator("#arena-action-gallery");
   await gallery.waitFor();
   await page.waitForFunction(() => {
@@ -68,6 +90,7 @@ async function checkViewport(browser, width, touch) {
   });
   const cards = gallery.locator(".arena-gallery-card");
   assert.equal(await cards.count(), 12);
+  assert.equal(await cards.locator('img[loading="lazy"]').count(), 12);
   assert.equal(await gallery.getByRole("heading", { name: "全角色动作图集", exact: true }).count(), 1);
   assert.equal(await gallery.getByRole("combobox", { name: "角色", exact: true }).locator("option").count(), 7);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -98,7 +121,6 @@ async function checkViewport(browser, width, touch) {
   await page.waitForFunction(() => document.querySelector("#arena-action-gallery dialog img").naturalWidth === 540);
   assert.ok(requests.includes(png));
   await dialog.getByRole("button", { name: "复制动作链接", exact: true }).click();
-  const linkedAction = site + "games/arena-3d/?action=kitsune-p1-1-1#arena-action-gallery";
   await page.waitForFunction(expected => globalThis.copiedArenaLink === expected, linkedAction);
   const mp4 = png.replace(/\.png$/, ".mp4");
   const supportsH264 = await page.evaluate(() => Boolean(document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"')));
@@ -119,12 +141,12 @@ async function checkViewport(browser, width, touch) {
   await characters.selectOption("");
   await actions.selectOption("");
   assert.equal(await cards.count(), 180);
+  const farThumbnail = await cards.last().locator("img").getAttribute("src");
+  assert.ok(farThumbnail.endsWith("stella-p3-4-2.png"));
+  assert.equal(requests.includes(farThumbnail), false);
   assert.equal(await page.locator("#sec-visual").count(), 1);
   await page.goto(site);
-  const overviewCard = page.locator('[data-arena-gallery="true"]');
   await overviewCard.waitFor();
-  assert.match(await overviewCard.innerText(), /180 张截图 · 180 段视频/);
-  assert.ok((await overviewCard.locator("img").getAttribute("src")).endsWith("luna-s2-0.png"));
   await overviewCard.click();
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
   await gallery.waitFor();
@@ -138,6 +160,11 @@ async function checkViewport(browser, width, touch) {
   assert.equal(await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href"), png);
   await page.waitForFunction(() => document.querySelector("#arena-action-gallery dialog img").naturalWidth === 540);
   assert.equal(requests.slice(beforeDeepLink).some(url => url.endsWith(".mp4")), false);
+  if (supportsH264) {
+    phase = 84;
+    await playAndPause(page, dialog, mp4);
+    phase = 85;
+  }
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
   await page.waitForURL(site + "games/arena-3d/#arena-action-gallery");
@@ -179,12 +206,11 @@ async function checkChromePlayback() {
     const fallback = await chromium.connect(chrome.wsEndpoint(), { timeout: 5000 });
     const page = await fallback.newPage({ viewport: { width: 390, height: 844 } });
     page.setDefaultTimeout(6000);
-    await page.goto(site + "games/arena-3d/");
+    await page.goto(linkedAction);
     const gallery = page.locator("#arena-action-gallery");
-    await gallery.locator(".arena-gallery-card").first().click();
     const dialog = gallery.getByRole("dialog");
     const png = await dialog.getByRole("link", { name: "打开原图", exact: true }).getAttribute("href");
-    assert.ok(png.startsWith(site + "media/arena-3d/"));
+    assert.ok(png.startsWith(site + "media/arena-3d/") && png.endsWith("kitsune-p1-1-1.png"));
     await playAndPause(page, dialog, png.replace(/\.png$/, ".mp4"));
   } finally {
     try { await chrome?.kill(); }
