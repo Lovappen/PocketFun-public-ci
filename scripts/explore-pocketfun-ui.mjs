@@ -1136,20 +1136,6 @@ async function scanCanvasClickTargets(page, opts = {}) {
               match: (r, g, b) => colorDist(r, g, b, 255, 64, 67) <= 18,
             }),
           );
-        } else if (scanMode === "pink-deep-btn") {
-          raw.push(
-            ...findComponents({
-              tag: "pink-deep-btn",
-              step: 2,
-              bridge: 1,
-              minW: optMinW ?? 48,
-              maxW: optMaxW,
-              minH: optMinH ?? 22,
-              maxH: optMaxH ?? 64,
-              minFill: 0.2,
-              match: (r, g, b) => colorDist(r, g, b, 207, 62, 150) <= 18,
-            }),
-          );
         } else if (scanMode === "login-legal-link") {
           raw.push(
             ...findComponents({
@@ -1765,13 +1751,15 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
         { x: 40, y: 30 },
       ];
 
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let ptIdx = 0;
+  for (let attempt = 0; attempt < 6; attempt++) {
     const beforeBack = await readVisibleTextSet(page);
     if (isAtExpectedRoot(rootTextSet, beforeBack.set)) return true;
-    const pt = backPoints[attempt % backPoints.length];
+    const pt = backPoints[ptIdx % backPoints.length];
     await page.mouse.click(pt.x, pt.y, { delay: 70 });
     const res = await waitUntilPopOrRoot(beforeBack.set, 1250);
     if (res.atRoot) return true;
+    ptIdx = res.changed ? 0 : ptIdx + 1;
   }
 
   // Final recovery: re-click current bottom tab
@@ -1845,9 +1833,16 @@ async function main() {
 
       const shellMod = ensureMod("app-shell");
       const canvas = page.locator("#pocket");
-      const bounds = await canvas.boundingBox();
+      let bounds = await canvas.boundingBox();
 
       const capturedSceneKeys = new Set();
+
+      const hasUiStateChanged = (beforeText, beforeFrame, afterText, afterFrame) => {
+        const diff = diffTextSets(beforeText.set, afterText.set);
+        if (diff.added.length > 0 || diff.removed.length > 0) return true;
+        const frameDiff = diffCanvasFrames(beforeFrame, afterFrame);
+        return Number.isFinite(frameDiff.totalDiffs) && frameDiff.totalDiffs >= 6;
+      };
 
       const recordSceneCapture = async (moduleId, sceneKey, label, errorsDelta = 0) => {
         const key = `${moduleId}:${sceneKey}`;
@@ -1927,6 +1922,48 @@ async function main() {
         const by = bounds?.y ?? 0;
         const bw = bounds?.width ?? VIEWPORT.width;
 
+        const hasOpenLegalModal = (list) =>
+          listHasKeyword(list, "元力 FUN 用户协议") || listHasKeyword(list, "元力 FUN 隐私政策");
+
+        const closeOpenLegalModalIfAny = async () => {
+          let cur = await readVisibleTextSet(page);
+          if (!hasOpenLegalModal(cur.list)) return;
+          const closeBtns = await scanCanvasClickTargets(page, {
+            mode: "primary-btn",
+            minY: 360,
+            maxY: VIEWPORT.height - 16,
+          });
+          if (closeBtns.length > 0) {
+            const closePt = closeBtns[closeBtns.length - 1];
+            await page.mouse.click(closePt.x, closePt.y, { delay: 80 });
+          } else {
+            await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
+          }
+          await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+          for (let retry = 0; retry < 2; retry++) {
+            cur = await readVisibleTextSet(page);
+            if (!hasOpenLegalModal(cur.list)) break;
+            await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
+            await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+          }
+        };
+
+        const locateWideRgb = async (spec, fallbackPt, timeoutMs = 2_000) => {
+          const immediate = await page.evaluate(readCanvasCheck, spec).catch(() => false);
+          if (immediate && typeof immediate.x === "number" && typeof immediate.y === "number") {
+            return immediate;
+          }
+          try {
+            const h = await page.waitForFunction(readCanvasCheck, spec, { timeout: timeoutMs });
+            const pt = await h.jsonValue();
+            await h.dispose();
+            if (pt && typeof pt.x === "number" && typeof pt.y === "number") return pt;
+          } catch {
+            // Fall back to cached coordinates
+          }
+          return fallbackPt;
+        };
+
         // 1a-i. Capture legal document modals (《用户协议》 & 《隐私政策》) and close each cleanly.
         try {
           const relAgreeY = Math.round(agreePt.y - by);
@@ -1963,37 +2000,40 @@ async function main() {
 
           for (const flow of legalFlows) {
             const errBefore = sysErrors;
-            await page.mouse.click(flow.pt.x, flow.pt.y, { delay: 80 });
-            await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-            const cur = await readVisibleTextSet(page);
-            if (listHasKeyword(cur.list, flow.expectedText)) {
-              await recordSceneCapture("login", flow.stateKey, flow.label, sysErrors - errBefore);
-              // Close via bottom primary CTA ("我已了解") or top scrim.
-              const closeBtns = await scanCanvasClickTargets(page, {
-                mode: "primary-btn",
-                minY: 360,
-                maxY: VIEWPORT.height - 16,
-              });
-              if (closeBtns.length > 0) {
-                await page.mouse.click(closeBtns[closeBtns.length - 1].x, closeBtns[closeBtns.length - 1].y, { delay: 80 });
-              } else {
-                await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
-              }
+            try {
+              await page.mouse.click(flow.pt.x, flow.pt.y, { delay: 80 });
               await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-              const afterClose = await readVisibleTextSet(page);
-              if (listHasKeyword(afterClose.list, flow.expectedText)) {
-                await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, flow.expectedText)) {
+                await recordSceneCapture("login", flow.stateKey, flow.label, sysErrors - errBefore);
+              } else if (
+                listHasKeyword(cur.list, "元力 FUN 用户协议") &&
+                !capturedSceneKeys.has("login:login_terms_modal")
+              ) {
+                await recordSceneCapture(
+                  "login",
+                  "login_terms_modal",
+                  "登录准入页 · 用户协议全文弹窗",
+                  sysErrors - errBefore,
+                );
+              } else if (
+                listHasKeyword(cur.list, "元力 FUN 隐私政策") &&
+                !capturedSceneKeys.has("login:login_privacy_modal")
+              ) {
+                await recordSceneCapture(
+                  "login",
+                  "login_privacy_modal",
+                  "登录准入页 · 隐私政策全文弹窗",
+                  sysErrors - errBefore,
+                );
               }
+            } finally {
+              await closeOpenLegalModalIfAny().catch(() => {});
             }
           }
         } catch {
           // Non-fatal: ensure no legal modal remains open before proceeding to login
-          const check = await readVisibleTextSet(page);
-          if (listHasKeyword(check.list, "元力 FUN 用户协议") || listHasKeyword(check.list, "元力 FUN 隐私政策")) {
-            await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
-            await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-          }
+          await closeOpenLegalModalIfAny().catch(() => {});
         }
 
         // 1a-ii. Switch to email login mode ("切换邮箱验证码登录"), capture, and toggle back.
@@ -2027,24 +2067,67 @@ async function main() {
         }
 
         // 1a-iii. Check mandatory privacy agreement and capture `login_agreement_checked`.
+        await closeOpenLegalModalIfAny().catch(() => {});
         const agreeErrBefore = sysErrors;
-        await page.mouse.click(agreePt.x, agreePt.y, { delay: 80 });
-        await page.waitForFunction(async () =>
-          ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
-            (n) => n.text === "已同意《用户协议》与《隐私政策》",
-          ),
-        );
-        loginMod.actionsExecuted++;
+        let preAgree = await readVisibleTextSet(page);
+        if (!listHasKeyword(preAgree.list, "已同意《用户协议》与《隐私政策》")) {
+          const liveAgreePt = await locateWideRgb(
+            { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+            agreePt,
+          );
+          await page.mouse.click(liveAgreePt.x, liveAgreePt.y, { delay: 80 });
+          loginMod.actionsExecuted++;
+          const agreed = await page
+            .waitForFunction(
+              async () =>
+                ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+                  (n) => n.text === "已同意《用户协议》与《隐私政策》",
+                ),
+              undefined,
+              { timeout: 3_500 },
+            )
+            .then(() => true)
+            .catch(() => false);
+          if (!agreed) {
+            await closeOpenLegalModalIfAny().catch(() => {});
+            preAgree = await readVisibleTextSet(page);
+            if (!listHasKeyword(preAgree.list, "已同意《用户协议》与《隐私政策》")) {
+              const retryAgreePt = await locateWideRgb(
+                { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+                agreePt,
+              );
+              await page.mouse.click(Math.max(bx + 36, retryAgreePt.x - 80), retryAgreePt.y, { delay: 80 });
+              await page
+                .waitForFunction(
+                  async () =>
+                    ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+                      (n) => n.text === "已同意《用户协议》与《隐私政策》",
+                    ),
+                  undefined,
+                  { timeout: 3_000 },
+                )
+                .catch(() => {});
+            }
+          }
+        }
         await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
-        await recordSceneCapture(
-          "login",
-          "login_agreement_checked",
-          "登录准入页 · 已勾选合规协议可登录态",
-          sysErrors - agreeErrBefore,
-        );
+        const afterAgree = await readVisibleTextSet(page);
+        if (listHasKeyword(afterAgree.list, "已同意《用户协议》与《隐私政策》")) {
+          await recordSceneCapture(
+            "login",
+            "login_agreement_checked",
+            "登录准入页 · 已勾选合规协议可登录态",
+            sysErrors - agreeErrBefore,
+          );
+        }
 
         // 1a-iv. Enter 5-Tab offline preview shell.
-        await page.mouse.click(enterPt.x, enterPt.y, { delay: 80 });
+        await closeOpenLegalModalIfAny().catch(() => {});
+        const liveEnterPt = await locateWideRgb(
+          { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
+          enterPt,
+        );
+        await page.mouse.click(liveEnterPt.x, liveEnterPt.y, { delay: 80 });
         loginMod.actionsExecuted++;
         // Allow 280ms AnimatedLoginGate exit transition to complete cleanly.
         await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
@@ -2189,11 +2272,25 @@ async function main() {
                   }
                   await dismissModalViaScrim("筛选条件");
                 }
+                const afterFilter = await readVisibleTextSet(page);
+                if (!listHasKeyword(afterFilter.list, "PUBLIC WAVES")) {
+                  if (listHasKeyword(afterFilter.list, "筛选条件")) {
+                    await dismissModalViaScrim("筛选条件");
+                  }
+                  const recheckFilter = await readVisibleTextSet(page);
+                  if (!listHasKeyword(recheckFilter.list, "PUBLIC WAVES")) {
+                    if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
+                  }
+                }
               }
             }
 
             // 2. My Waves subpage ("我的波形管理" is the leftmost #351B6B button in the top action row)
-            if (withinBudget() && !capturedSceneKeys.has("wave-square:wave_square_my_waves")) {
+            if (
+              withinBudget() &&
+              !capturedSceneKeys.has("wave-square:wave_square_my_waves") &&
+              listHasKeyword((await readVisibleTextSet(page)).list, "PUBLIC WAVES")
+            ) {
               const softBtns = await scanCanvasClickTargets(page, {
                 mode: "primary-soft-btn",
                 minY: 110,
@@ -2209,15 +2306,19 @@ async function main() {
                   if (await recordSceneCapture("wave-square", "wave_square_my_waves", "波形广场 · 我的波形管理", sysErrors - errBefore)) {
                     subCaptured++;
                   }
-                  await popOneLevel("PUBLIC WAVES");
+                  if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
                 } else if (!listHasKeyword(cur.list, "PUBLIC WAVES")) {
-                  await popOneLevel("PUBLIC WAVES");
+                  if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
                 }
               }
             }
 
             // 3. Wave Detail subpage ("详情试玩" is the first #7E36FF button below the tab row)
-            if (withinBudget() && !capturedSceneKeys.has("wave-square:wave_square_detail")) {
+            if (
+              withinBudget() &&
+              !capturedSceneKeys.has("wave-square:wave_square_detail") &&
+              listHasKeyword((await readVisibleTextSet(page)).list, "PUBLIC WAVES")
+            ) {
               const detailBtns = await scanCanvasClickTargets(page, {
                 mode: "primary-btn",
                 minY: 310,
@@ -2225,6 +2326,7 @@ async function main() {
               });
               for (const btn of detailBtns.slice(0, 2)) {
                 if (!withinBudget()) break;
+                if (!listHasKeyword((await readVisibleTextSet(page)).list, "PUBLIC WAVES")) break;
                 const errBefore = sysErrors;
                 await page.mouse.click(btn.x, btn.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
@@ -2235,6 +2337,8 @@ async function main() {
                   }
                   await popOneLevel("PUBLIC WAVES");
                   break;
+                } else if (!listHasKeyword(cur.list, "PUBLIC WAVES")) {
+                  if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
                 }
               }
             }
@@ -2412,11 +2516,24 @@ async function main() {
                   subtlePills.length > 0
                     ? subtlePills[0]
                     : { x: allPill.x + allPill.w / 2 + 38, y: allPill.y };
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
                 const errBefore = sysErrors;
                 await page.mouse.click(ownedTarget.x, ownedTarget.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                if (await recordSceneCapture("cosmetic-mall", "cosmetic_mall_tab_mine", "装扮商城 · 我的已拥有装扮筛选", sysErrors - errBefore)) {
-                  subCaptured++;
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "cosmetic-mall",
+                      "cosmetic_mall_tab_mine",
+                      "装扮商城 · 我的已拥有装扮筛选",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
                 }
                 // Restore "全部状态" so full catalog & item detail render below
                 await page.mouse.click(allPill.x, allPill.y, { delay: 80 });
@@ -2633,11 +2750,24 @@ async function main() {
                 maxH: 44,
               });
               if (chPills.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
                 const errBefore = sysErrors;
                 await page.mouse.click(chPills[0].x, chPills[0].y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                if (await recordSceneCapture("intelligence-agency", "intelligence_channel_tabs", "元力情报局 · 频道分类切换态", sysErrors - errBefore)) {
-                  subCaptured++;
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "intelligence-agency",
+                      "intelligence_channel_tabs",
+                      "元力情报局 · 频道分类切换态",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
                 }
               }
             }
@@ -2667,6 +2797,19 @@ async function main() {
                     await page.mouse.click(closeBtns[0].x, closeBtns[0].y, { delay: 80 });
                     await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
                   }
+                  let afterClose = await readVisibleTextSet(page);
+                  if (listHasKeyword(afterClose.list, "安全 WebView 容器") && closeBtns.length > 1) {
+                    const lastClose = closeBtns[closeBtns.length - 1];
+                    await page.mouse.click(lastClose.x, lastClose.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                    afterClose = await readVisibleTextSet(page);
+                  }
+                  if (listHasKeyword(afterClose.list, "安全 WebView 容器")) {
+                    const dismissed = await dismissModalViaScrim("安全 WebView 容器");
+                    if (!dismissed) {
+                      await popOneLevel("元力情报局");
+                    }
+                  }
                 }
               }
             }
@@ -2679,6 +2822,7 @@ async function main() {
                 maxY: 140,
               });
               for (const pill of pills) {
+                if (!withinBudget()) break;
                 const errBefore = sysErrors;
                 await page.mouse.click(pill.x, pill.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
@@ -2706,6 +2850,7 @@ async function main() {
               let onFireSparkList = listHasKeyword((await readVisibleTextSet(page)).list, "花火视频 · 波形同步流");
               if (!onFireSparkList) {
                 for (const pill of [...pills].reverse()) {
+                  if (!withinBudget()) break;
                   const errBefore = sysErrors;
                   await page.mouse.click(pill.x, pill.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
@@ -2729,12 +2874,18 @@ async function main() {
 
                   // Ensure we are back on Fire Spark video list before clicking next item
                   if (!listHasKeyword((await readVisibleTextSet(page)).list, "花火视频 · 波形同步流")) {
-                    const topPills = await scanCanvasClickTargets(page, { mode: "sub-tabs", minY: 56, maxY: 140 });
-                    if (topPills.length > 0) {
-                      const lastPill = topPills[topPills.length - 1];
-                      await page.mouse.click(lastPill.x, lastPill.y, { delay: 80 });
-                      await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                    const poppedToList = await popOneLevel("花火视频 · 波形同步流");
+                    if (!poppedToList) {
+                      const topPills = await scanCanvasClickTargets(page, { mode: "sub-tabs", minY: 56, maxY: 140 });
+                      if (topPills.length > 0) {
+                        const lastPill = topPills[topPills.length - 1];
+                        await page.mouse.click(lastPill.x, lastPill.y, { delay: 80 });
+                        await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                      }
                     }
+                  }
+                  if (!listHasKeyword((await readVisibleTextSet(page)).list, "花火视频 · 波形同步流")) {
+                    break;
                   }
 
                   const playBtns = await scanCanvasClickTargets(page, {
@@ -2783,12 +2934,25 @@ async function main() {
                 maxY: 460,
               });
               if (editBtns.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
                 const errBefore = sysErrors;
                 await page.mouse.click(editBtns[0].x, editBtns[0].y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "有未保存更改") || listHasKeyword(cur.list, "我的 · 个人资料")) {
-                  if (await recordSceneCapture("tab-profile", "profile_edit_info", "我的 · 个人资料编辑页", sysErrors - errBefore)) {
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (
+                  listHasKeyword(afterText.list, "有未保存更改") ||
+                  hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)
+                ) {
+                  if (
+                    await recordSceneCapture(
+                      "tab-profile",
+                      "profile_edit_info",
+                      "我的 · 个人资料编辑页",
+                      sysErrors - errBefore,
+                    )
+                  ) {
                     subCaptured++;
                   }
                 }
@@ -2841,11 +3005,24 @@ async function main() {
                 maxH: 46,
               });
               if (catPills.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
                 const errBefore = sysErrors;
                 await page.mouse.click(catPills[0].x, catPills[0].y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                if (await recordSceneCapture("message-center", "message_center_system_list", "消息中心 · 系统公告通知列表", sysErrors - errBefore)) {
-                  subCaptured++;
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "message-center",
+                      "message_center_system_list",
+                      "消息中心 · 系统公告通知列表",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
                 }
               }
             }
@@ -2951,11 +3128,24 @@ async function main() {
                 maxH: 46,
               });
               if (profPills.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
                 const errBefore = sysErrors;
                 await page.mouse.click(profPills[0].x, profPills[0].y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                if (await recordSceneCapture("character-summon", "character_summon_angel_profile", "元梦天使 · 角色详情与档案面板", sysErrors - errBefore)) {
-                  subCaptured++;
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "character-summon",
+                      "character_summon_angel_profile",
+                      "元梦天使 · 角色详情与档案面板",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
                 }
               }
             }
@@ -2967,6 +3157,8 @@ async function main() {
 
         return subCaptured;
       };
+
+      let needsSystemUiReload = false;
 
       const exploreRootTabStates = async (tab, rootSnap) => {
         const bx = bounds?.x ?? 0;
@@ -2986,13 +3178,23 @@ async function main() {
                 if (await recordSceneCapture("tab-devices", "devices_segment_gym", "设备 Tab · 训练分段选中态", sysErrors - errBefore)) {
                   rootExtras++;
                 }
-                const ctrlErrBefore = sysErrors;
-                await page.mouse.click(bx + 38, by + 30, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                const backCtrl = await readVisibleTextSet(page);
-                if (listHasKeyword(backCtrl.list, "元力榜")) {
-                  if (await recordSceneCapture("tab-devices", "devices_segment_control", "设备 Tab · 遥控分段选中态", sysErrors - ctrlErrBefore)) {
-                    rootExtras++;
+                for (const ctrlX of [38, 44, 30]) {
+                  const ctrlErrBefore = sysErrors;
+                  await page.mouse.click(bx + ctrlX, by + 30, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const backCtrl = await readVisibleTextSet(page);
+                  if (listHasKeyword(backCtrl.list, "元力榜")) {
+                    if (
+                      await recordSceneCapture(
+                        "tab-devices",
+                        "devices_segment_control",
+                        "设备 Tab · 遥控分段选中态",
+                        sysErrors - ctrlErrBefore,
+                      )
+                    ) {
+                      rootExtras++;
+                    }
+                    break;
                   }
                 }
                 break;
@@ -3010,7 +3212,8 @@ async function main() {
                   rootExtras++;
                 }
               }
-              await returnToRootTab(page, bounds, tab, rootSnap.set);
+              const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+              if (!returned) needsSystemUiReload = true;
             }
           } else if (tab.key === "tab_square") {
             // 1. Capture active "视频" segment state
@@ -3033,8 +3236,17 @@ async function main() {
                   await page.mouse.click(bx + bw - 54, by + resetY, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
                   const afterReset = await readVisibleTextSet(page);
-                  if (!listHasKeyword(afterReset.list, "重置筛选")) break;
+                  if (!listHasKeyword(afterReset.list, "重置筛选")) {
+                    if (!isAtExpectedRoot(rootSnap.set, afterReset.set)) {
+                      const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                      if (!returned) needsSystemUiReload = true;
+                    }
+                    break;
+                  }
                 }
+              } else if (!isAtExpectedRoot(rootSnap.set, cur.set)) {
+                const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                if (!returned) needsSystemUiReload = true;
               }
             }
           } else if (tab.key === "tab_universe") {
@@ -3053,7 +3265,8 @@ async function main() {
             }
           }
         } catch {
-          await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => {});
+          const returned = await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => false);
+          if (!returned) needsSystemUiReload = true;
         }
         return rootExtras;
       };
@@ -3072,32 +3285,52 @@ async function main() {
           .catch(() => false);
         if (!shown) return;
         await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-        const agreeH = await page.waitForFunction(
-          readCanvasCheck,
-          { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
-          { timeout: 10_000 },
-        );
-        const agreeP = await agreeH.jsonValue();
-        await agreeH.dispose();
-        await page.mouse.click(agreeP.x, agreeP.y, { delay: 80 });
-        await page.waitForFunction(async () =>
-          ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
-            (n) => n.text === "已同意《用户协议》与《隐私政策》",
-          ),
-        );
-        const enterH = await page.waitForFunction(
-          readCanvasCheck,
-          { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
-          { timeout: 10_000 },
-        );
-        const enterP = await enterH.jsonValue();
-        await enterH.dispose();
-        await page.mouse.click(enterP.x, enterP.y, { delay: 80 });
-        await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
+        const curGate = await readVisibleTextSet(page);
+        if (!listHasKeyword(curGate.list, "已同意《用户协议》与《隐私政策》")) {
+          const agreeH = await page
+            .waitForFunction(
+              readCanvasCheck,
+              { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+              { timeout: 10_000 },
+            )
+            .catch(() => null);
+          if (agreeH) {
+            const agreeP = await agreeH.jsonValue();
+            await agreeH.dispose();
+            if (agreeP && typeof agreeP.x === "number") {
+              await page.mouse.click(agreeP.x, agreeP.y, { delay: 80 });
+              await page
+                .waitForFunction(
+                  async () =>
+                    ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+                      (n) => n.text === "已同意《用户协议》与《隐私政策》",
+                    ),
+                  undefined,
+                  { timeout: 4_000 },
+                )
+                .catch(() => {});
+            }
+          }
+        }
+        const enterH = await page
+          .waitForFunction(
+            readCanvasCheck,
+            { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
+            { timeout: 10_000 },
+          )
+          .catch(() => null);
+        if (enterH) {
+          const enterP = await enterH.jsonValue();
+          await enterH.dispose();
+          if (enterP && typeof enterP.x === "number") {
+            await page.mouse.click(enterP.x, enterP.y, { delay: 80 });
+            await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
+          }
+        }
       };
 
-      const recoverSystemUiIfNavigatedAway = async (tabIndex) => {
-        if (page.url().includes("/cn.lovappen.pocketfun/")) return false;
+      const recoverSystemUiIfNavigatedAway = async (tabIndex, forceReload = false) => {
+        if (!forceReload && page.url().includes("/cn.lovappen.pocketfun/")) return false;
         const r = await page.goto(`${origin}/cn.lovappen.pocketfun/`);
         if (!r?.ok()) return true;
         await page.waitForFunction(() => document.documentElement.dataset.ready === "true" && !!window.testRuntime);
@@ -3105,6 +3338,7 @@ async function main() {
         await page.waitForTimeout(350);
         await passOfflineLoginGateIfShown();
         const b = await canvas.boundingBox();
+        if (b) bounds = b;
         if (tabIndex > 0 && b) {
           const tx = 8 + ((tabIndex + 0.5) * (b.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x: tx, y: b.height - 27 } });
@@ -3114,9 +3348,10 @@ async function main() {
       };
 
       for (const tab of TAB_ROUTES) {
-        await recoverSystemUiIfNavigatedAway(tab.index);
+        const reloaded = await recoverSystemUiIfNavigatedAway(tab.index, needsSystemUiReload);
+        if (reloaded) needsSystemUiReload = false;
         const errorsBeforeTab = sysErrors;
-        if (tab.index > 0 && bounds) {
+        if (!reloaded && tab.index > 0 && bounds) {
           const x = 8 + ((tab.index + 0.5) * (bounds.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x, y: bounds.height - 27 } });
           await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
@@ -3148,6 +3383,10 @@ async function main() {
         const allExpectedDone = () => expectedForTab.every((k) => capturedSceneKeys.has(k));
         const rootSnap = await readVisibleTextSet(page);
         let capturedOnTab = await exploreRootTabStates(tab, rootSnap);
+        if (needsSystemUiReload) {
+          const reloadedMidTab = await recoverSystemUiIfNavigatedAway(tab.index, true);
+          if (reloadedMidTab) needsSystemUiReload = false;
+        }
         const tabStartMs = Date.now();
         let scannedTotal = 0;
         let attempts = 0;
@@ -3211,6 +3450,7 @@ async function main() {
                   const recovered = await returnToRootTab(page, bounds, tab, rootSnap.set);
                   if (!recovered || tab.key === "tab_universe") {
                     tabAborted = true;
+                    needsSystemUiReload = true;
                     break;
                   }
                   continue;
@@ -3261,6 +3501,7 @@ async function main() {
                 const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
                 if (!returned) {
                   tabAborted = true;
+                  needsSystemUiReload = true;
                   break;
                 }
               } catch {
@@ -3268,6 +3509,7 @@ async function main() {
                 const returned = await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => false);
                 if (!returned) {
                   tabAborted = true;
+                  needsSystemUiReload = true;
                   break;
                 }
               }
@@ -3321,12 +3563,14 @@ async function main() {
                   ) {
                     capturedOnTab++;
                   }
-                  await returnToRootTab(page, bounds, tab, rootSnap.set);
+                  const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                  if (!returned) needsSystemUiReload = true;
                   break;
                 }
               }
             } catch {
-              await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => {});
+              const returned = await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => false);
+              if (!returned) needsSystemUiReload = true;
             }
           }
           console.log(
