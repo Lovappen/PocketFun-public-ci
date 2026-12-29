@@ -365,7 +365,7 @@ function enrichPageStateInventory(invMod, snapshots = [], { hasPagesData = false
         capturedStateCount++;
         pageCaptured++;
       } else {
-        if (st.priority === "p0") {
+        if (String(st.priority || "").toLowerCase() === "p0") {
           missingP0Count++;
           pageMissingP0++;
         }
@@ -430,6 +430,269 @@ function enrichPageStateInventory(invMod, snapshots = [], { hasPagesData = false
     liveCapturedStates,
     missingStates,
     pages,
+  };
+}
+
+const QA_CATEGORY_PRIORITY = {
+  "app-tab": 0,
+  feature: 1,
+  workspace: 2,
+  game: 3,
+};
+
+function computeQaSummaryFromAudits(sceneAudits) {
+  if (!sceneAudits || typeof sceneAudits !== "object" || Array.isArray(sceneAudits)) {
+    return null;
+  }
+  const entries = Object.values(sceneAudits).filter((a) => a && typeof a === "object" && !Array.isArray(a));
+  const totalScenes = entries.length;
+  if (totalScenes === 0) return null;
+  let passedScenes = 0;
+  let edgeBleedCount = 0;
+  let dirtyTextCount = 0;
+  let narrowOverflowCount = 0;
+  for (const a of entries) {
+    if (a.passed === true) passedScenes++;
+    if (a.edgeBleedDetected === true) edgeBleedCount++;
+    if (Number.isInteger(a.dirtyCount) && a.dirtyCount > 0) dirtyTextCount += a.dirtyCount;
+    if (a.narrowViewportSafe === false) narrowOverflowCount++;
+  }
+  const failedScenes = totalScenes - passedScenes;
+  return {
+    totalScenes,
+    passedScenes,
+    failedScenes,
+    edgeBleedCount,
+    dirtyTextCount,
+    narrowOverflowCount,
+    qaPassRate: Math.round((passedScenes / totalScenes) * 100),
+  };
+}
+
+function resolveModuleQaSummary(mod) {
+  const raw = mod?.exploration?.qaSummary;
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && Number.isInteger(raw.totalScenes) && raw.totalScenes > 0) {
+    const totalScenes = raw.totalScenes;
+    const passedScenes = Math.min(totalScenes, Number.isInteger(raw.passedScenes) && raw.passedScenes >= 0 ? raw.passedScenes : 0);
+    const failedScenes = totalScenes - passedScenes;
+    const edgeBleedCount = Math.min(totalScenes, Number.isInteger(raw.edgeBleedCount) && raw.edgeBleedCount >= 0 ? raw.edgeBleedCount : 0);
+    const dirtyTextCount = Number.isInteger(raw.dirtyTextCount) && raw.dirtyTextCount >= 0 ? raw.dirtyTextCount : 0;
+    const narrowOverflowCount = Math.min(totalScenes, Number.isInteger(raw.narrowOverflowCount) && raw.narrowOverflowCount >= 0 ? raw.narrowOverflowCount : 0);
+    return {
+      totalScenes,
+      passedScenes,
+      failedScenes,
+      edgeBleedCount,
+      dirtyTextCount,
+      narrowOverflowCount,
+      qaPassRate: Math.round((passedScenes / totalScenes) * 100),
+    };
+  }
+  for (const snap of mod?.snapshots || []) {
+    const computed = computeQaSummaryFromAudits(snap?.sceneAudits);
+    if (computed) return computed;
+  }
+  return null;
+}
+
+function computeReadinessGrade({
+  p0CoveragePct,
+  stateCoveragePct,
+  pageAlignmentPct,
+  visualQaPassRate = null,
+  uiParityStatus = null,
+  errorCount = 0,
+}) {
+  const hasVisual = typeof visualQaPassRate === "number" && Number.isFinite(visualQaPassRate);
+  const visualOk = (!hasVisual || visualQaPassRate >= 95) && errorCount === 0;
+  const visualAcceptable = !hasVisual || visualQaPassRate >= 80;
+  const visualNotBroken = !hasVisual || visualQaPassRate >= 50;
+
+  if (
+    p0CoveragePct >= 95 &&
+    stateCoveragePct >= 85 &&
+    pageAlignmentPct >= 90 &&
+    visualOk &&
+    (uiParityStatus === null || uiParityStatus === "aligned")
+  ) {
+    return "A";
+  }
+  if (
+    p0CoveragePct >= 80 &&
+    stateCoveragePct >= 60 &&
+    pageAlignmentPct >= 70 &&
+    visualAcceptable &&
+    (uiParityStatus === null || uiParityStatus !== "wireframe")
+  ) {
+    return "B";
+  }
+  if ((p0CoveragePct >= 40 || stateCoveragePct >= 40) && visualNotBroken) {
+    return "C";
+  }
+  return "D";
+}
+
+function buildModuleQaGate(mod, pageStateInventory, { moduleName } = {}) {
+  if (!pageStateInventory || typeof pageStateInventory !== "object") return null;
+
+  let p0RequiredCount = 0;
+  let p0CapturedCount = 0;
+  const missingP0Report = [];
+  const resolvedModuleName = String(moduleName || mod.shortTitle || mod.title || mod.id);
+
+  for (const page of pageStateInventory.pages || []) {
+    for (const st of page.states || []) {
+      const isP0 = String(st.priority || "").toLowerCase() === "p0";
+      if (!isP0) continue;
+      p0RequiredCount++;
+      if (st.captured) {
+        p0CapturedCount++;
+      } else {
+        missingP0Report.push({
+          moduleId: mod.id,
+          moduleName: resolvedModuleName,
+          pageId: page.pageId,
+          pageName: page.title || page.name || page.pageId,
+          stateKey: st.stateKey,
+          label: st.label || st.stateKey,
+        });
+      }
+    }
+  }
+
+  const missingP0Count = p0RequiredCount - p0CapturedCount;
+  const p0CoveragePct = p0RequiredCount > 0 ? Math.round((p0CapturedCount / p0RequiredCount) * 100) : 100;
+  const stateCoveragePct = pageStateInventory.stateCoveragePct;
+  const pageAlignmentPct = pageStateInventory.pageAlignmentPct;
+
+  const qaSum = resolveModuleQaSummary(mod);
+  const auditedScenes = qaSum ? qaSum.totalScenes : 0;
+  const passedScenes = qaSum ? qaSum.passedScenes : 0;
+  const failedScenes = qaSum ? qaSum.failedScenes : 0;
+  const edgeBleedCount = qaSum ? qaSum.edgeBleedCount : 0;
+  const dirtyTextCount = qaSum ? qaSum.dirtyTextCount : 0;
+  const narrowOverflowCount = qaSum ? qaSum.narrowOverflowCount : 0;
+  const visualQaPassRate = auditedScenes > 0 ? Math.round((passedScenes / auditedScenes) * 100) : null;
+  const errorCount =
+    Number.isInteger(mod?.exploration?.errorCount) && mod.exploration.errorCount >= 0
+      ? mod.exploration.errorCount
+      : failedScenes;
+
+  const readinessGrade = computeReadinessGrade({
+    p0CoveragePct,
+    stateCoveragePct,
+    pageAlignmentPct,
+    visualQaPassRate,
+    uiParityStatus: pageStateInventory.uiParityStatus || null,
+    errorCount,
+  });
+
+  return {
+    stateCoveragePct,
+    p0CoveragePct,
+    pageAlignmentPct,
+    visualQaPassRate,
+    readinessGrade,
+    p0RequiredCount,
+    p0CapturedCount,
+    missingP0Count,
+    auditedScenes,
+    passedScenes,
+    failedScenes,
+    edgeBleedCount,
+    dirtyTextCount,
+    narrowOverflowCount,
+    errorCount,
+    missingP0Report,
+  };
+}
+
+function buildOverviewQaGate(uiModuleEntries = []) {
+  let totalFunAppPages = 0;
+  let totalPocketFunPages = 0;
+  let totalRequiredStates = 0;
+  let totalCapturedStates = 0;
+  let p0RequiredCount = 0;
+  let p0CapturedCount = 0;
+  let auditedScenes = 0;
+  let passedScenes = 0;
+  let failedScenes = 0;
+  let edgeBleedCount = 0;
+  let dirtyTextCount = 0;
+  let narrowOverflowCount = 0;
+  let errorCount = 0;
+  const gradeBreakdown = { A: 0, B: 0, C: 0, D: 0 };
+
+  const gapBuckets = [];
+  for (const entry of uiModuleEntries) {
+    const psi = entry?.pageStateInventory;
+    const qg = entry?.qaGate;
+    if (!psi || !qg) continue;
+    totalFunAppPages += psi.funappPageCount;
+    totalPocketFunPages += psi.pocketfunPageCount;
+    totalRequiredStates += psi.requiredStateCount;
+    totalCapturedStates += psi.capturedStateCount;
+    p0RequiredCount += qg.p0RequiredCount;
+    p0CapturedCount += qg.p0CapturedCount;
+    auditedScenes += qg.auditedScenes;
+    passedScenes += qg.passedScenes;
+    failedScenes += qg.failedScenes;
+    edgeBleedCount += qg.edgeBleedCount;
+    dirtyTextCount += qg.dirtyTextCount;
+    narrowOverflowCount += qg.narrowOverflowCount;
+    errorCount += qg.errorCount;
+    if (Object.hasOwn(gradeBreakdown, qg.readinessGrade)) {
+      gradeBreakdown[qg.readinessGrade]++;
+    }
+    if (Array.isArray(qg.missingP0Report) && qg.missingP0Report.length > 0) {
+      gapBuckets.push({
+        id: entry.id,
+        categoryRank: QA_CATEGORY_PRIORITY[entry.category] ?? 99,
+        missingP0Count: qg.missingP0Count,
+        items: qg.missingP0Report,
+      });
+    }
+  }
+
+  gapBuckets.sort((a, b) => {
+    if (a.categoryRank !== b.categoryRank) return a.categoryRank - b.categoryRank;
+    if (b.missingP0Count !== a.missingP0Count) return b.missingP0Count - a.missingP0Count;
+    return String(a.id).localeCompare(String(b.id));
+  });
+
+  const missingP0Report = gapBuckets.flatMap((b) => b.items);
+  const missingP0Count = p0RequiredCount - p0CapturedCount;
+  const stateCoveragePct = totalRequiredStates > 0 ? Math.round((totalCapturedStates / totalRequiredStates) * 100) : 100;
+  const p0CoveragePct = p0RequiredCount > 0 ? Math.round((p0CapturedCount / p0RequiredCount) * 100) : 100;
+  const pageAlignmentPct = totalFunAppPages > 0 ? Math.min(100, Math.round((totalPocketFunPages / totalFunAppPages) * 100)) : 100;
+  const visualQaPassRate = auditedScenes > 0 ? Math.round((passedScenes / auditedScenes) * 100) : null;
+  const readinessGrade = computeReadinessGrade({
+    p0CoveragePct,
+    stateCoveragePct,
+    pageAlignmentPct,
+    visualQaPassRate,
+    uiParityStatus: null,
+    errorCount,
+  });
+
+  return {
+    stateCoveragePct,
+    p0CoveragePct,
+    pageAlignmentPct,
+    visualQaPassRate,
+    readinessGrade,
+    p0RequiredCount,
+    p0CapturedCount,
+    missingP0Count,
+    auditedScenes,
+    passedScenes,
+    failedScenes,
+    edgeBleedCount,
+    dirtyTextCount,
+    narrowOverflowCount,
+    errorCount,
+    gradeBreakdown,
+    missingP0Report,
   };
 }
 
@@ -498,6 +761,7 @@ function main() {
   }
 
   const overviewModules = [];
+  const uiQaEntries = [];
   let totalProgress = 0;
   let acceptedCount = 0;
   let readyForQaCount = 0;
@@ -618,6 +882,21 @@ function main() {
       delete merged.pageStateInventory;
     }
 
+    const modQaGate = pageStateInventory
+      ? buildModuleQaGate(merged, pageStateInventory, { moduleName: regEntry.shortTitle || merged.title })
+      : null;
+    if (modQaGate) {
+      merged.qaGate = modQaGate;
+      uiQaEntries.push({
+        id: regEntry.id,
+        category: regEntry.category,
+        pageStateInventory,
+        qaGate: modQaGate,
+      });
+    } else {
+      delete merged.qaGate;
+    }
+
     writeFileSync(join(outDir, "data/modules", `${regEntry.id}.json`), JSON.stringify(merged, null, 2) + "\n", "utf8");
 
     // Generate clean dedicated page HTML for this module's route
@@ -709,6 +988,25 @@ function main() {
         stateCoveragePct: pageStateInventory.stateCoveragePct,
         uiParityStatus: pageStateInventory.uiParityStatus,
       }),
+      ...(modQaGate && {
+        qaGate: {
+          stateCoveragePct: modQaGate.stateCoveragePct,
+          p0CoveragePct: modQaGate.p0CoveragePct,
+          pageAlignmentPct: modQaGate.pageAlignmentPct,
+          visualQaPassRate: modQaGate.visualQaPassRate,
+          readinessGrade: modQaGate.readinessGrade,
+          p0RequiredCount: modQaGate.p0RequiredCount,
+          p0CapturedCount: modQaGate.p0CapturedCount,
+          missingP0Count: modQaGate.missingP0Count,
+          auditedScenes: modQaGate.auditedScenes,
+          passedScenes: modQaGate.passedScenes,
+          failedScenes: modQaGate.failedScenes,
+          edgeBleedCount: modQaGate.edgeBleedCount,
+          dirtyTextCount: modQaGate.dirtyTextCount,
+          narrowOverflowCount: modQaGate.narrowOverflowCount,
+          errorCount: modQaGate.errorCount,
+        },
+      }),
       platforms: (merged.platforms || []).map((p) => ({
         platform: p.platform,
         name: p.name || p.platform,
@@ -730,11 +1028,14 @@ function main() {
     ? Math.round((totalCapturedStates / totalRequiredStates) * 100)
     : 100;
 
+  const overviewQaGate = buildOverviewQaGate(uiQaEntries);
+
   const overview = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     hasVoltwingDemo,
     latestExploration,
+    qaGate: overviewQaGate,
     summary: {
       overallProgress: overviewModules.length ? Math.round(totalProgress / overviewModules.length) : 0,
       moduleCount: overviewModules.length,
@@ -769,7 +1070,17 @@ function main() {
   );
 }
 
-export { enrichPageStateInventory, mergeModuleData, mergePlatforms, mergeSnapshots, reconcileArenaSnapshots };
+export {
+  buildModuleQaGate,
+  buildOverviewQaGate,
+  computeQaSummaryFromAudits,
+  computeReadinessGrade,
+  enrichPageStateInventory,
+  mergeModuleData,
+  mergePlatforms,
+  mergeSnapshots,
+  reconcileArenaSnapshots,
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main();

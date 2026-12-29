@@ -1652,3 +1652,82 @@ table.data-table tr:hover td {
     grid-template-columns: 1fr;
   }
 }
+
+/* QA Gate Readiness & Defect Indicators */
+.qa-grade-badge.grade-a {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: #86efac;
+}
+.qa-grade-badge.grade-b {
+  background: var(--accent-soft);
+  border-color: rgba(91, 156, 255, 0.45);
+  color: #bfdbfe;
+}
+.qa-grade-badge.grade-c {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: #fde68a;
+}
+.qa-grade-badge.grade-d {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: #fca5a5;
+}
+.qa-defect-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.qa-p0-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.qa-missing-p0-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qa-missing-p0-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.qa-missing-p0-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.qa-missing-p0-mod {
+  font-weight: 700;
+  color: var(--accent);
+}
+.qa-missing-p0-sep {
+  color: var(--muted);
+}
+.qa-missing-p0-page {
+  color: var(--text);
+  font-weight: 500;
+}
+.qa-missing-p0-label {
+  color: var(--muted);
+}
+.psm-audit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.psm-audit-row[hidden] {
+  display: none;
+}

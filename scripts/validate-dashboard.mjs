@@ -40,7 +40,54 @@ const ALLOWED_PAGE_KINDS = new Set([
   "root_tab", "secondary_page", "sub_tab", "modal_sheet", "game_screen", "game_overlay",
 ]);
 const ALLOWED_STATE_PRIORITIES = new Set(["p0", "p1"]);
+const ALLOWED_READINESS_GRADES = new Set(["A", "B", "C", "D"]);
+const ALLOWED_SCENE_AUDIT_KEYS = new Set([
+  "painted",
+  "dirtyCount",
+  "nodeCount",
+  "passed",
+  "issueCount",
+  "edgeBleedDetected",
+  "narrowViewportSafe",
+]);
+const ALLOWED_QA_SUMMARY_KEYS = new Set([
+  "totalScenes",
+  "passedScenes",
+  "failedScenes",
+  "edgeBleedCount",
+  "dirtyTextCount",
+  "narrowOverflowCount",
+  "qaPassRate",
+]);
+const ALLOWED_MISSING_P0_ITEM_KEYS = new Set([
+  "moduleId",
+  "moduleName",
+  "pageId",
+  "pageName",
+  "stateKey",
+  "label",
+]);
+const ALLOWED_COMPACT_QA_GATE_KEYS = new Set([
+  "stateCoveragePct",
+  "p0CoveragePct",
+  "pageAlignmentPct",
+  "visualQaPassRate",
+  "readinessGrade",
+  "p0RequiredCount",
+  "p0CapturedCount",
+  "missingP0Count",
+  "auditedScenes",
+  "passedScenes",
+  "failedScenes",
+  "edgeBleedCount",
+  "dirtyTextCount",
+  "narrowOverflowCount",
+  "errorCount",
+]);
+const ALLOWED_MODULE_QA_GATE_KEYS = new Set([...ALLOWED_COMPACT_QA_GATE_KEYS, "missingP0Report"]);
+const ALLOWED_OVERVIEW_QA_GATE_KEYS = new Set([...ALLOWED_MODULE_QA_GATE_KEYS, "gradeBreakdown"]);
 const SAFE_INVENTORY_KEY_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const SAFE_SCENE_AUDIT_KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const FORBIDDEN_LEAK_VALUE_RE = /(?:\/Users\/|\/Volumes\/|\/home\/|\/var\/|[A-Za-z]:\\|file:\/\/|ghp_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|Bearer\s+[A-Za-z0-9._-]{8,}|https?:\/\/(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)|\.internal\b|\.corp\b)/i;
 
 const VOLTWING_FILES = [
@@ -291,6 +338,166 @@ function assertFinitePct(value, label) {
   assert(typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100, `Invalid percentage ${label}: ${value}`);
 }
 
+function assertNonNegInt(value, label) {
+  assert(Number.isInteger(value) && value >= 0 && value <= MAX_METRIC_VALUE, `Invalid non-negative integer ${label}: ${value}`);
+}
+
+function validateSceneAudits(sceneAudits, context) {
+  assert(sceneAudits && typeof sceneAudits === "object" && !Array.isArray(sceneAudits), `Invalid sceneAudits in ${context}`);
+  scanForForbiddenKeys(sceneAudits, `${context}.sceneAudits`);
+  scanForLeakedStrings(sceneAudits, `${context}.sceneAudits`);
+  for (const [stateKey, audit] of Object.entries(sceneAudits)) {
+    assert(SAFE_SCENE_AUDIT_KEY_RE.test(stateKey), `Invalid sceneAudits key "${stateKey}" in ${context}`);
+    assert(audit && typeof audit === "object" && !Array.isArray(audit), `Invalid sceneAudit entry "${stateKey}" in ${context}`);
+    for (const k of Object.keys(audit)) {
+      assert(ALLOWED_SCENE_AUDIT_KEYS.has(k), `Disallowed sceneAudit key "${k}" in ${context}/${stateKey}`);
+    }
+    assert(typeof audit.passed === "boolean", `sceneAudit.passed must be boolean in ${context}/${stateKey}`);
+    assertNonNegInt(audit.issueCount, `${context}/${stateKey}.issueCount`);
+    if (audit.painted !== undefined) assert(typeof audit.painted === "boolean", `sceneAudit.painted must be boolean in ${context}/${stateKey}`);
+    if (audit.dirtyCount !== undefined) assertNonNegInt(audit.dirtyCount, `${context}/${stateKey}.dirtyCount`);
+    if (audit.nodeCount !== undefined) assertNonNegInt(audit.nodeCount, `${context}/${stateKey}.nodeCount`);
+    if (audit.edgeBleedDetected !== undefined) {
+      assert(typeof audit.edgeBleedDetected === "boolean", `sceneAudit.edgeBleedDetected must be boolean in ${context}/${stateKey}`);
+    }
+    if (audit.narrowViewportSafe !== undefined) {
+      assert(typeof audit.narrowViewportSafe === "boolean", `sceneAudit.narrowViewportSafe must be boolean in ${context}/${stateKey}`);
+    }
+  }
+}
+
+function validateQaSummary(qaSummary, context) {
+  assert(qaSummary && typeof qaSummary === "object" && !Array.isArray(qaSummary), `Invalid qaSummary in ${context}`);
+  scanForForbiddenKeys(qaSummary, context);
+  scanForLeakedStrings(qaSummary, context);
+  for (const k of Object.keys(qaSummary)) {
+    assert(ALLOWED_QA_SUMMARY_KEYS.has(k), `Disallowed qaSummary key "${k}" in ${context}`);
+  }
+  assertNonNegInt(qaSummary.totalScenes, `${context}.totalScenes`);
+  assertNonNegInt(qaSummary.passedScenes, `${context}.passedScenes`);
+  assertNonNegInt(qaSummary.failedScenes, `${context}.failedScenes`);
+  assertNonNegInt(qaSummary.edgeBleedCount, `${context}.edgeBleedCount`);
+  assertNonNegInt(qaSummary.dirtyTextCount, `${context}.dirtyTextCount`);
+  assertNonNegInt(qaSummary.narrowOverflowCount, `${context}.narrowOverflowCount`);
+  assertFinitePct(qaSummary.qaPassRate, `${context}.qaPassRate`);
+  assert(qaSummary.passedScenes + qaSummary.failedScenes === qaSummary.totalScenes, `qaSummary passed+failed mismatch in ${context}`);
+  assert(qaSummary.edgeBleedCount <= qaSummary.totalScenes, `qaSummary edgeBleedCount exceeds totalScenes in ${context}`);
+  assert(qaSummary.narrowOverflowCount <= qaSummary.totalScenes, `qaSummary narrowOverflowCount exceeds totalScenes in ${context}`);
+}
+
+function validateMissingP0Report(report, expectedLength, context, expectedModuleId = null) {
+  assert(Array.isArray(report), `missingP0Report must be an array in ${context}`);
+  assert(report.length === expectedLength, `missingP0Report length mismatch in ${context}: ${report.length} !== ${expectedLength}`);
+  for (let i = 0; i < report.length; i++) {
+    const item = report[i];
+    const itemCtx = `${context}.missingP0Report[${i}]`;
+    assert(item && typeof item === "object" && !Array.isArray(item), `Invalid item in ${itemCtx}`);
+    const keys = Object.keys(item);
+    assert(keys.length === ALLOWED_MISSING_P0_ITEM_KEYS.size, `Unexpected key count in ${itemCtx}`);
+    for (const k of keys) {
+      assert(ALLOWED_MISSING_P0_ITEM_KEYS.has(k), `Disallowed key "${k}" in ${itemCtx}`);
+    }
+    assert(typeof item.moduleId === "string" && SAFE_ID_RE.test(item.moduleId), `Invalid moduleId in ${itemCtx}`);
+    if (expectedModuleId) {
+      assert(item.moduleId === expectedModuleId, `Mismatched moduleId in ${itemCtx}: ${item.moduleId} !== ${expectedModuleId}`);
+    }
+    assert(typeof item.moduleName === "string" && item.moduleName.trim().length > 0 && item.moduleName.length <= 120, `Invalid moduleName in ${itemCtx}`);
+    assert(typeof item.pageId === "string" && SAFE_INVENTORY_KEY_RE.test(item.pageId), `Invalid pageId in ${itemCtx}`);
+    assert(typeof item.pageName === "string" && item.pageName.trim().length > 0 && item.pageName.length <= 120, `Invalid pageName in ${itemCtx}`);
+    assert(typeof item.stateKey === "string" && SAFE_INVENTORY_KEY_RE.test(item.stateKey), `Invalid stateKey in ${itemCtx}`);
+    assert(typeof item.label === "string" && item.label.trim().length > 0 && item.label.length <= 160, `Invalid label in ${itemCtx}`);
+  }
+}
+
+function validateQaGateCore(q, allowedKeys, context) {
+  assert(q && typeof q === "object" && !Array.isArray(q), `Missing or invalid qaGate in ${context}`);
+  scanForForbiddenKeys(q, context);
+  scanForLeakedStrings(q, context);
+  for (const k of Object.keys(q)) {
+    assert(allowedKeys.has(k), `Disallowed qaGate key "${k}" in ${context}`);
+  }
+  assertFinitePct(q.stateCoveragePct, `${context}.stateCoveragePct`);
+  assertFinitePct(q.p0CoveragePct, `${context}.p0CoveragePct`);
+  assertFinitePct(q.pageAlignmentPct, `${context}.pageAlignmentPct`);
+  assert(q.visualQaPassRate === null || (typeof q.visualQaPassRate === "number" && Number.isFinite(q.visualQaPassRate) && q.visualQaPassRate >= 0 && q.visualQaPassRate <= 100), `Invalid ${context}.visualQaPassRate: ${q.visualQaPassRate}`);
+  assert(ALLOWED_READINESS_GRADES.has(q.readinessGrade), `Invalid ${context}.readinessGrade: ${q.readinessGrade}`);
+  assertNonNegInt(q.p0RequiredCount, `${context}.p0RequiredCount`);
+  assertNonNegInt(q.p0CapturedCount, `${context}.p0CapturedCount`);
+  assertNonNegInt(q.missingP0Count, `${context}.missingP0Count`);
+  assert(q.p0CapturedCount <= q.p0RequiredCount, `${context}.p0CapturedCount exceeds p0RequiredCount`);
+  assert(q.missingP0Count === q.p0RequiredCount - q.p0CapturedCount, `${context}.missingP0Count mismatch`);
+  assertNonNegInt(q.auditedScenes, `${context}.auditedScenes`);
+  assertNonNegInt(q.passedScenes, `${context}.passedScenes`);
+  assertNonNegInt(q.failedScenes, `${context}.failedScenes`);
+  assertNonNegInt(q.edgeBleedCount, `${context}.edgeBleedCount`);
+  assertNonNegInt(q.dirtyTextCount, `${context}.dirtyTextCount`);
+  assertNonNegInt(q.narrowOverflowCount, `${context}.narrowOverflowCount`);
+  assertNonNegInt(q.errorCount, `${context}.errorCount`);
+  assert(q.passedScenes + q.failedScenes === q.auditedScenes, `${context} passed+failed scenes mismatch`);
+  assert(q.edgeBleedCount <= q.auditedScenes, `${context} edgeBleedCount exceeds auditedScenes`);
+  assert(q.narrowOverflowCount <= q.auditedScenes, `${context} narrowOverflowCount exceeds auditedScenes`);
+  if (q.auditedScenes === 0) {
+    assert(q.visualQaPassRate === null, `${context}.visualQaPassRate must be null when auditedScenes === 0`);
+  } else {
+    assert(q.visualQaPassRate !== null, `${context}.visualQaPassRate must be finite percentage when auditedScenes > 0`);
+  }
+}
+
+function validateModuleQaGate(mod) {
+  const ctx = `modules/${mod.id}.json#qaGate`;
+  validateQaGateCore(mod.qaGate, ALLOWED_MODULE_QA_GATE_KEYS, ctx);
+  assert(mod.qaGate.missingP0Count === mod.pageStateInventory.missingP0Count, `${ctx}.missingP0Count does not match pageStateInventory`);
+  assert(mod.qaGate.stateCoveragePct === mod.pageStateInventory.stateCoveragePct, `${ctx}.stateCoveragePct does not match pageStateInventory`);
+  assert(mod.qaGate.pageAlignmentPct === mod.pageStateInventory.pageAlignmentPct, `${ctx}.pageAlignmentPct does not match pageStateInventory`);
+  validateMissingP0Report(mod.qaGate.missingP0Report, mod.qaGate.missingP0Count, ctx, mod.id);
+}
+
+function validateOverviewQaGate(overview) {
+  const ctx = "overview.json#qaGate";
+  const q = overview.qaGate;
+  validateQaGateCore(q, ALLOWED_OVERVIEW_QA_GATE_KEYS, ctx);
+  assert(q.gradeBreakdown && typeof q.gradeBreakdown === "object" && !Array.isArray(q.gradeBreakdown), `Missing gradeBreakdown in ${ctx}`);
+  for (const k of Object.keys(q.gradeBreakdown)) {
+    assert(ALLOWED_READINESS_GRADES.has(k), `Disallowed gradeBreakdown key "${k}" in ${ctx}`);
+    assertNonNegInt(q.gradeBreakdown[k], `${ctx}.gradeBreakdown.${k}`);
+  }
+  const gradeSum = (q.gradeBreakdown.A ?? 0) + (q.gradeBreakdown.B ?? 0) + (q.gradeBreakdown.C ?? 0) + (q.gradeBreakdown.D ?? 0);
+  assert(gradeSum === overview.summary.uiModuleCount, `${ctx}.gradeBreakdown sum (${gradeSum}) !== uiModuleCount (${overview.summary.uiModuleCount})`);
+  assert(q.missingP0Count === overview.summary.totalMissingP0States, `${ctx}.missingP0Count !== overview.summary.totalMissingP0States`);
+  validateMissingP0Report(q.missingP0Report, q.missingP0Count, ctx);
+
+  let sumP0Req = 0;
+  let sumP0Cap = 0;
+  let sumAudited = 0;
+  let sumPassed = 0;
+  let sumBleed = 0;
+  let sumDirty = 0;
+  let sumOverflow = 0;
+  const modGrades = { A: 0, B: 0, C: 0, D: 0 };
+  for (const m of overview.modules) {
+    if (!m.hasUi) continue;
+    validateQaGateCore(m.qaGate, ALLOWED_COMPACT_QA_GATE_KEYS, `overview.modules.${m.id}.qaGate`);
+    sumP0Req += m.qaGate.p0RequiredCount;
+    sumP0Cap += m.qaGate.p0CapturedCount;
+    sumAudited += m.qaGate.auditedScenes;
+    sumPassed += m.qaGate.passedScenes;
+    sumBleed += m.qaGate.edgeBleedCount;
+    sumDirty += m.qaGate.dirtyTextCount;
+    sumOverflow += m.qaGate.narrowOverflowCount;
+    modGrades[m.qaGate.readinessGrade]++;
+  }
+  assert(sumP0Req === q.p0RequiredCount, `${ctx}.p0RequiredCount sum mismatch`);
+  assert(sumP0Cap === q.p0CapturedCount, `${ctx}.p0CapturedCount sum mismatch`);
+  assert(sumAudited === q.auditedScenes, `${ctx}.auditedScenes sum mismatch`);
+  assert(sumPassed === q.passedScenes, `${ctx}.passedScenes sum mismatch`);
+  assert(sumBleed === q.edgeBleedCount, `${ctx}.edgeBleedCount sum mismatch`);
+  assert(sumDirty === q.dirtyTextCount, `${ctx}.dirtyTextCount sum mismatch`);
+  assert(sumOverflow === q.narrowOverflowCount, `${ctx}.narrowOverflowCount sum mismatch`);
+  for (const g of ["A", "B", "C", "D"]) {
+    assert(modGrades[g] === q.gradeBreakdown[g], `${ctx}.gradeBreakdown.${g} mismatch`);
+  }
+}
+
 function validateModulePageStateInventory(siteRoot, mod, checkedImages) {
   const psi = mod.pageStateInventory;
   assert(psi && typeof psi === "object" && !Array.isArray(psi), `Missing enriched pageStateInventory in ${mod.id}.json`);
@@ -434,11 +641,19 @@ function main() {
         if (snap.metrics) {
           validateMetrics(snap.metrics, `${entry.id}/${snap.id}`);
         }
+        if (snap.sceneAudits) {
+          validateSceneAudits(snap.sceneAudits, `${entry.id}/${snap.id}`);
+        }
       }
+    }
+
+    if (mod.exploration?.qaSummary) {
+      validateQaSummary(mod.exploration.qaSummary, `modules/${entry.id}.json#exploration.qaSummary`);
     }
 
     if (entry.hasUi) {
       validateModulePageStateInventory(siteRoot, mod, checkedImages);
+      validateModuleQaGate(mod);
     }
   }
 
@@ -451,6 +666,7 @@ function main() {
     if (m.previewImage) validateImageFile(siteRoot, m.previewImage);
   }
   validateOverviewInventoryMetrics(overview);
+  validateOverviewQaGate(overview);
 
   const galleryFile = join(siteRoot, ARENA_ACTION_MANIFEST);
   const comparisonFile = join(siteRoot, ARENA_SCENE_COMPARISON);

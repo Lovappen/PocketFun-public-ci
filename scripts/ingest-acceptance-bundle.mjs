@@ -15,6 +15,88 @@ const SAFE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, arenaActions, arenaSceneComparison } from "../dashboard/shared/arena-actions.js";
 
 const SAFE_MEDIA_RE = /^media\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(png|webp)$/;
+const SAFE_STATE_KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+function toNonNegInt(v, fallback = 0) {
+  return Number.isInteger(v) && v >= 0 ? v : fallback;
+}
+
+function sanitizeSceneAudits(rawAudits) {
+  if (!rawAudits || typeof rawAudits !== "object" || Array.isArray(rawAudits)) return undefined;
+  const out = {};
+  for (const [k, a] of Object.entries(rawAudits)) {
+    if (!SAFE_STATE_KEY_RE.test(k) || !a || typeof a !== "object" || Array.isArray(a)) continue;
+    const entry = {
+      passed: Boolean(a.passed),
+      issueCount: toNonNegInt(a.issueCount, a.passed ? 0 : 1),
+    };
+    if (typeof a.painted === "boolean") entry.painted = a.painted;
+    if (Number.isInteger(a.dirtyCount) && a.dirtyCount >= 0) entry.dirtyCount = a.dirtyCount;
+    if (Number.isInteger(a.nodeCount) && a.nodeCount >= 0) entry.nodeCount = a.nodeCount;
+    if (typeof a.edgeBleedDetected === "boolean") entry.edgeBleedDetected = a.edgeBleedDetected;
+    if (typeof a.narrowViewportSafe === "boolean") entry.narrowViewportSafe = a.narrowViewportSafe;
+    out[k] = entry;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function buildQaSummaryFromAudits(sceneAudits) {
+  if (!sceneAudits || typeof sceneAudits !== "object") return null;
+  const entries = Object.values(sceneAudits).filter((a) => a && typeof a === "object");
+  const totalScenes = entries.length;
+  if (totalScenes === 0) return null;
+  let passedScenes = 0;
+  let edgeBleedCount = 0;
+  let dirtyTextCount = 0;
+  let narrowOverflowCount = 0;
+  for (const a of entries) {
+    if (a.passed === true) passedScenes++;
+    if (a.edgeBleedDetected === true) edgeBleedCount++;
+    if (Number.isInteger(a.dirtyCount) && a.dirtyCount > 0) dirtyTextCount += a.dirtyCount;
+    if (a.narrowViewportSafe === false) narrowOverflowCount++;
+  }
+  const failedScenes = totalScenes - passedScenes;
+  return {
+    totalScenes,
+    passedScenes,
+    failedScenes,
+    edgeBleedCount,
+    dirtyTextCount,
+    narrowOverflowCount,
+    qaPassRate: Math.round((passedScenes / totalScenes) * 100),
+  };
+}
+
+function sanitizeQaSummary(rawSummary, fallbackAudits) {
+  if (rawSummary && typeof rawSummary === "object" && !Array.isArray(rawSummary)) {
+    const totalScenes = toNonNegInt(rawSummary.totalScenes, 0);
+    const passedScenes = Math.min(totalScenes, toNonNegInt(rawSummary.passedScenes, 0));
+    const failedScenes = totalScenes - passedScenes;
+    const edgeBleedCount = Math.min(totalScenes, toNonNegInt(rawSummary.edgeBleedCount, 0));
+    const dirtyTextCount = toNonNegInt(rawSummary.dirtyTextCount, 0);
+    const narrowOverflowCount = Math.min(totalScenes, toNonNegInt(rawSummary.narrowOverflowCount, 0));
+    const qaPassRate = totalScenes > 0 ? Math.round((passedScenes / totalScenes) * 100) : 100;
+    return {
+      totalScenes,
+      passedScenes,
+      failedScenes,
+      edgeBleedCount,
+      dirtyTextCount,
+      narrowOverflowCount,
+      qaPassRate,
+    };
+  }
+  return buildQaSummaryFromAudits(fallbackAudits);
+}
+
+function sanitizeExploration(rawExp, sanitizedAudits) {
+  if (!rawExp || typeof rawExp !== "object" || Array.isArray(rawExp)) return undefined;
+  const qaSummary = sanitizeQaSummary(rawExp.qaSummary, sanitizedAudits);
+  return {
+    ...rawExp,
+    ...(qaSummary ? { qaSummary } : {}),
+  };
+}
 
 function parseArgs(argv) {
   const opts = {
@@ -150,9 +232,16 @@ function main() {
       copiedImages++;
     }
 
-    // Merge snapshot & apply retention cap per platform
-    const prevSnaps = (existing.snapshots || []).filter((s) => s.id !== item.snapshot.id);
-    const mergedSnaps = pruneSnapshots([item.snapshot, ...prevSnaps], opts.maxPerPlatform, matrix);
+    // Sanitize snapshot audits & merge snapshot with retention cap per platform
+    const sanitizedAudits = sanitizeSceneAudits(item.snapshot.sceneAudits);
+    const incomingSnapshot = {
+      ...item.snapshot,
+      ...(sanitizedAudits ? { sceneAudits: sanitizedAudits } : {}),
+    };
+    if (!sanitizedAudits) delete incomingSnapshot.sceneAudits;
+
+    const prevSnaps = (existing.snapshots || []).filter((s) => s.id !== incomingSnapshot.id);
+    const mergedSnaps = pruneSnapshots([incomingSnapshot, ...prevSnaps], opts.maxPerPlatform, matrix);
 
     // Prune unreferenced files inside targetMediaDir
     const referencedFiles = new Set();
@@ -205,13 +294,14 @@ function main() {
     const isExploreOverlay = isExploreSnapshotId(item.snapshot.id);
     const preserveArena3dCurated = modId === "arena-3d" && (Boolean(matrix) || (isExploreOverlay && existing.defaultLeft && existing.defaultRight));
     const keepCuratedDefaults = preserveArena3dCurated || (modId === "arena-2d" && isExploreOverlay);
+    const sanitizedExploration = sanitizeExploration(item.exploration, sanitizedAudits);
     const nextMod = {
       ...existing,
       id: modId,
       ...(!preserveArena3dCurated && {
-        latestCommit: item.snapshot.commit || existing.latestCommit,
-        latestRunId: item.snapshot.runId || existing.latestRunId,
-        updatedAt: item.snapshot.capturedAt || bundle.capturedAt,
+        latestCommit: incomingSnapshot.commit || existing.latestCommit,
+        latestRunId: incomingSnapshot.runId || existing.latestRunId,
+        updatedAt: incomingSnapshot.capturedAt || bundle.capturedAt,
       }),
       ...(keepCuratedDefaults
         ? {}
@@ -224,7 +314,7 @@ function main() {
         : { ...(existing.sceneLabels || {}), ...(item.sceneLabels || {}) },
       platforms,
       snapshots: mergedSnaps,
-      ...(item.exploration ? { exploration: item.exploration } : {}),
+      ...(sanitizedExploration ? { exploration: sanitizedExploration } : {}),
     };
 
     writeFileSync(modJsonPath, JSON.stringify(nextMod, null, 2) + "\n", "utf8");

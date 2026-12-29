@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enrichPageStateInventory, mergeModuleData, reconcileArenaSnapshots } from "./assemble-site.mjs";
+import {
+  buildModuleQaGate,
+  buildOverviewQaGate,
+  computeQaSummaryFromAudits,
+  computeReadinessGrade,
+  enrichPageStateInventory,
+  mergeModuleData,
+  reconcileArenaSnapshots,
+} from "./assemble-site.mjs";
+import { formatQaStepSummary } from "./write-qa-summary.mjs";
 
 function snap(id, platform, capturedAt, extra = {}) {
   return {
@@ -353,4 +362,254 @@ test("mergeModuleData preserves arena-2d curated compare defaults alongside web-
   const statesByKey = Object.fromEntries(enriched.pages[0].states.map((s) => [s.stateKey, s]));
   assert.equal(statesByKey.scene1.snapshotId, "web-637f49cd");
   assert.equal(statesByKey.arena2d_wave_panel.snapshotId, "web-explore-aabbccdd-100");
+});
+
+test("computeReadinessGrade enforces deterministic A/B/C/D thresholds across coverage, parity, and visual QA", () => {
+  assert.equal(
+    computeReadinessGrade({
+      p0CoveragePct: 100,
+      stateCoveragePct: 90,
+      pageAlignmentPct: 95,
+      visualQaPassRate: 100,
+      uiParityStatus: "aligned",
+      errorCount: 0,
+    }),
+    "A",
+  );
+  // Partial parity caps at B even with 100% coverage & zero defects
+  assert.equal(
+    computeReadinessGrade({
+      p0CoveragePct: 100,
+      stateCoveragePct: 100,
+      pageAlignmentPct: 100,
+      visualQaPassRate: 100,
+      uiParityStatus: "partial",
+      errorCount: 0,
+    }),
+    "B",
+  );
+  // Non-zero errorCount prevents A grade
+  assert.equal(
+    computeReadinessGrade({
+      p0CoveragePct: 100,
+      stateCoveragePct: 95,
+      pageAlignmentPct: 100,
+      visualQaPassRate: 100,
+      uiParityStatus: "aligned",
+      errorCount: 1,
+    }),
+    "B",
+  );
+  // Wireframe parity cannot reach B
+  assert.equal(
+    computeReadinessGrade({
+      p0CoveragePct: 85,
+      stateCoveragePct: 75,
+      pageAlignmentPct: 80,
+      visualQaPassRate: 100,
+      uiParityStatus: "wireframe",
+      errorCount: 0,
+    }),
+    "C",
+  );
+  // Severe visual QA failure drops directly to D
+  assert.equal(
+    computeReadinessGrade({
+      p0CoveragePct: 100,
+      stateCoveragePct: 100,
+      pageAlignmentPct: 100,
+      visualQaPassRate: 40,
+      uiParityStatus: "aligned",
+      errorCount: 3,
+    }),
+    "D",
+  );
+  // Low coverage with no audits yet yields D
+  assert.equal(
+    computeReadinessGrade({
+      p0CoveragePct: 20,
+      stateCoveragePct: 25,
+      pageAlignmentPct: 50,
+      visualQaPassRate: null,
+      uiParityStatus: "partial",
+      errorCount: 0,
+    }),
+    "D",
+  );
+});
+
+test("buildModuleQaGate and buildOverviewQaGate aggregate qaSummary, missingP0Report priority, and null visualQaPassRate", () => {
+  const mkInv = (funappPages, pfPages, parity, states) => ({
+    funappModule: "demo",
+    funappPageCount: funappPages,
+    pocketfunPageCount: pfPages,
+    uiParityStatus: parity,
+    parityGaps: [],
+    pages: [
+      {
+        pageId: "main-page",
+        title: "主页面",
+        kind: "root_tab",
+        funappParityTarget: "MainPage",
+        requiredStates: states,
+      },
+    ],
+  });
+
+  // Module 1: app-tab with 1 missing P0 and explicit exploration.qaSummary
+  const tabPsi = enrichPageStateInventory(
+    mkInv(4, 4, "partial", [
+      { stateKey: "tab_home", label: "首页态", priority: "p0", currentlyCaptured: true },
+      { stateKey: "tab_sheet", label: "抽屉态", priority: "p0", currentlyCaptured: false },
+    ]),
+    [
+      {
+        id: "web-explore-aaa11111-1",
+        platform: "web",
+        frames: { tab_home: "media/tab-devices/tab_home.png" },
+      },
+    ],
+    { hasPagesData: true },
+  );
+  const tabMod = {
+    id: "tab-devices",
+    title: "设备 Tab",
+    exploration: {
+      errorCount: 1,
+      qaSummary: {
+        totalScenes: 2,
+        passedScenes: 1,
+        failedScenes: 1,
+        edgeBleedCount: 1,
+        dirtyTextCount: 0,
+        narrowOverflowCount: 0,
+        qaPassRate: 50,
+      },
+    },
+    snapshots: [],
+  };
+  const tabQa = buildModuleQaGate(tabMod, tabPsi, { moduleName: "设备 Tab" });
+  assert.equal(tabQa.p0CoveragePct, 50);
+  assert.equal(tabQa.visualQaPassRate, 50);
+  assert.equal(tabQa.edgeBleedCount, 1);
+  assert.equal(tabQa.readinessGrade, "C");
+  assert.deepEqual(tabQa.missingP0Report, [
+    {
+      moduleId: "tab-devices",
+      moduleName: "设备 Tab",
+      pageId: "main-page",
+      pageName: "主页面",
+      stateKey: "tab_sheet",
+      label: "抽屉态",
+    },
+  ]);
+
+  // Module 2: game with 2 missing P0 and snapshot-level sceneAudits fallback (no exploration.qaSummary)
+  const gamePsi = enrichPageStateInventory(
+    mkInv(2, 2, "aligned", [
+      { stateKey: "entry", label: "入口态", priority: "p0", currentlyCaptured: true },
+      { stateKey: "pause", label: "暂停态", priority: "p0", currentlyCaptured: false },
+      { stateKey: "result", label: "结算态", priority: "p0", currentlyCaptured: false },
+    ]),
+    [
+      {
+        id: "web-explore-bbb22222-2",
+        platform: "web",
+        frames: { entry: "media/game-jump/entry.png" },
+        sceneAudits: {
+          entry: {
+            painted: true,
+            dirtyCount: 0,
+            nodeCount: 42,
+            edgeBleedDetected: false,
+            narrowViewportSafe: true,
+            passed: true,
+            issueCount: 0,
+          },
+        },
+      },
+    ],
+    { hasPagesData: true },
+  );
+  const gameMod = {
+    id: "game-jump",
+    title: "元力跳一跳",
+    snapshots: [
+      {
+        id: "web-explore-bbb22222-2",
+        sceneAudits: {
+          entry: {
+            painted: true,
+            dirtyCount: 0,
+            nodeCount: 42,
+            edgeBleedDetected: false,
+            narrowViewportSafe: true,
+            passed: true,
+            issueCount: 0,
+          },
+        },
+      },
+    ],
+  };
+  const gameQa = buildModuleQaGate(gameMod, gamePsi, { moduleName: "元力跳一跳" });
+  assert.equal(gameQa.auditedScenes, 1);
+  assert.equal(gameQa.visualQaPassRate, 100);
+  assert.equal(gameQa.missingP0Count, 2);
+
+  // Module 3: aligned game with 100% coverage & zero audits -> visualQaPassRate === null, grade A
+  const readyPsi = enrichPageStateInventory(
+    mkInv(2, 2, "aligned", [
+      { stateKey: "scene1", label: "场景 1", priority: "p0", currentlyCaptured: true },
+    ]),
+    [{ id: "web-67573060", platform: "web", frames: { scene1: "media/arena-3d/s1.png" } }],
+    { hasPagesData: true },
+  );
+  const readyQa = buildModuleQaGate({ id: "arena-3d", title: "3D 互动场", snapshots: [] }, readyPsi);
+  assert.equal(readyQa.visualQaPassRate, null);
+  assert.equal(readyQa.readinessGrade, "A");
+
+  // Overview aggregation prioritizes app-tab before game in missingP0Report
+  const ovQa = buildOverviewQaGate([
+    { id: "game-jump", category: "game", pageStateInventory: gamePsi, qaGate: gameQa },
+    { id: "tab-devices", category: "app-tab", pageStateInventory: tabPsi, qaGate: tabQa },
+    { id: "arena-3d", category: "game", pageStateInventory: readyPsi, qaGate: readyQa },
+  ]);
+  assert.equal(ovQa.p0RequiredCount, 6);
+  assert.equal(ovQa.p0CapturedCount, 3);
+  assert.equal(ovQa.missingP0Count, 3);
+  assert.equal(ovQa.p0CoveragePct, 50);
+  assert.equal(ovQa.auditedScenes, 3);
+  assert.equal(ovQa.passedScenes, 2);
+  assert.equal(ovQa.visualQaPassRate, 67);
+  assert.equal(ovQa.edgeBleedCount, 1);
+  assert.deepEqual(ovQa.gradeBreakdown, { A: 1, B: 0, C: 1, D: 1 });
+  assert.deepEqual(
+    ovQa.missingP0Report.map((r) => `${r.moduleId}:${r.stateKey}`),
+    ["tab-devices:tab_sheet", "game-jump:pause", "game-jump:result"],
+  );
+
+  // Sanitized GitHub step summary emits clean markdown with zero leaks
+  const md = formatQaStepSummary({
+    summary: { totalPocketFunPages: 8, totalFunAppPages: 8, totalCapturedStates: 3, totalRequiredStates: 6 },
+    qaGate: ovQa,
+  });
+  assert.match(md, /PocketFun Acceptance QA Gate Summary/);
+  assert.match(md, /tab-devices/);
+  assert.doesNotMatch(md, /\/Users\/|\/Volumes\/|ghp_|Bearer /);
+});
+
+test("computeQaSummaryFromAudits counts dirty text, edge bleed, and narrow viewport overflow", () => {
+  const sum = computeQaSummaryFromAudits({
+    s1: { painted: true, dirtyCount: 0, nodeCount: 10, edgeBleedDetected: false, narrowViewportSafe: true, passed: true, issueCount: 0 },
+    s2: { painted: true, dirtyCount: 2, nodeCount: 12, edgeBleedDetected: true, narrowViewportSafe: false, passed: false, issueCount: 4 },
+  });
+  assert.deepEqual(sum, {
+    totalScenes: 2,
+    passedScenes: 1,
+    failedScenes: 1,
+    edgeBleedCount: 1,
+    dirtyTextCount: 2,
+    narrowOverflowCount: 1,
+    qaPassRate: 50,
+  });
 });

@@ -4,6 +4,7 @@ import {
   el,
   fetchJson,
   fmtTime,
+  gradeBadge,
   parityBadge,
   prefetchModule,
   resolveSitePath,
@@ -151,6 +152,165 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
     ),
   );
 
+  // QA Gate Summary Card & Missing P0 Gap Report (incremental toggle, zero DOM rebuild)
+  const qaGate = overview.qaGate;
+  if (qaGate && typeof qaGate === "object") {
+    const gb = qaGate.gradeBreakdown || { A: 0, B: 0, C: 0, D: 0 };
+    const totalDefects = (qaGate.edgeBleedCount || 0) + (qaGate.dirtyTextCount || 0) + (qaGate.narrowOverflowCount || 0);
+    const failedScenes = qaGate.failedScenes || 0;
+    const qaClean = totalDefects === 0 && failedScenes === 0;
+    const routeByModId = new Map(modules.map((m) => [m.id, m.route]));
+    const missingP0List = Array.isArray(qaGate.missingP0Report) ? qaGate.missingP0Report : [];
+
+    const qaHeadBadges = el(
+      "div",
+      { class: "inline-row" },
+      gradeBadge(qaGate.readinessGrade),
+      qaGate.auditedScenes > 0
+        ? el(
+            "span",
+            { class: `badge ${qaClean ? "accepted" : "blocked"}` },
+            qaClean
+              ? `视觉 QA 零缺陷 (${qaGate.auditedScenes} 态)`
+              : (totalDefects > 0 ? `视觉缺陷 ${totalDefects} 项` : `异常帧 ${failedScenes} 态`),
+          )
+        : el("span", { class: "badge muted" }, "待实图视觉体检"),
+    );
+
+    const qaMetricsGrid = el(
+      "div",
+      { class: "kpi-grid", style: { marginBottom: "14px" } },
+      el(
+        "div",
+        { class: "kpi-card" },
+        el("span", { class: "kpi-label" }, "P0 核心状态覆盖率"),
+        el("div", { class: "kpi-value" }, `${qaGate.p0CoveragePct ?? 0}%`),
+        el("div", { class: "progress-track" }, el("div", { class: `progress-fill${(qaGate.p0CoveragePct ?? 0) < 80 ? " warn" : ""}`, style: { width: `${qaGate.p0CoveragePct ?? 0}%` } })),
+        el("span", { class: "kpi-sub" }, `已采 ${qaGate.p0CapturedCount ?? 0} / ${qaGate.p0RequiredCount ?? 0} · 剩余 P0 缺口 ${qaGate.missingP0Count ?? 0}`),
+      ),
+      el(
+        "div",
+        { class: "kpi-card" },
+        el("span", { class: "kpi-label" }, "FunApp 对齐就绪度分布"),
+        el("div", { class: "kpi-value" }, `A:${gb.A ?? 0} · B:${gb.B ?? 0}`),
+        el("div", { class: "inline-row", style: { marginTop: "2px" } }, gradeBadge("A", `A ${gb.A ?? 0}`), gradeBadge("B", `B ${gb.B ?? 0}`), gradeBadge("C", `C ${gb.C ?? 0}`), gradeBadge("D", `D ${gb.D ?? 0}`)),
+        el("span", { class: "kpi-sub" }, `页面对齐率 ${qaGate.pageAlignmentPct ?? 0}% · 全状态 ${qaGate.stateCoveragePct ?? 0}%`),
+      ),
+      el(
+        "div",
+        { class: "kpi-card" },
+        el("span", { class: "kpi-label" }, "视觉与窄屏 QA 通过率"),
+        el("div", { class: "kpi-value" }, typeof qaGate.visualQaPassRate === "number" ? `${qaGate.visualQaPassRate}%` : "待采集"),
+        typeof qaGate.visualQaPassRate === "number"
+          ? el("div", { class: "progress-track" }, el("div", { class: `progress-fill${qaGate.visualQaPassRate < 95 ? " warn" : ""}`, style: { width: `${qaGate.visualQaPassRate}%` } }))
+          : null,
+        el("span", { class: "kpi-sub" }, qaGate.auditedScenes > 0 ? `已检 ${qaGate.passedScenes}/${qaGate.auditedScenes} 态` : "挂载动态探索包后自动计算"),
+      ),
+      el(
+        "div",
+        { class: "kpi-card" },
+        el("span", { class: "kpi-label" }, "自动化布局与动效体检项"),
+        el(
+          "div",
+          { class: "qa-defect-strip" },
+          el("span", { class: `badge ${(qaGate.edgeBleedCount || 0) === 0 ? (qaGate.auditedScenes > 0 ? "accepted" : "muted") : "blocked"}` }, `转场残影 ${qaGate.edgeBleedCount ?? 0}`),
+          el("span", { class: `badge ${(qaGate.dirtyTextCount || 0) === 0 ? (qaGate.auditedScenes > 0 ? "accepted" : "muted") : "blocked"}` }, `脏文本 ${qaGate.dirtyTextCount ?? 0}`),
+          el("span", { class: `badge ${(qaGate.narrowOverflowCount || 0) === 0 ? (qaGate.auditedScenes > 0 ? "accepted" : "muted") : "blocked"}` }, `390px 溢出 ${qaGate.narrowOverflowCount ?? 0}`),
+        ),
+        el("span", { class: "kpi-sub" }, `探索报错计数：${qaGate.errorCount ?? 0}`),
+      ),
+    );
+
+    let p0ReportBlock = null;
+    if (missingP0List.length > 0) {
+      const PREVIEW_LIMIT = 12;
+      let expanded = false;
+      const rows = [];
+      const listEl = el("div", { class: "qa-missing-p0-list" });
+      for (let i = 0; i < missingP0List.length; i++) {
+        const item = missingP0List[i];
+        const modRoute = routeByModId.get(item.moduleId);
+        const row = el(
+          "div",
+          {
+            class: "qa-missing-p0-row",
+            style: i >= PREVIEW_LIMIT ? { display: "none" } : null,
+          },
+          el(
+            "div",
+            { class: "qa-missing-p0-main" },
+            modRoute
+              ? el(
+                  "a",
+                  {
+                    class: "qa-missing-p0-mod",
+                    href: resolveSitePath(modRoute),
+                    "data-spa-module": item.moduleId,
+                    onPointerenter: () => prefetchModule(item.moduleId),
+                  },
+                  item.moduleName,
+                )
+              : el("strong", { class: "qa-missing-p0-mod" }, item.moduleName),
+            el("span", { class: "qa-missing-p0-sep" }, "/"),
+            el("span", { class: "qa-missing-p0-page" }, item.pageName),
+            el("span", { class: "qa-missing-p0-label" }, `· ${item.label}`),
+          ),
+          el("code", { class: "psm-target-code" }, item.stateKey),
+        );
+        rows.push(row);
+        listEl.append(row);
+      }
+
+      const toggleBtn =
+        missingP0List.length > PREVIEW_LIMIT
+          ? el(
+              "button",
+              {
+                type: "button",
+                class: "btn sm",
+                onClick: () => {
+                  expanded = !expanded;
+                  for (let i = PREVIEW_LIMIT; i < rows.length; i++) {
+                    rows[i].style.display = expanded ? "" : "none";
+                  }
+                  toggleBtn.textContent = expanded
+                    ? `收起至前 ${PREVIEW_LIMIT} 项`
+                    : `展开全部 ${missingP0List.length} 项 P0 缺口`;
+                },
+              },
+              `展开全部 ${missingP0List.length} 项 P0 缺口`,
+            )
+          : null;
+
+      p0ReportBlock = el(
+        "div",
+        { class: "qa-p0-panel" },
+        el(
+          "div",
+          { class: "section-head", style: { marginBottom: "10px" } },
+          el(
+            "div",
+            { class: "inline-row" },
+            el("strong", { style: { fontSize: "13.5px" } }, "优先待补 P0 缺口清单（按核心 Tab → 业务 → 游戏排序）"),
+            el("span", { class: "badge blocked" }, `${missingP0List.length} 项`),
+          ),
+          toggleBtn,
+        ),
+        listEl,
+      );
+    }
+
+    wrapper.append(
+      el(
+        "section",
+        { class: "section-card qa-gate-card", id: "sec-qa-gate" },
+        el("div", { class: "section-head" }, el("h2", { class: "section-title" }, "自动化视觉与 FunApp 对齐 QA 门禁"), qaHeadBadges),
+        qaMetricsGrid,
+        p0ReportBlock,
+      ),
+    );
+  }
+
   // Batch Roadmap Strip
   if (batches.length > 0) {
     const batchGrid = el("div", { class: "batch-grid" });
@@ -281,16 +441,25 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
     }
 
     const hasModGranularity = mod.hasUi && typeof mod.requiredStateCount === "number";
+    const modQa = mod.qaGate;
     const granularityRow = hasModGranularity
       ? el(
           "div",
           { class: "module-granularity-row" },
+          modQa ? gradeBadge(modQa.readinessGrade, `QA ${modQa.readinessGrade}`) : null,
           el("span", { class: "granularity-chip" }, `页面 ${mod.pocketfunPageCount}/${mod.funappPageCount}`),
           el(
             "span",
             { class: `granularity-chip${mod.missingStateCount === 0 ? " ok" : (mod.missingP0Count > 0 ? " warn" : "")}` },
             `状态 ${mod.capturedStateCount}/${mod.requiredStateCount}`,
           ),
+          modQa && modQa.auditedScenes > 0
+            ? el(
+                "span",
+                { class: `granularity-chip${modQa.visualQaPassRate === 100 ? " ok" : " warn"}` },
+                `视觉 ${modQa.visualQaPassRate}%`,
+              )
+            : null,
           parityBadge(mod.uiParityStatus),
         )
       : null;
