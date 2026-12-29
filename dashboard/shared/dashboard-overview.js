@@ -4,6 +4,7 @@ import {
   el,
   fetchJson,
   fmtTime,
+  parityBadge,
   prefetchModule,
   resolveSitePath,
   statusBadge,
@@ -46,6 +47,10 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
 
   const wrapper = el("div", { class: "overview-view" });
 
+  const pb = summary.parityBreakdown || {};
+  const hasGranularity = typeof summary.totalFunAppPages === "number" && summary.totalFunAppPages > 0;
+  const missingP0ModuleCount = modules.filter((m) => (m.missingP0Count || 0) > 0).length;
+
   // Hero
   wrapper.append(
     el(
@@ -75,7 +80,12 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
         { class: "hero-meta-row" },
         el("span", {}, "汇总时间：", el("strong", {}, fmtTime(overview.generatedAt))),
         el("span", {}, "覆盖模块：", el("strong", {}, `${modules.length} 个（游戏 ${summary.gameCount ?? 0} · 业务 ${summary.businessCount ?? 0}）`)),
-        el("span", {}, "UI 截图覆盖：", el("strong", {}, `${summary.uiModulesWithShots ?? 0} / ${summary.uiModuleCount ?? 0}`)),
+        hasGranularity
+          ? el("span", {}, "页面对齐：", el("strong", {}, `${summary.totalPocketFunPages ?? 0} / ${summary.totalFunAppPages ?? 0} (${summary.pageAlignmentPct ?? 0}%)`))
+          : null,
+        hasGranularity
+          ? el("span", {}, "状态截图覆盖：", el("strong", {}, `${summary.totalCapturedStates ?? 0} / ${summary.totalRequiredStates ?? 0} (${summary.stateCoveragePct ?? 0}%)`))
+          : el("span", {}, "UI 截图覆盖：", el("strong", {}, `${summary.uiModulesWithShots ?? 0} / ${summary.uiModuleCount ?? 0}`)),
         overview.latestExploration
           ? el("span", {}, "最近自动探索：", el("strong", {}, `${overview.latestExploration.commit?.slice(0, 8) || "—"} · ${overview.latestExploration.captureCount ?? 0} 张截图`))
           : null,
@@ -96,14 +106,33 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
         el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: { width: `${summary.overallProgress ?? 0}%` } })),
         el("span", { class: "kpi-sub" }, `已验收 ${summary.acceptedCount ?? 0} · 待验 ${summary.readyForQaCount ?? 0} · 开发中 ${summary.inProgressCount ?? 0} · 待启动 ${summary.notStartedCount ?? 0}`),
       ),
-      el(
-        "div",
-        { class: "kpi-card" },
-        el("span", { class: "kpi-label" }, "UI 截图实证覆盖"),
-        el("div", { class: "kpi-value" }, `${summary.uiModulesWithShots ?? 0} / ${summary.uiModuleCount ?? 0}`),
-        el("div", { class: "progress-track" }, el("div", { class: `progress-fill${(summary.uiModulesWithShots ?? 0) < (summary.uiModuleCount ?? 0) ? " warn" : ""}`, style: { width: `${summary.uiModuleCount ? Math.round((summary.uiModulesWithShots / summary.uiModuleCount) * 100) : 100}%` } })),
-        el("span", { class: "kpi-sub" }, `累计托管脱敏截图 ${summary.totalScreenshots ?? 0} 张`),
-      ),
+      hasGranularity
+        ? el(
+            "div",
+            { class: "kpi-card" },
+            el("span", { class: "kpi-label" }, "页面对齐（PocketFun / FunApp）"),
+            el("div", { class: "kpi-value" }, `${summary.totalPocketFunPages ?? 0} / ${summary.totalFunAppPages ?? 0}`),
+            el("div", { class: "progress-track" }, el("div", { class: `progress-fill${(summary.pageAlignmentPct ?? 0) < 80 ? " warn" : ""}`, style: { width: `${summary.pageAlignmentPct ?? 0}%` } })),
+            el("span", { class: "kpi-sub" }, `已对齐 ${pb.aligned ?? 0} · 部分对齐 ${pb.partial ?? 0} · 线框 ${pb.wireframe ?? 0}`),
+          )
+        : null,
+      hasGranularity
+        ? el(
+            "div",
+            { class: "kpi-card" },
+            el("span", { class: "kpi-label" }, "状态截图覆盖"),
+            el("div", { class: "kpi-value" }, `${summary.totalCapturedStates ?? 0} / ${summary.totalRequiredStates ?? 0}`),
+            el("div", { class: "progress-track" }, el("div", { class: `progress-fill${(summary.totalMissingP0States ?? 0) > 0 ? " warn" : ""}`, style: { width: `${summary.stateCoveragePct ?? 0}%` } })),
+            el("span", { class: "kpi-sub" }, `缺图 ${summary.totalMissingStates ?? 0}（含 P0 缺口 ${summary.totalMissingP0States ?? 0}）· 托管 ${summary.totalScreenshots ?? 0} 张`),
+          )
+        : el(
+            "div",
+            { class: "kpi-card" },
+            el("span", { class: "kpi-label" }, "UI 截图实证覆盖"),
+            el("div", { class: "kpi-value" }, `${summary.uiModulesWithShots ?? 0} / ${summary.uiModuleCount ?? 0}`),
+            el("div", { class: "progress-track" }, el("div", { class: `progress-fill${(summary.uiModulesWithShots ?? 0) < (summary.uiModuleCount ?? 0) ? " warn" : ""}`, style: { width: `${summary.uiModuleCount ? Math.round((summary.uiModulesWithShots / summary.uiModuleCount) * 100) : 100}%` } })),
+            el("span", { class: "kpi-sub" }, `累计托管脱敏截图 ${summary.totalScreenshots ?? 0} 张`),
+          ),
       el(
         "div",
         { class: "kpi-card" },
@@ -182,6 +211,7 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
   const stageSeg = el("div", { class: "seg-group" });
   for (const [stVal, stLabel] of [
     ["all", "全部状态"],
+    ["missing_p0", `缺 P0 状态 (${missingP0ModuleCount})`],
     ["active", "进行中 / 待验"],
     ["not_started", "未开始占坑"],
     ["attention", "缺图 / 阻塞"],
@@ -250,6 +280,21 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
       platRow.append(el("span", { class: `plat-chip ${p.status || "pending"}` }, p.name || p.platform));
     }
 
+    const hasModGranularity = mod.hasUi && typeof mod.requiredStateCount === "number";
+    const granularityRow = hasModGranularity
+      ? el(
+          "div",
+          { class: "module-granularity-row" },
+          el("span", { class: "granularity-chip" }, `页面 ${mod.pocketfunPageCount}/${mod.funappPageCount}`),
+          el(
+            "span",
+            { class: `granularity-chip${mod.missingStateCount === 0 ? " ok" : (mod.missingP0Count > 0 ? " warn" : "")}` },
+            `状态 ${mod.capturedStateCount}/${mod.requiredStateCount}`,
+          ),
+          parityBadge(mod.uiParityStatus),
+        )
+      : null;
+
     const card = el(
       "a",
       {
@@ -266,6 +311,7 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
         el("div", { class: "module-card-head" }, el("div", { class: "module-card-title" }, mod.title), statusBadge(mod.status)),
         el("div", { class: "module-card-summary" }, mod.summary),
         gallery ? el("p", {}, `动作图集 · ${gallery.imageCount} 张截图 · ${gallery.videoCount} 段视频`) : null,
+        granularityRow,
         el(
           "div",
           {},
@@ -291,10 +337,11 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
     for (const { card, mod, fresh } of cardItems) {
       let show = true;
       if (filterState.category !== "all" && mod.category !== filterState.category) show = false;
+      if (show && filterState.stage === "missing_p0" && !(mod.missingP0Count > 0)) show = false;
       if (show && filterState.stage === "active" && mod.status === "not_started") show = false;
       if (show && filterState.stage === "not_started" && mod.status !== "not_started") show = false;
       if (show && filterState.stage === "attention") {
-        const needsShot = mod.hasUi && !mod.actionGallery && mod.status !== "not_started" && fresh.state !== "fresh";
+        const needsShot = mod.hasUi && !mod.actionGallery && mod.status !== "not_started" && (fresh.state !== "fresh" || (mod.missingP0Count || 0) > 0);
         const hasBlocker = mod.status === "blocked" || (mod.blockerCount || 0) > 0;
         if (!needsShot && !hasBlocker) show = false;
       }

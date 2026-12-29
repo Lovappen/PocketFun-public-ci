@@ -1,0 +1,2236 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": {
+    "pocketFunCommit": "95524b7deca3",
+    "funappAuditDate": "2026-12-29"
+  },
+  "summary": {
+    "totalUiModules": 34,
+    "totalFunAppPages": 195,
+    "totalPocketFunPages": 144,
+    "totalRequiredStates": 193,
+    "totalCurrentlyCapturedStates": 57
+  },
+  "modules": {
+    "app-shell": {
+      "category": "app-tab",
+      "funappModule": "tryfun_new_home",
+      "funappPageCount": 6,
+      "pocketfunPageCount": 6,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "底部导航角标、VIP 图标切换态与顶部透明渐变栏需对齐 FunApp 视觉规范",
+        "缺少帮助引导弹窗与设备已连接状态栏实拍"
+      ],
+      "pages": [
+        {
+          "pageId": "login-gate-overlay",
+          "title": "启动登录准入层",
+          "kind": "modal_sheet",
+          "funappParityTarget": "AppLoginGateOverlay",
+          "requiredStates": [
+            {
+              "stateKey": "login_gate",
+              "label": "启动默认登录准入态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "root-tab-container",
+          "title": "五 Tab 根容器导航壳",
+          "kind": "root_tab",
+          "funappParityTarget": "RootContainerPage",
+          "requiredStates": [
+            {
+              "stateKey": "tab_devices",
+              "label": "设备 Tab 激活态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "tab_square",
+              "label": "广场 Tab 激活态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "tab_universe",
+              "label": "宇宙 Tab 激活态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "tab_events",
+              "label": "活动 Tab 激活态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "tab_profile",
+              "label": "我的 Tab 激活态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "device_status_bar_connected",
+              "label": "顶部设备已连接状态胶囊",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "help-guide-sheet",
+          "title": "使用指南与帮助弹窗",
+          "kind": "modal_sheet",
+          "funappParityTarget": "AppHelpGuideSheet",
+          "requiredStates": [
+            {
+              "stateKey": "help_guide_modal",
+              "label": "使用指南半屏弹窗展开态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "tab-devices": {
+      "category": "app-tab",
+      "funappModule": "tryfun_new_home",
+      "funappPageCount": 5,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "顶部「遥控 / 训练」双分段切换与设备连接弹窗尚未采集截图",
+        "BLE 扫描中与设备已连接控制面板视觉密度待与 FunApp 对齐"
+      ],
+      "pages": [
+        {
+          "pageId": "devices-home",
+          "title": "设备 Tab 主页",
+          "kind": "root_tab",
+          "funappParityTarget": "TabUtilsHome",
+          "requiredStates": [
+            {
+              "stateKey": "devices_offline",
+              "label": "离线默认态（未连接设备）",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "devices_segment_control",
+              "label": "遥控分段选中态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "devices_segment_gym",
+              "label": "训练分段选中态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "devices-ble-sheet",
+          "title": "设备管理与 BLE 扫描弹窗",
+          "kind": "modal_sheet",
+          "funappParityTarget": "DeviceManagerSheet",
+          "requiredStates": [
+            {
+              "stateKey": "devices_device_sheet",
+              "label": "设备连接管理弹窗",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "devices_ble_scanning",
+              "label": "蓝牙扫描中状态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "devices_connected_panel",
+              "label": "设备已连接电量与模式面板",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "tab-square": {
+      "category": "app-tab",
+      "funappModule": "tryfun_new_home",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 3,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "「视频 / 波形」顶部分段切换、筛选展开态与空态尚未采集",
+        "瀑布流卡片封面比例与标签徽章需进一步对齐 FunApp"
+      ],
+      "pages": [
+        {
+          "pageId": "square-feed",
+          "title": "广场 Tab 主页",
+          "kind": "root_tab",
+          "funappParityTarget": "TabSquarePage",
+          "requiredStates": [
+            {
+              "stateKey": "square_offline",
+              "label": "广场默认离线态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "square_segment_video",
+              "label": "视频分段列表态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "square_segment_wave",
+              "label": "波形分段列表态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "square-filter",
+          "title": "广场筛选面板与空态",
+          "kind": "modal_sheet",
+          "funappParityTarget": "SquareFilterPanel",
+          "requiredStates": [
+            {
+              "stateKey": "square_filter_expanded",
+              "label": "筛选抽屉展开态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "square_empty_state",
+              "label": "无匹配内容空态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "tab-universe": {
+      "category": "app-tab",
+      "funappModule": "tryfun_new_home",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 3,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "宇宙空间全屏手势沉浸态与分类筛选态尚未采集",
+        "游戏目录卡片滚动态与 AI 伴侣入口卡片对齐待补全"
+      ],
+      "pages": [
+        {
+          "pageId": "universe-home",
+          "title": "宇宙 Tab 游戏目录",
+          "kind": "root_tab",
+          "funappParityTarget": "TabSpacePage",
+          "requiredStates": [
+            {
+              "stateKey": "universe_offline",
+              "label": "宇宙主页首屏态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "universe_game_catalog_scrolled",
+              "label": "独立游戏列表滚动展开态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "universe_category_filter",
+              "label": "游戏类型筛选选中态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "universe-space-surface",
+          "title": "宇宙空间手势与伴侣入口",
+          "kind": "sub_tab",
+          "funappParityTarget": "SpaceFullscreenGestureSurface",
+          "requiredStates": [
+            {
+              "stateKey": "universe_fullscreen_gesture",
+              "label": "沉浸式手势交互态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "universe_ai_entry_card",
+              "label": "AI 陪伴入口卡片聚焦态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "tab-activity": {
+      "category": "app-tab",
+      "funappModule": "tryfun_new_home",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 3,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "诺亚纪年频道页、活动 Banner 详情与 H5 桥接加载态尚未采集",
+        "缺少活动列表空态与过期活动提示态"
+      ],
+      "pages": [
+        {
+          "pageId": "activity-home",
+          "title": "活动 Tab 主页",
+          "kind": "root_tab",
+          "funappParityTarget": "TabActivityPage",
+          "requiredStates": [
+            {
+              "stateKey": "events_offline",
+              "label": "活动主页默认态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "events_banner_detail",
+              "label": "活动横幅详情展开态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "events_empty_state",
+              "label": "暂无进行中活动空态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "noah-channel",
+          "title": "诺亚纪年与 H5 桥接容器",
+          "kind": "secondary_page",
+          "funappParityTarget": "NoahChannelPage",
+          "requiredStates": [
+            {
+              "stateKey": "events_noah_channel",
+              "label": "诺亚纪年专题页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "events_h5_bridge_loading",
+              "label": "活动 H5 桥接加载态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "tab-profile": {
+      "category": "app-tab",
+      "funappModule": "tryfun_mine",
+      "funappPageCount": 12,
+      "pocketfunPageCount": 8,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "FunApp 含 QR 扫码、PC 控台、优惠券与关于我们等 12 个页面，当前仅采集 3 个状态",
+        "个人资料编辑、设备槽位、合规注销流与日志导出页尚未截图"
+      ],
+      "pages": [
+        {
+          "pageId": "profile-root",
+          "title": "我的 Tab 主页",
+          "kind": "root_tab",
+          "funappParityTarget": "TabMePage",
+          "requiredStates": [
+            {
+              "stateKey": "profile_offline",
+              "label": "我的主页默认态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "mine-center",
+          "title": "我的与硬件中心",
+          "kind": "secondary_page",
+          "funappParityTarget": "MineView",
+          "requiredStates": [
+            {
+              "stateKey": "profile_mine_center",
+              "label": "个人与硬件中心总览",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "profile_edit_info",
+              "label": "个人资料编辑页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "profile_device_slots",
+              "label": "我的设备槽位管理页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "mine-ota",
+          "title": "固件 OTA 升级中心",
+          "kind": "sub_tab",
+          "funappParityTarget": "FirmwareReleaseNotePage",
+          "requiredStates": [
+            {
+              "stateKey": "profile_mine_ota",
+              "label": "固件 OTA 升级与互斥锁页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "mine-settings-compliance",
+          "title": "系统设置、合规与诊断",
+          "kind": "secondary_page",
+          "funappParityTarget": "MineSettingsView",
+          "requiredStates": [
+            {
+              "stateKey": "profile_settings_view",
+              "label": "通用设置页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "profile_compliance_flow",
+              "label": "隐私合规与账号注销流",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "profile_feedback_export",
+              "label": "问题反馈与日志导出页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "profile_about_us",
+              "label": "关于我们与版本信息页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "profile_debug_bench",
+              "label": "硬件调试工作台",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "login": {
+      "category": "feature",
+      "funappModule": "tryfun_app_container",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "邮箱登录切换态、协议勾选态与用户协议/隐私政策弹窗尚未采集",
+        "短信验证码倒计时态与国际区号选择需补齐"
+      ],
+      "pages": [
+        {
+          "pageId": "login-main",
+          "title": "登录 / 注册主网关",
+          "kind": "secondary_page",
+          "funappParityTarget": "LoginView",
+          "requiredStates": [
+            {
+              "stateKey": "login_gate_phone",
+              "label": "手机号登录默认态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "login_gate_email",
+              "label": "邮箱登录切换态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "login_agreement_checked",
+              "label": "已勾选合规协议可登录态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "login_sms_code_sent",
+              "label": "验证码发送倒计时态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "login-legal-modals",
+          "title": "用户协议与隐私政策弹窗",
+          "kind": "modal_sheet",
+          "funappParityTarget": "LegalAgreementModal",
+          "requiredStates": [
+            {
+              "stateKey": "login_terms_modal",
+              "label": "用户协议全文弹窗",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "login_privacy_modal",
+              "label": "隐私政策全文弹窗",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "universal-controller": {
+      "category": "feature",
+      "funappModule": "universial_controller",
+      "funappPageCount": 10,
+      "pocketfunPageCount": 6,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "预设波形、声波频谱、视频时间轴联动与摇一摇体感子页尚未采集截图",
+        "FunApp 多机型专属面板映射与指尖滑控交互需继续细化对齐"
+      ],
+      "pages": [
+        {
+          "pageId": "controller-home",
+          "title": "万能遥控器主页",
+          "kind": "secondary_page",
+          "funappParityTarget": "UniversalControllerPage",
+          "requiredStates": [
+            {
+              "stateKey": "universal_controller_home",
+              "label": "万能遥控器模式入口主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "universal_controller_device_disconnected",
+              "label": "未连接设备引导空态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "controller-manual",
+          "title": "手动多通道滑杆控频",
+          "kind": "sub_tab",
+          "funappParityTarget": "ToyControlPanel",
+          "requiredStates": [
+            {
+              "stateKey": "universal_controller_manual",
+              "label": "多通道滑杆实时控频态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "controller-modes",
+          "title": "预设波形 / 声波 / 视频 / 体感模式",
+          "kind": "sub_tab",
+          "funappParityTarget": "ControllerMultiModalPages",
+          "requiredStates": [
+            {
+              "stateKey": "universal_controller_preset_wave",
+              "label": "预设波形选择与播放态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "universal_controller_audio_spectrum",
+              "label": "声波同步频谱控频页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "universal_controller_video_sync",
+              "label": "视频时间轴联动页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "universal_controller_motion_shake",
+              "label": "摇一摇体感控频页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "wave-square": {
+      "category": "feature",
+      "funappModule": "wave_square",
+      "funappPageCount": 5,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "UGC 使用条款门禁弹窗、筛选面板、波形详情、我的波形与举报抽屉尚未采集",
+        "波形曲线可视化组件与试玩播放条样式需对齐 FunApp"
+      ],
+      "pages": [
+        {
+          "pageId": "wave-square-feed",
+          "title": "波形广场社区列表",
+          "kind": "secondary_page",
+          "funappParityTarget": "WaveSquarePage",
+          "requiredStates": [
+            {
+              "stateKey": "wave_square_feed",
+              "label": "社区波形默认信息流",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "wave_square_filter_panel",
+              "label": "分类与排序筛选面板",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "wave-square-detail-and-mine",
+          "title": "波形详情与我的波形",
+          "kind": "secondary_page",
+          "funappParityTarget": "MyWaveListView",
+          "requiredStates": [
+            {
+              "stateKey": "wave_square_detail",
+              "label": "波形详情与试玩页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "wave_square_my_waves",
+              "label": "我的波形创作与收藏列表",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "wave-square-modals",
+          "title": "条款门禁与内容举报抽屉",
+          "kind": "modal_sheet",
+          "funappParityTarget": "WaveSquareTermsAndReport",
+          "requiredStates": [
+            {
+              "stateKey": "wave_square_terms_modal",
+              "label": "UGC 使用条款门禁弹窗",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "wave_square_report_drawer",
+              "label": "波形内容举报底部抽屉",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "meta-fire-spark": {
+      "category": "feature",
+      "funappModule": "meta_fire_spark",
+      "funappPageCount": 5,
+      "pocketfunPageCount": 3,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "花火视频详情播放页、受限视频年龄/权限门禁页与快速排序面板尚未采集",
+        "视频波形底部联动控制面板需补全高保真 UI"
+      ],
+      "pages": [
+        {
+          "pageId": "firespark-list",
+          "title": "元力火种花火视频列表",
+          "kind": "secondary_page",
+          "funappParityTarget": "MfsVideoListPage",
+          "requiredStates": [
+            {
+              "stateKey": "meta_fire_spark_list",
+              "label": "花火视频列表默认态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "meta_fire_spark_quick_sort",
+              "label": "快速排序筛选面板",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "firespark-detail",
+          "title": "花火视频详情与波形联动",
+          "kind": "secondary_page",
+          "funappParityTarget": "MfsVideoDetailPage",
+          "requiredStates": [
+            {
+              "stateKey": "meta_fire_spark_detail",
+              "label": "视频播放与波形同步详情页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "meta_fire_spark_restricted_gate",
+              "label": "受限视频准入门禁态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "meta_fire_spark_bottom_panel",
+              "label": "底部设备联动控频面板",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "remote-interaction": {
+      "category": "feature",
+      "funappModule": "remote_interaction_kit",
+      "funappPageCount": 12,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "FunApp 含联系人列表、添加好友、多机型远程面板及邀请弹窗，当前仅采集口令主页",
+        "建房口令页、加入房间页、实时联机会话与结算页尚未截图"
+      ],
+      "pages": [
+        {
+          "pageId": "remote-hub",
+          "title": "远程互动主页",
+          "kind": "secondary_page",
+          "funappParityTarget": "RemoteInteractionHomePage",
+          "requiredStates": [
+            {
+              "stateKey": "remote_interaction_hub",
+              "label": "口令建房与加入入口主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "remote-room-flow",
+          "title": "创建与加入远程房间",
+          "kind": "secondary_page",
+          "funappParityTarget": "RemoteInvitePage",
+          "requiredStates": [
+            {
+              "stateKey": "remote_interaction_create_room",
+              "label": "生成口令等待对方加入态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "remote_interaction_join_room",
+              "label": "输入口令加入房间页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "remote_interaction_invite_dialog",
+              "label": "远程邀请到达确认弹窗",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "remote-session",
+          "title": "实时联机控频与结束总结",
+          "kind": "secondary_page",
+          "funappParityTarget": "RemoteControlSessionPage",
+          "requiredStates": [
+            {
+              "stateKey": "remote_interaction_active_session",
+              "label": "实时双向控制会话页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "remote_interaction_summary",
+              "label": "联机互动结束结算页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "ai-chat": {
+      "category": "feature",
+      "funappModule": "ai_chat",
+      "funappPageCount": 18,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "wireframe",
+      "parityGaps": [
+        "FunApp 含 18 个聊天/记忆/亲密度/壁纸/开放剧情/充值页与弹窗，PocketFun 仅完成 5 个核心页",
+        "流式对话室、记忆列表与编辑页、开放剧情列表与模型选择弹窗均未采集"
+      ],
+      "pages": [
+        {
+          "pageId": "ai-character-list",
+          "title": "AI 伴侣角色列表",
+          "kind": "secondary_page",
+          "funappParityTarget": "AiChatHomePage",
+          "requiredStates": [
+            {
+              "stateKey": "ai_chat_characters",
+              "label": "AI 角色列表与入口主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "ai-streaming-chat",
+          "title": "AI 流式对话与模型设置",
+          "kind": "secondary_page",
+          "funappParityTarget": "BaseChatPage",
+          "requiredStates": [
+            {
+              "stateKey": "ai_chat_streaming_room",
+              "label": "流式对话主界面",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "ai_chat_model_select_dialog",
+              "label": "模型与人设切换弹窗",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "ai-memory-bank",
+          "title": "角色记忆库与记忆编辑",
+          "kind": "secondary_page",
+          "funappParityTarget": "AiMemoryPage",
+          "requiredStates": [
+            {
+              "stateKey": "ai_chat_memory_list",
+              "label": "记忆卡片列表页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "ai_chat_memory_edit",
+              "label": "新增与编辑记忆页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "ai-story-and-profile",
+          "title": "开放剧情、亲密度与壁纸",
+          "kind": "secondary_page",
+          "funappParityTarget": "AiStoryAndProfilePages",
+          "requiredStates": [
+            {
+              "stateKey": "ai_chat_story_list",
+              "label": "开放剧情列表与详情页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "ai_chat_intimacy_profile",
+              "label": "亲密度等级与角色档案页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "ai_chat_wallpaper_preview",
+              "label": "聊天壁纸预览与切换页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "cosmetic-mall": {
+      "category": "feature",
+      "funappModule": "tryfun_new_home",
+      "funappPageCount": 6,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "「全部 / 我的」分段切换、装扮详情、场景预览舞台、徽章列表与解锁弹窗尚未采集",
+        "视频/动态皮肤预览画廊与 FunApp 视觉层次存在差距"
+      ],
+      "pages": [
+        {
+          "pageId": "mall-catalog",
+          "title": "装扮商城目录",
+          "kind": "secondary_page",
+          "funappParityTarget": "CosmeticMallPage",
+          "requiredStates": [
+            {
+              "stateKey": "cosmetic_mall_catalog",
+              "label": "商城全部装扮列表态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "cosmetic_mall_tab_mine",
+              "label": "我的已拥有装扮分段",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "mall-preview-and-detail",
+          "title": "装扮详情与场景预览舞台",
+          "kind": "secondary_page",
+          "funappParityTarget": "MallSkinGallery",
+          "requiredStates": [
+            {
+              "stateKey": "cosmetic_mall_item_detail",
+              "label": "单品详情与购买确认页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "cosmetic_mall_scene_preview",
+              "label": "3D/动态场景预览舞台",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "mall-badges-and-popup",
+          "title": "成就徽章列表与解锁弹窗",
+          "kind": "modal_sheet",
+          "funappParityTarget": "UnlockItemPopup",
+          "requiredStates": [
+            {
+              "stateKey": "cosmetic_mall_badge_list",
+              "label": "商城成就徽章列表页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "cosmetic_mall_unlock_popup",
+              "label": "装扮解锁成功弹窗",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "character-summon": {
+      "category": "feature",
+      "funappModule": "tryfun_angels",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 2,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "天使角色档案面板、激活召唤确认弹窗与已拥有筛选态尚未采集",
+        "角色立绘切换动效与召唤仪式反馈待与 FunApp 对齐"
+      ],
+      "pages": [
+        {
+          "pageId": "angel-catalog",
+          "title": "元梦天使角色召唤图鉴",
+          "kind": "secondary_page",
+          "funappParityTarget": "AngelsPage",
+          "requiredStates": [
+            {
+              "stateKey": "character_summon_catalog",
+              "label": "角色召唤图鉴列表态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "character_summon_owned_filter",
+              "label": "已解锁角色筛选态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "angel-profile-and-activate",
+          "title": "天使档案面板与激活弹窗",
+          "kind": "modal_sheet",
+          "funappParityTarget": "AngelProfilePanel",
+          "requiredStates": [
+            {
+              "stateKey": "character_summon_angel_profile",
+              "label": "角色详情与档案面板",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "character_summon_activation_modal",
+              "label": "角色激活召唤确认弹窗",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "meta-archive": {
+      "category": "feature",
+      "funappModule": "meta_archive",
+      "funappPageCount": 5,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "TSD 设备日志明细页、记忆碎片详情与无历史记录空态尚未采集",
+        "成就徽章墙视觉质感与时间轴图表需进一步对齐 FunApp"
+      ],
+      "pages": [
+        {
+          "pageId": "archive-achievements",
+          "title": "元力档案馆成就总览",
+          "kind": "secondary_page",
+          "funappParityTarget": "ArchivePage",
+          "requiredStates": [
+            {
+              "stateKey": "meta_archive_achievements",
+              "label": "成就总览与图鉴页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "meta_archive_memory_detail",
+              "label": "单条记忆碎片详情弹层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "archive-device-history",
+          "title": "设备连接历史与 TSD 日志",
+          "kind": "secondary_page",
+          "funappParityTarget": "DeviceLogHistoryView",
+          "requiredStates": [
+            {
+              "stateKey": "meta_archive_history",
+              "label": "设备连接历史聚合列表",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "meta_archive_tsd_logs",
+              "label": "TSD 设备日志明细页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "meta_archive_empty_history",
+              "label": "无连接记录空态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "power-rank": {
+      "category": "feature",
+      "funappModule": "meta_archive",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 2,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "排行榜隐私设置页、周榜历史记录页与排行榜分享卡尚未采集",
+        "前三名领奖台视觉动效与个人排名吸底条需对齐 FunApp"
+      ],
+      "pages": [
+        {
+          "pageId": "rank-main",
+          "title": "元力排行榜主页",
+          "kind": "secondary_page",
+          "funappParityTarget": "MetaRankView",
+          "requiredStates": [
+            {
+              "stateKey": "power_rank_list",
+              "label": "排行榜主榜单列表态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "power_rank_weekly_history",
+              "label": "历史周榜列表页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "rank-privacy-and-share",
+          "title": "榜单隐私设置与分享卡",
+          "kind": "secondary_page",
+          "funappParityTarget": "MetaRankSettingAndShare",
+          "requiredStates": [
+            {
+              "stateKey": "power_rank_privacy_settings",
+              "label": "榜单隐私可见性设置页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "power_rank_share_card",
+              "label": "排行榜海报分享卡",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "intelligence-agency": {
+      "category": "feature",
+      "funappModule": "tryfun_intelligence_agency",
+      "funappPageCount": 6,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "频道标签切换、我的收藏夹、文章 WebView 详情与视频播放页尚未采集",
+        "订阅频道管理页在 PocketFun 尚未独立拆出"
+      ],
+      "pages": [
+        {
+          "pageId": "intel-feed",
+          "title": "元力情报局资讯流",
+          "kind": "secondary_page",
+          "funappParityTarget": "IntelligenceHomeView",
+          "requiredStates": [
+            {
+              "stateKey": "intelligence_feed",
+              "label": "资讯图文流默认态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "intelligence_channel_tabs",
+              "label": "频道分类切换态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "intel-detail-and-favorites",
+          "title": "资讯详情、收藏与视频播放",
+          "kind": "secondary_page",
+          "funappParityTarget": "ArticleWebviewAndFavorites",
+          "requiredStates": [
+            {
+              "stateKey": "intelligence_article_webview",
+              "label": "图文攻略文章详情页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "intelligence_favorites",
+              "label": "我的情报收藏列表",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "intelligence_video_player",
+              "label": "频道攻略视频播放页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "message-center": {
+      "category": "feature",
+      "funappModule": "message_center",
+      "funappPageCount": 3,
+      "pocketfunPageCount": 2,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "系统通知分类页、单条消息详情页与空收件箱态尚未采集",
+        "未读角标一键已读反馈与推送跳转路由待补测"
+      ],
+      "pages": [
+        {
+          "pageId": "messages-inbox",
+          "title": "消息中心收件箱",
+          "kind": "secondary_page",
+          "funappParityTarget": "MessageCenterHomePage",
+          "requiredStates": [
+            {
+              "stateKey": "message_center_inbox",
+              "label": "消息收件箱默认态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "message_center_system_list",
+              "label": "系统公告通知列表",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "message_center_empty_inbox",
+              "label": "无未读消息空态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "messages-detail",
+          "title": "消息正文详情页",
+          "kind": "secondary_page",
+          "funappParityTarget": "SystemMessageDetailPage",
+          "requiredStates": [
+            {
+              "stateKey": "message_center_detail",
+              "label": "单条系统消息详情页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "commerce-wallet": {
+      "category": "feature",
+      "funappModule": "tryfun_mine",
+      "funappPageCount": 7,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "wireframe",
+      "parityGaps": [
+        "会员档位、元力币流水账本、历史订单、支付渠道选择弹窗与卡券页尚未采集",
+        "商业化视觉卡片、价格角标与协议勾选仍偏线框风"
+      ],
+      "pages": [
+        {
+          "pageId": "commerce-hub",
+          "title": "会员与元力钱包总览",
+          "kind": "secondary_page",
+          "funappParityTarget": "WalletIntegralView",
+          "requiredStates": [
+            {
+              "stateKey": "commerce_wallet_hub",
+              "label": "会员与钱包总览主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "commerce_membership_tiers",
+              "label": "VIP 会员权益与档位页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "commerce-ledger-orders",
+          "title": "钱包流水、订单与优惠券",
+          "kind": "secondary_page",
+          "funappParityTarget": "OrderAndCouponPages",
+          "requiredStates": [
+            {
+              "stateKey": "commerce_wallet_ledger",
+              "label": "元力币收支明细账本",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "commerce_order_history",
+              "label": "历史订单与对账记录页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "commerce_coupon_manager",
+              "label": "优惠券管理页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "commerce-checkout-sheet",
+          "title": "支付渠道选择弹窗",
+          "kind": "modal_sheet",
+          "funappParityTarget": "PaymentChannelSelectorSheet",
+          "requiredStates": [
+            {
+              "stateKey": "commerce_payment_channel_sheet",
+              "label": "支付渠道确认底部弹窗",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "syncdo": {
+      "category": "workspace",
+      "funappModule": "tryfun_mine",
+      "funappPageCount": 3,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "aligned",
+      "parityGaps": [
+        "三大主工作区子页均已采集，但运动追踪叠加层、安全护栏弹窗与遥测已连接态尚未截图"
+      ],
+      "pages": [
+        {
+          "pageId": "syncdo-video",
+          "title": "本地视频同步工作区",
+          "kind": "secondary_page",
+          "funappParityTarget": "PcControlPage",
+          "requiredStates": [
+            {
+              "stateKey": "syncdo_workspace_home",
+              "label": "本地视频同步主工作区",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "syncdo_telemetry_deck_connected",
+              "label": "设备遥测仪表盘联动态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "syncdo-capture",
+          "title": "屏幕采集与运动追踪",
+          "kind": "sub_tab",
+          "funappParityTarget": "StudioDeviceRelayPage",
+          "requiredStates": [
+            {
+              "stateKey": "syncdo_screen_capture",
+              "label": "屏幕采集与追踪面板",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "syncdo_motion_overlay_active",
+              "label": "运动追踪热区叠加运行态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "syncdo-scripts-and-safety",
+          "title": "波形脚本播放与安全护栏",
+          "kind": "sub_tab",
+          "funappParityTarget": "SyncDoScriptPlayer",
+          "requiredStates": [
+            {
+              "stateKey": "syncdo_waveform_scripts",
+              "label": "波形脚本播放器子页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "syncdo_safety_guard_modal",
+              "label": "安全限幅与急停护栏日志弹窗",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "arena-3d": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "aligned",
+      "parityGaps": [
+        "六端双场景与 180 动作画廊已就绪，但波形面板、动作选择器、设置与退出确认浮层尚未纳入独立状态图"
+      ],
+      "pages": [
+        {
+          "pageId": "arena3d-stage",
+          "title": "3D 互动场主舞台",
+          "kind": "game_screen",
+          "funappParityTarget": "Arena3DMainStage",
+          "requiredStates": [
+            {
+              "stateKey": "scene1",
+              "label": "场景 1（默认姿态与光影）",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "scene2",
+              "label": "场景 2（切换动作与镜头）",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "arena3d-overlays",
+          "title": "3D 波形控制与浮层菜单",
+          "kind": "game_overlay",
+          "funappParityTarget": "Arena3DControlOverlays",
+          "requiredStates": [
+            {
+              "stateKey": "arena3d_wave_panel",
+              "label": "底部波形与频率调节面板",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "arena3d_action_selector",
+              "label": "动作技能切换浮层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "arena3d_settings_overlay",
+              "label": "画质与安全设置浮层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "arena3d_exit_confirm",
+              "label": "退出互动场确认弹层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "arena-2d": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "pages-data/modules/arena-2d.json 尚未接入动态探索快照流，需在 A-W4 打通双场景与浮层采集",
+        "底部控频面板、双击引导与退出遮罩需纳入全状态矩阵"
+      ],
+      "pages": [
+        {
+          "pageId": "arena2d-stage",
+          "title": "2D Spine 互动场主舞台",
+          "kind": "game_screen",
+          "funappParityTarget": "Arena2DMainStage",
+          "requiredStates": [
+            {
+              "stateKey": "scene1",
+              "label": "2D 场景 1（待机姿态）",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "scene2",
+              "label": "2D 场景 2（互动触发态）",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "arena2d-overlays",
+          "title": "2D 互动场控制与引导浮层",
+          "kind": "game_overlay",
+          "funappParityTarget": "Arena2DOverlays",
+          "requiredStates": [
+            {
+              "stateKey": "arena2d_control_panel",
+              "label": "底部手动/自动/随机控制面板",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "arena2d_wave_panel",
+              "label": "波形曲线与轴向滑杆面板",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "arena2d_double_click_guide",
+              "label": "首次双击互动新手引导层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "arena2d_exit_overlay",
+              "label": "退出确认遮罩层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "warofcyberspace": {
+      "category": "game",
+      "funappModule": "war_of_cyberspace",
+      "funappPageCount": 5,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "aligned",
+      "parityGaps": [
+        "战前简报页、副驾指令面板与战役结算页尚未采集独立状态图"
+      ],
+      "pages": [
+        {
+          "pageId": "woc-entry-and-briefing",
+          "title": "赛博之战入口与战前简报",
+          "kind": "game_screen",
+          "funappParityTarget": "WarOfCyberspaceView",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "入口与章节选关页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "briefing",
+              "label": "出击前机师与关卡简报页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "woc-battle-and-overlays",
+          "title": "战斗主画面、副驾与暂停结算",
+          "kind": "game_overlay",
+          "funappParityTarget": "WarGameView",
+          "requiredStates": [
+            {
+              "stateKey": "battle",
+              "label": "第一章实时战斗画面",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "pause",
+              "label": "战斗暂停菜单浮层",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "copilot",
+              "label": "副驾设备联动控制面板",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "result",
+              "label": "通关 / 失败战绩结算页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "voltwing": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 5,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "aligned",
+      "parityGaps": [
+        "电台剧情界面、机师切换、战斗暂停与关卡结算画面尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "voltwing-hangar",
+          "title": "霆翼机库与机师选择",
+          "kind": "game_screen",
+          "funappParityTarget": "VoltWingHangar",
+          "requiredStates": [
+            {
+              "stateKey": "hangar",
+              "label": "出击与机库主界面",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "pilot_select",
+              "label": "机师切换与机体预览态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "radio",
+              "label": "战术电台通讯界面",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "voltwing-battle-and-result",
+          "title": "霆翼弹幕战斗、暂停与结算",
+          "kind": "game_overlay",
+          "funappParityTarget": "VoltWingBattleHud",
+          "requiredStates": [
+            {
+              "stateKey": "battle",
+              "label": "STAGE 01 实时弹幕战斗",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "pause",
+              "label": "战斗暂停浮层",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "result",
+              "label": "关卡评分与结算界面",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "metaroom": {
+      "category": "game",
+      "funappModule": "meta_instrumentality_project",
+      "funappPageCount": 9,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "FunApp 含序章、主页、记忆图库、设备选择、亲密度管理、体力弹窗与分享页等 9 个界面",
+        "当前仅采序章入口与推进态，缺少调校控制面板、记忆图库与分享卡截图"
+      ],
+      "pages": [
+        {
+          "pageId": "metaroom-intro-and-home",
+          "title": "序章剧情与调校室主场景",
+          "kind": "game_screen",
+          "funappParityTarget": "MipIntroAndHomePage",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "元力补完计划序章入口",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "序章互动推进与调校室",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "metaroom-panels-and-memory",
+          "title": "控频面板、记忆图库与分享",
+          "kind": "game_overlay",
+          "funappParityTarget": "MipControlAndMemoryPanels",
+          "requiredStates": [
+            {
+              "stateKey": "control_panel",
+              "label": "自动 / 律动 / 手动调校面板",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "memory_gallery",
+              "label": "记忆图文与视频回顾面板",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "device_selection",
+              "label": "硬件设备选择与体力提示",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "share_card",
+              "label": "补完成果分享海报页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "scepter-garden": {
+      "category": "game",
+      "funappModule": "garden",
+      "funappPageCount": 8,
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "FunApp 含房间列表、卧室互动、充能膨胀、花园地图与双硬件面板，当前仅采房间列表",
+        "卧室互动页、充能页、设备管理弹窗与地图页均尚未采集"
+      ],
+      "pages": [
+        {
+          "pageId": "garden-bedroom-list",
+          "title": "秘密花园卧室列表",
+          "kind": "game_screen",
+          "funappParityTarget": "GardenBedroomListPage",
+          "requiredStates": [
+            {
+              "stateKey": "scepter_garden_home",
+              "label": "秘密花园房间列表主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "scepter_garden_map",
+              "label": "花园全景地图页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "garden-bedroom-and-inflate",
+          "title": "卧室互动、充能与设备管理",
+          "kind": "game_screen",
+          "funappParityTarget": "GardenBedroomAndInflatePage",
+          "requiredStates": [
+            {
+              "stateKey": "scepter_garden_bedroom",
+              "label": "角色专属卧室互动场景",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "scepter_garden_inflate_charge",
+              "label": "元力充能控制页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "scepter_garden_device_modal",
+              "label": "花园设备管理弹窗",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "scepter_garden_angel_catalog",
+              "label": "花园内角色召唤入口页",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "supply-depot": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "课程详情简报、训练暂停安全锁与结课统计页尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "supply-catalog",
+          "title": "训练营课程目录与简报",
+          "kind": "game_screen",
+          "funappParityTarget": "SupplyDepotCatalog",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "训练课程目录主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "course_briefing",
+              "label": "课程热身与强度上限说明",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "supply-stage",
+          "title": "课程实时训练、暂停与结算",
+          "kind": "game_overlay",
+          "funappParityTarget": "SupplyDepotStage",
+          "requiredStates": [
+            {
+              "stateKey": "gameplay",
+              "label": "实时强度曲线训练阶段",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "pause_safety",
+              "label": "训练暂停与紧急降档浮层",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "settlement",
+              "label": "训练完成数据结算页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "game-jump": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "蓄力按压态、暂停弹窗与掉落结算页尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "jump-main",
+          "title": "元力跳一跳主舞台",
+          "kind": "game_screen",
+          "funappParityTarget": "GameJumpStage",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "跳一跳开局准备态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "跃迁跳跃进行态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "charging",
+              "label": "蓄力压缩能量条态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "jump-overlays",
+          "title": "跳一跳暂停与结算浮层",
+          "kind": "game_overlay",
+          "funappParityTarget": "GameJumpOverlays",
+          "requiredStates": [
+            {
+              "stateKey": "pause",
+              "label": "游戏暂停菜单",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "gameover",
+              "label": "得分纪录与重开结算页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "game-parkour": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "连击冲刺态、暂停遮罩与碰撞结算页尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "parkour-track",
+          "title": "极限跑酷三道奔跑舞台",
+          "kind": "game_screen",
+          "funappParityTarget": "GameParkourTrack",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "跑酷起跑准备页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "三道极速奔跑进行态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "combo_sprint",
+              "label": "高连击冲刺加速态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "parkour-overlays",
+          "title": "极限跑酷暂停与结算",
+          "kind": "game_overlay",
+          "funappParityTarget": "GameParkourOverlays",
+          "requiredStates": [
+            {
+              "stateKey": "pause",
+              "label": "奔跑暂停浮层",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "gameover",
+              "label": "里程与连击结算页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "toyc-rhythm": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "曲目切换选择态、演奏暂停与准确率结算页尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "toyc-stage",
+          "title": "音乐律动演奏主舞台",
+          "kind": "game_screen",
+          "funappParityTarget": "ToyCRhythmStage",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "音乐律动准备主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "track_select",
+              "label": "曲目与难度切换态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "音符下落实时演奏态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "toyc-overlays",
+          "title": "音乐律动暂停与评级结算",
+          "kind": "game_overlay",
+          "funappParityTarget": "ToyCRhythmOverlays",
+          "requiredStates": [
+            {
+              "stateKey": "pause",
+              "label": "演奏暂停浮层",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "settled",
+              "label": "连击与准确率评级结算页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "pose-gacha": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "单人模式切换、已收集姿势图鉴与安全强度设置弹窗尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "gacha-machine",
+          "title": "Pose 扭蛋机主界面",
+          "kind": "game_screen",
+          "funappParityTarget": "PoseGachaMachine",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "扭蛋机双人默认待机态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "mode_solo",
+              "label": "单人模式切换态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "抽卡开囊结果与节奏联动态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            }
+          ]
+        },
+        {
+          "pageId": "gacha-overlays",
+          "title": "图鉴收藏与安全设置弹窗",
+          "kind": "game_overlay",
+          "funappParityTarget": "PoseGachaCollectionAndSafety",
+          "requiredStates": [
+            {
+              "stateKey": "collection_gallery",
+              "label": "已解锁姿势图鉴弹窗",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "safety_settings",
+              "label": "安全限幅与设备设置浮层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "foreplay-wheel": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "自定义题库档位、回合结果任务弹窗与安全设置浮层尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "wheel-stage",
+          "title": "升温轮盘主界面",
+          "kind": "game_screen",
+          "funappParityTarget": "ForeplayWheelStage",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "轮盘待机与氛围档位主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "实时旋转与角速度运行态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "tier_custom",
+              "label": "自定义档位编辑态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "wheel-overlays",
+          "title": "回合任务结果与安全设置",
+          "kind": "game_overlay",
+          "funappParityTarget": "ForeplayWheelModals",
+          "requiredStates": [
+            {
+              "stateKey": "round_result_modal",
+              "label": "本回合命中任务与波形结算弹层",
+              "priority": "p0",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "safety_settings",
+              "label": "强度上限与安全急停设置",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "ncj-control": {
+      "category": "game",
+      "funappModule": "standalone-game",
+      "funappPageCount": 4,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "NCJ2 双通道切换态、同步/交替联动模式与安全锁屏态尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "ncj-main",
+          "title": "经典模式控频主面板",
+          "kind": "game_screen",
+          "funappParityTarget": "NcjControlPanel",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "NCJ1 经典模式待机主页",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "波形实时输出运行态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "mode_ncj2",
+              "label": "NCJ2 双通道模式切换态",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "ncj-modes-and-safety",
+          "title": "通道联动与安全防误触锁",
+          "kind": "game_overlay",
+          "funappParityTarget": "NcjSyncAndSafetyLock",
+          "requiredStates": [
+            {
+              "stateKey": "channel_sync_mode",
+              "label": "同步 / 交替双通道联动态",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "safety_lock",
+              "label": "安全限幅与防误触锁屏浮层",
+              "priority": "p1",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    },
+    "interactive-story": {
+      "category": "game",
+      "funappModule": "app_metafun",
+      "funappPageCount": 5,
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "partial",
+      "parityGaps": [
+        "剧情分支选项弹出态、章节回溯目录与多结局结算页尚未采集截图"
+      ],
+      "pages": [
+        {
+          "pageId": "story-cover-and-theater",
+          "title": "星契封面与互动剧场正文",
+          "kind": "game_screen",
+          "funappParityTarget": "PocketUniverseStoryRoute",
+          "requiredStates": [
+            {
+              "stateKey": "entry",
+              "label": "互动剧情封面与章节入口",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "gameplay",
+              "label": "剧场正文与实时波形联动态",
+              "priority": "p0",
+              "currentlyCaptured": true
+            },
+            {
+              "stateKey": "branch_choice",
+              "label": "关键剧情分支抉择浮层",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        },
+        {
+          "pageId": "story-rewind-and-ending",
+          "title": "章节回溯与结局结算",
+          "kind": "game_overlay",
+          "funappParityTarget": "StoryRewindAndEnding",
+          "requiredStates": [
+            {
+              "stateKey": "chapter_rewind",
+              "label": "章节回溯树状节点抽屉",
+              "priority": "p1",
+              "currentlyCaptured": false
+            },
+            {
+              "stateKey": "ending",
+              "label": "故事结局与解锁成就页",
+              "priority": "p0",
+              "currentlyCaptured": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
