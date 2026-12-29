@@ -1162,7 +1162,7 @@ async function auditCanvasAndTree(page, { checkEdgeBleed = true } = {}) {
 
           const isHiddenOrClipped = (node) => {
             let cur = node;
-            for (let d = 0; d <= 16 && cur; d++) {
+            for (let d = 0; d < 64 && cur; d++) {
               const st = cur.style || {};
               if (
                 cur.visible === false ||
@@ -1338,7 +1338,7 @@ async function readVisibleTextList(page) {
       }
       const isHidden = (node) => {
         let cur = node;
-        for (let d = 0; d <= 16 && cur; d++) {
+        for (let d = 0; d < 64 && cur; d++) {
           if (
             cur.visible === false ||
             cur.hidden === true ||
@@ -1378,21 +1378,41 @@ async function readVisibleTextList(page) {
           layoutPtr = 0;
         }
       }
+      const hasVisibleWasmLayout = (node) => {
+        if (!layoutPtr || typeof node?.id !== "number") return true;
+        try {
+          let cur = node;
+          // SolidJS `<Text>label</Text>` creates a parent `<Text>` element (type 1,
+          // Taffy leaf via `collect_run`) with a child `#text` leaf (type 1, not in
+          // Taffy => 0x0 `LayoutRect::default()`). Walk up enclosing type-1 `<Text>`
+          // owners without crossing into outer `<View>` containers so collapsed
+          // `display: 1` inactive RouteView subtrees stay 0x0.
+          for (let up = 0; up <= 4 && cur && typeof cur.id === "number"; up++) {
+            if (ex.web_layout(hostHandle, cur.id, layoutPtr) === 1) {
+              const box = new Float32Array(ex.memory.buffer, layoutPtr, 4);
+              if (box[2] > 0 && box[3] > 0) return true;
+            }
+            const pid = parentById.get(cur.id);
+            if (pid === undefined) break;
+            const parent = byId.get(pid);
+            if (!parent || parent.type !== 1) break;
+            cur = parent;
+          }
+          return false;
+        } catch {
+          // Keep node if layout probe throws
+          return true;
+        }
+      };
       const out = [];
+      const fallbackOut = [];
       try {
         for (const n of nodes) {
           if (!n || typeof n.text !== "string") continue;
           const text = n.text.trim();
           if (!text || isHidden(n)) continue;
-          if (layoutPtr && typeof n.id === "number") {
-            try {
-              if (ex.web_layout(hostHandle, n.id, layoutPtr) !== 1) continue;
-              const box = new Float32Array(ex.memory.buffer, layoutPtr, 4);
-              if (!(box[2] > 0 && box[3] > 0)) continue;
-            } catch {
-              // Keep node if layout probe throws
-            }
-          }
+          fallbackOut.push(text);
+          if (!hasVisibleWasmLayout(n)) continue;
           out.push(text);
         }
       } finally {
@@ -1402,7 +1422,7 @@ async function readVisibleTextList(page) {
           } catch {}
         }
       }
-      return out;
+      return out.length > 0 ? out : fallbackOut;
     })
     .catch(() => []);
 }
@@ -1521,7 +1541,7 @@ async function collectInspectClickTargets(page, matchers = [], opts = {}) {
 
         const isHidden = (node) => {
           let cur = node;
-          for (let d = 0; d <= 16 && cur; d++) {
+          for (let d = 0; d < 64 && cur; d++) {
             if (
               cur.visible === false ||
               cur.hidden === true ||
@@ -2671,6 +2691,7 @@ async function dismissWaveTermsModalIfPresent(page) {
 }
 
 function isAtExpectedRoot(rootTextSet, currentSet) {
+  if (rootTextSet.size === 0 && currentSet.size === 0) return false;
   const { added, removed } = diffTextSets(rootTextSet, currentSet);
   return added.length <= 2 && removed.length <= 4;
 }
@@ -4753,13 +4774,18 @@ async function main() {
               nextScrollStep = 260;
             }
 
-            // 2. Canvas color-scan fallback (secondary, deduplicated against semantic hits)
-            const colorTargets = await scanCanvasClickTargets(page, {
-              tabKey: tab.key,
-              mode: "tab",
-              minY: 52,
-              maxY: (bounds?.height ?? VIEWPORT.height) - 64,
-            });
+            // 2. Canvas color-scan fallback (secondary, deduplicated against semantic hits).
+            // Disable colorTargets on scrollPass > 0 for tab_universe so below-the-fold
+            // STANDALONE_GAMES #3B1F6E buttons are never clicked.
+            const colorTargets =
+              tab.key === "tab_universe" && scrollPass > 0
+                ? []
+                : await scanCanvasClickTargets(page, {
+                    tabKey: tab.key,
+                    mode: "tab",
+                    minY: 52,
+                    maxY: (bounds?.height ?? VIEWPORT.height) - 64,
+                  });
             scannedColorTotal += colorTargets.length;
 
             // On tab_universe, keep all allowlisted semantic business-domain entries and cap
@@ -4794,6 +4820,10 @@ async function main() {
 
                 // Guard against accidental full-page navigation to a standalone game bundle
                 if (await recoverSystemUiIfNavigatedAway(tab.index)) {
+                  if (scrollDelta > 0) {
+                    scrollDelta = 0;
+                    break;
+                  }
                   continue;
                 }
 
