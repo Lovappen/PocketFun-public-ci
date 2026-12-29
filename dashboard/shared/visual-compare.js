@@ -160,14 +160,25 @@ export function mountVisualSection(container, mod) {
   }
   const sceneName = (key) => sceneLabels[key] || key;
 
+  const initialLeftId =
+    mod.defaultLeft && snapshots.some((s) => s.id === mod.defaultLeft) ? mod.defaultLeft : snapshots[0].id;
+  const initialRightId =
+    mod.defaultRight && snapshots.some((s) => s.id === mod.defaultRight)
+      ? mod.defaultRight
+      : (snapshots[1]?.id || snapshots[0].id);
+  const initialLeftSnap = snapshots.find((s) => s.id === initialLeftId);
+  const initialRightSnap = snapshots.find((s) => s.id === initialRightId);
+  const pairSceneKeys = allSceneKeys.filter(
+    (k) => Boolean(initialLeftSnap?.frames?.[k] || initialRightSnap?.frames?.[k]),
+  );
+  const defaultScene =
+    (pairSceneKeys.includes("scene1") ? "scene1" : pairSceneKeys[0]) || allSceneKeys[0] || "";
+
   const state = {
-    leftId: mod.defaultLeft && snapshots.some((s) => s.id === mod.defaultLeft) ? mod.defaultLeft : snapshots[0].id,
-    rightId:
-      mod.defaultRight && snapshots.some((s) => s.id === mod.defaultRight)
-        ? mod.defaultRight
-        : (snapshots[1]?.id || snapshots[0].id),
-    wallScene: allSceneKeys[0] || "",
-    compareScene: allSceneKeys.length === 2 ? "all" : (allSceneKeys[0] || "all"),
+    leftId: initialLeftId,
+    rightId: initialRightId,
+    wallScene: defaultScene,
+    compareScene: pairSceneKeys.length === 2 ? "all" : (defaultScene || "all"),
     mode: snapshots.length >= 2 ? "sbs" : "gallery",
     gain: 4,
     zoom: "fit",

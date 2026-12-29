@@ -8,7 +8,7 @@
  *    can ingest its `probe-summary.json` directly via `--probe-summary <path>`.
  * 2. Built-in dynamic Pocket Web Explorer: reads `dist/web`, launches Chromium,
  *    dynamically explores all 5 SystemUI tabs + secondary business domain pages
- *    plus every mapped standalone game package (all 11 Pocket games), captures crisp PNG
+ *    plus every mapped standalone game package (all 13 standalone Pocket games), captures crisp PNG
  *    screenshots, performs blank-frame & dirty-text (`NaN`/`undefined`) & zero-console-error
  *    checks, and emits a strictly sanitized Acceptance Bundle (`bundle.json` + `media/<moduleId>/*.png`).
  *
@@ -37,7 +37,12 @@ const CONTENT_TYPES = {
   ".webp": "image/webp",
   ".mp3": "audio/mpeg",
   ".svg": "image/svg+xml",
+  ".glb": "model/gltf-binary",
+  ".hdr": "application/octet-stream",
 };
+
+const PER_GAME_BUDGET_MS = 45_000;
+const TOYC_GAME_BUDGET_MS = 55_000;
 
 const TAB_ROUTES = [
   { index: 0, key: "tab_devices", moduleId: "tab-devices", sceneKey: "devices_offline", label: "设备 Tab" },
@@ -403,6 +408,10 @@ const TAB_EXPECTED_SCENES = {
     "power-rank:power_rank_privacy_settings",
     "meta-archive:meta_archive_tsd_logs",
     "scepter-garden:scepter_garden_home",
+    "scepter-garden:scepter_garden_bedroom",
+    "scepter-garden:scepter_garden_inflate_charge",
+    "scepter-garden:scepter_garden_device_modal",
+    "scepter-garden:scepter_garden_angel_catalog",
     "character-summon:character_summon_catalog",
     "character-summon:character_summon_angel_profile",
     "remote-interaction:remote_interaction_hub",
@@ -461,6 +470,10 @@ const TAB_EXPECTED_SCENES = {
     "cosmetic-mall:cosmetic_mall_catalog",
     "commerce-wallet:commerce_wallet_hub",
     "scepter-garden:scepter_garden_home",
+    "scepter-garden:scepter_garden_bedroom",
+    "scepter-garden:scepter_garden_inflate_charge",
+    "scepter-garden:scepter_garden_device_modal",
+    "scepter-garden:scepter_garden_angel_catalog",
     "character-summon:character_summon_catalog",
     "remote-interaction:remote_interaction_hub",
     "remote-interaction:remote_interaction_create_room",
@@ -470,8 +483,10 @@ const TAB_EXPECTED_SCENES = {
   ],
 };
 
-// Complete packageId -> Dashboard moduleId map for all 11 standalone Pocket games.
+// Complete packageId -> Dashboard moduleId map for all 13 standalone Pocket/Web games.
 const GAME_PACKAGE_MAP = {
+  "cn.lovappen.arena": { moduleId: "arena-3d", label: "3D 互动场" },
+  "cn.lovappen.arena2d": { moduleId: "arena-2d", label: "2D 互动场" },
   "cn.lovappen.warofcyberspace": { moduleId: "warofcyberspace", label: "赛博之战" },
   "cn.lovappen.voltwing": { moduleId: "voltwing", label: "霆翼 · VOLT WING" },
   "cn.lovappen.metaroom": { moduleId: "metaroom", label: "Meta 调校室 · 元力补完计划" },
@@ -1136,6 +1151,161 @@ async function scanCanvasClickTargets(page, opts = {}) {
               match: (r, g, b) => colorDist(r, g, b, 255, 64, 67) <= 18,
             }),
           );
+        } else if (scanMode === "danger-soft-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "danger-soft-btn",
+              step: 2,
+              bridge: 1,
+              minW: optMinW ?? 48,
+              maxW: optMaxW,
+              minH: optMinH ?? 22,
+              maxH: optMaxH ?? 64,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 74, 21, 37) <= 12,
+            }),
+          );
+        } else if (scanMode === "cyan-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "cyan-btn",
+              step: 2,
+              bridge: 1,
+              minW: optMinW ?? 44,
+              maxW: optMaxW,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 64,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 20, 53, 66) <= 14,
+            }),
+          );
+        } else if (scanMode === "ghost-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "ghost-btn",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 34,
+              maxW: optMaxW ?? 220,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 52,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 26, 15, 48) <= 10,
+            }),
+          );
+        } else if (scanMode === "pink-cta") {
+          raw.push(
+            ...findComponents({
+              tag: "pink-cta",
+              step: 2,
+              bridge: 2,
+              minW: optMinW ?? 52,
+              maxW: optMaxW,
+              minH: optMinH ?? 22,
+              maxH: optMaxH ?? 84,
+              minFill: 0.14,
+              match: (r, g, b) => r >= 135 && b >= 140 && g <= 105 && r + b >= 315,
+            }),
+          );
+        } else if (scanMode === "violet-cta") {
+          raw.push(
+            ...findComponents({
+              tag: "violet-cta",
+              step: 2,
+              bridge: 2,
+              minW: optMinW ?? 52,
+              maxW: optMaxW,
+              minH: optMinH ?? 22,
+              maxH: optMaxH ?? 84,
+              minFill: 0.14,
+              match: (r, g, b) => r >= 80 && r <= 155 && g <= 85 && b >= 185,
+            }),
+          );
+        } else if (scanMode === "selected-pill") {
+          raw.push(
+            ...findComponents({
+              tag: "selected-pill",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 38,
+              maxW: optMaxW ?? 220,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 52,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 73, 48, 100) <= 12,
+            }),
+          );
+        } else if (scanMode === "arena2d-tab") {
+          raw.push(
+            ...findComponents({
+              tag: "arena2d-tab",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 32,
+              maxW: optMaxW ?? 160,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 46,
+              minFill: 0.2,
+              match: (r, g, b) =>
+                colorDist(r, g, b, 42, 37, 61) <= 12 || colorDist(r, g, b, 32, 27, 50) <= 10,
+            }),
+          );
+        } else if (scanMode === "arena2d-pink") {
+          raw.push(
+            ...findComponents({
+              tag: "arena2d-pink",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 32,
+              maxW: optMaxW ?? 180,
+              minH: optMinH ?? 18,
+              maxH: optMaxH ?? 48,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 244, 166, 200) <= 18,
+            }),
+          );
+        } else if (scanMode === "woc-bar-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "woc-bar-btn",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 38,
+              maxW: optMaxW ?? 140,
+              minH: optMinH ?? 18,
+              maxH: optMaxH ?? 48,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 23, 36, 71) <= 14,
+            }),
+          );
+        } else if (scanMode === "woc-modal-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "woc-modal-btn",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 38,
+              maxW: optMaxW ?? 160,
+              minH: optMinH ?? 18,
+              maxH: optMaxH ?? 48,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 41, 60, 85) <= 14,
+            }),
+          );
+        } else if (scanMode === "voltwing-radio-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "voltwing-radio-btn",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 36,
+              maxW: optMaxW ?? 160,
+              minH: optMinH ?? 18,
+              maxH: optMaxH ?? 48,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 23, 50, 67) <= 14,
+            }),
+          );
         } else if (scanMode === "login-legal-link") {
           raw.push(
             ...findComponents({
@@ -1708,14 +1878,15 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
     if (afterGame.atRoot) return true;
   }
 
-  // If a modal sheet (help / legal / wave terms / wave filter / report) is open, dismiss via scrim
+  // If a modal sheet (help / legal / wave terms / wave filter / report / garden device) is open, dismiss via scrim
   if (
     listHasKeyword(cur0.list, "元力 FUN 使用指南") ||
     listHasKeyword(cur0.list, "元力 FUN 用户协议") ||
     listHasKeyword(cur0.list, "元力 FUN 隐私政策") ||
     listHasKeyword(cur0.list, "用户生成内容使用条款") ||
     listHasKeyword(cur0.list, "筛选条件") ||
-    listHasKeyword(cur0.list, "反馈与屏蔽")
+    listHasKeyword(cur0.list, "反馈与屏蔽") ||
+    listHasKeyword(cur0.list, "花园设备管理")
   ) {
     if (bounds) {
       await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + 80, { delay: 80 });
@@ -1781,7 +1952,10 @@ async function main() {
   const port = await listen(server);
   const origin = `http://${HOST}:${port}`;
 
-  const launchArgs = process.platform === "linux" ? ["--use-gl=angle", "--use-angle=swiftshader"] : [];
+  const launchArgs =
+    process.platform === "linux" || process.platform === "win32"
+      ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+      : [];
   const browser = await chromium.launch({
     timeout: PAGE_TIMEOUT,
     ...(launchArgs.length ? { args: launchArgs } : {}),
@@ -3088,63 +3262,204 @@ async function main() {
           }
 
           if (parentMatcher.subExplorer === "garden-summon") {
+            const needDeviceModal = !capturedSceneKeys.has("scepter-garden:scepter_garden_device_modal");
+            const needInflate = !capturedSceneKeys.has("scepter-garden:scepter_garden_inflate_charge");
+            const needBedroom = !capturedSceneKeys.has("scepter-garden:scepter_garden_bedroom");
+            const needGardenCatalog = !capturedSceneKeys.has("scepter-garden:scepter_garden_angel_catalog");
             const needCatalog = !capturedSceneKeys.has("character-summon:character_summon_catalog");
             const needProfile = !capturedSceneKeys.has("character-summon:character_summon_angel_profile");
-            if (!needCatalog && !needProfile) return 0;
-
-            const beforeSub = await readVisibleTextSet(page);
-            const targets = await scanCanvasClickTargets(page, {
-              mode: "garden-sub",
-              minY: 80,
-              maxY: 540,
-            });
-            let onCatalog = false;
-            if (withinBudget() && targets.length > 0) {
-              const subErrorsBefore = sysErrors;
-              await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
-              await waitForCanvasSettled(page, { minWaitMs: 620, maxWaitMs: 1350, pollMs: 90, stableChecks: 2 });
-              const afterSub = await readVisibleTextSet(page);
-              const diff = diffTextSets(beforeSub.set, afterSub.set);
-              if (diff.added.length >= 1 || diff.removed.length >= 1) {
-                const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
-                if (subMatch?.moduleId === "character-summon") {
-                  onCatalog = true;
-                  if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
-                    subCaptured++;
-                  }
-                }
-              }
+            if (!needDeviceModal && !needInflate && !needBedroom && !needGardenCatalog && !needCatalog && !needProfile) {
+              return 0;
             }
 
-            if (withinBudget() && onCatalog && needProfile) {
-              // Switch angel profile tab ("姿势" is the first inactive #291D40 pill in the 4-tab profile strip)
-              const profPills = await scanCanvasClickTargets(page, {
+            const ensureBedroomList = async () => {
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "花园设备管理")) {
+                await dismissModalViaScrim("花园设备管理");
+              }
+              const afterModal = await readVisibleTextSet(page);
+              if (listHasKeyword(afterModal.list, "秘密花园 · 卧室列表")) return true;
+              if (listHasKeyword(afterModal.list, "秘密花园 · 充能控制")) {
+                const backBtns = await scanCanvasClickTargets(page, {
+                  mode: "elevated-btn",
+                  minY: 220,
+                  maxY: 660,
+                });
+                if (backBtns.length > 0) {
+                  const backBtn = backBtns[backBtns.length - 1];
+                  await page.mouse.click(backBtn.x, backBtn.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                }
+              } else if (listHasKeyword(afterModal.list, "角色互动卧室")) {
+                const backBtns = await scanCanvasClickTargets(page, {
+                  mode: "danger-soft-btn",
+                  minY: 140,
+                  maxY: 500,
+                });
+                if (backBtns.length > 0) {
+                  await page.mouse.click(backBtns[0].x, backBtns[0].y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                }
+              }
+              return listHasKeyword((await readVisibleTextSet(page)).list, "秘密花园 · 卧室列表");
+            };
+
+            // 1. Garden Device Manager Modal ("管理花园联动设备" #291D40 button on bedroom list)
+            if (withinBudget() && needDeviceModal && (await ensureBedroomList())) {
+              const devBtns = await scanCanvasClickTargets(page, {
                 mode: "elevated-btn",
-                minY: 180,
-                maxY: 420,
-                minW: 40,
-                maxW: 120,
-                minH: 24,
-                maxH: 46,
+                minY: 120,
+                maxY: 440,
               });
-              if (profPills.length > 0) {
-                const beforeText = await readVisibleTextSet(page);
-                const beforeFrame = await sampleCanvasFrame(page);
+              if (devBtns.length > 0) {
                 const errBefore = sysErrors;
-                await page.mouse.click(profPills[0].x, profPills[0].y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                const afterText = await readVisibleTextSet(page);
-                const afterFrame = await sampleCanvasFrame(page);
-                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                await page.mouse.click(devBtns[0].x, devBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "花园设备管理")) {
                   if (
                     await recordSceneCapture(
-                      "character-summon",
-                      "character_summon_angel_profile",
-                      "元梦天使 · 角色详情与档案面板",
+                      "scepter-garden",
+                      "scepter_garden_device_modal",
+                      "秘密花园 · 花园设备管理弹窗",
                       sysErrors - errBefore,
                     )
                   ) {
                     subCaptured++;
+                  }
+                  await dismissModalViaScrim("花园设备管理");
+                }
+              }
+            }
+
+            // 2. Garden Inflate / Charge page ("花园充能" #351B6B primary-soft-btn on bedroom list)
+            if (withinBudget() && needInflate && (await ensureBedroomList())) {
+              const inflateBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-soft-btn",
+                minY: 100,
+                maxY: 380,
+              });
+              if (inflateBtns.length > 0) {
+                const errBefore = sysErrors;
+                await page.mouse.click(inflateBtns[0].x, inflateBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "秘密花园 · 充能控制") || listHasKeyword(cur.list, "当前充能")) {
+                  if (
+                    await recordSceneCapture(
+                      "scepter-garden",
+                      "scepter_garden_inflate_charge",
+                      "秘密花园 · 元力充能控制页",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  await ensureBedroomList();
+                }
+              }
+            }
+
+            // 3. Interactive Bedroom page ("进入卧室" #7E36FF primary-btn inside room list below top section)
+            if (withinBudget() && needBedroom && (await ensureBedroomList())) {
+              const roomBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-btn",
+                minY: 270,
+                maxY: VIEWPORT.height - 30,
+              });
+              if (roomBtns.length > 0) {
+                const errBefore = sysErrors;
+                await page.mouse.click(roomBtns[0].x, roomBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 85, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "角色互动卧室") || listHasKeyword(cur.list, "互动波形与动作")) {
+                  if (
+                    await recordSceneCapture(
+                      "scepter-garden",
+                      "scepter_garden_bedroom",
+                      "秘密花园 · 角色专属卧室互动场景",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  await ensureBedroomList();
+                }
+              }
+            }
+
+            // 4. Angel Catalog ("角色召唤图鉴" topmost #7E36FF button on bedroom list) + Angel Profile tab
+            if (withinBudget() && (needGardenCatalog || needCatalog || needProfile) && (await ensureBedroomList())) {
+              const beforeSub = await readVisibleTextSet(page);
+              const targets = await scanCanvasClickTargets(page, {
+                mode: "garden-sub",
+                minY: 80,
+                maxY: 360,
+              });
+              let onCatalog = false;
+              if (targets.length > 0) {
+                const subErrorsBefore = sysErrors;
+                await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 620, maxWaitMs: 1350, pollMs: 90, stableChecks: 2 });
+                const afterSub = await readVisibleTextSet(page);
+                const diff = diffTextSets(beforeSub.set, afterSub.set);
+                if (
+                  listHasKeyword(afterSub.list, "角色召唤图鉴") &&
+                  !listHasKeyword(afterSub.list, "秘密花园 · 卧室列表")
+                ) {
+                  onCatalog = true;
+                  const errDelta = sysErrors - subErrorsBefore;
+                  if (needGardenCatalog) {
+                    if (
+                      await recordSceneCapture(
+                        "scepter-garden",
+                        "scepter_garden_angel_catalog",
+                        "秘密花园 · 花园内角色召唤入口页",
+                        errDelta,
+                      )
+                    ) {
+                      subCaptured++;
+                    }
+                  }
+                  const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+                  if (subMatch?.moduleId === "character-summon") {
+                    if (await recordSecondaryCapture(subMatch, 0)) {
+                      subCaptured++;
+                    }
+                  }
+                }
+              }
+
+              if (withinBudget() && onCatalog && needProfile) {
+                // Switch angel profile tab ("姿势" is the first inactive #291D40 pill in the 4-tab profile strip)
+                const profPills = await scanCanvasClickTargets(page, {
+                  mode: "elevated-btn",
+                  minY: 180,
+                  maxY: 420,
+                  minW: 40,
+                  maxW: 120,
+                  minH: 24,
+                  maxH: 46,
+                });
+                if (profPills.length > 0) {
+                  const beforeText = await readVisibleTextSet(page);
+                  const beforeFrame = await sampleCanvasFrame(page);
+                  const errBefore = sysErrors;
+                  await page.mouse.click(profPills[0].x, profPills[0].y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const afterText = await readVisibleTextSet(page);
+                  const afterFrame = await sampleCanvasFrame(page);
+                  if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                    if (
+                      await recordSceneCapture(
+                        "character-summon",
+                        "character_summon_angel_profile",
+                        "元梦天使 · 角色详情与档案面板",
+                        sysErrors - errBefore,
+                      )
+                    ) {
+                      subCaptured++;
+                    }
                   }
                 }
               }
@@ -3583,6 +3898,189 @@ async function main() {
     }
 
     // 2. Discover and explore all mapped standalone game packages present under dist/web/
+    const recordGameShot = async (page, gameMod, stateKey, label, errDelta = 0, { skipCanvasAudit = false } = {}) => {
+      if (Object.hasOwn(gameMod.frames, stateKey)) return false;
+      const audit = skipCanvasAudit
+        ? { painted: true, nodeCount: 0, dirtyCount: 0, passed: true, issueCount: 0 }
+        : await auditCanvasAndTree(page);
+      const rel = await saveShot(page, opts.outDir, gameMod.moduleId, opts.commit, opts.runId, stateKey);
+      totalCaptures++;
+      gameMod.frames[stateKey] = rel;
+      gameMod.sceneLabels[stateKey] = label;
+      gameMod.sceneAudits[stateKey] = audit;
+      gameMod.statesVisited++;
+      gameMod.errorCount += Math.max(0, errDelta) + (audit.passed ? 0 : audit.issueCount);
+      return true;
+    };
+
+    const locateInspectNodePoint = async (page, { debugName, textIncludes, textExact } = {}) => {
+      return page
+        .evaluate(
+          ({ dbg, inc, exact }) => {
+            const canvas = document.querySelector("#pocket");
+            if (!canvas || !window.testRuntime?.inspect) return null;
+            return Promise.resolve(window.testRuntime.inspect()).then((res) => {
+              const nodes = Array.isArray(res?.nodes) ? res.nodes : [];
+              const rect = canvas.getBoundingClientRect();
+              const byId = new Map();
+              const parentById = new Map();
+              for (const n of nodes) {
+                if (n && typeof n === "object" && n.id !== undefined && n.id !== null) {
+                  byId.set(n.id, n);
+                }
+              }
+              for (const n of nodes) {
+                if (!n || typeof n !== "object" || !Array.isArray(n.children)) continue;
+                for (const c of n.children) {
+                  const cid = c && typeof c === "object" ? c.id : c;
+                  if (cid !== undefined && cid !== null && !parentById.has(cid)) {
+                    parentById.set(cid, n.id);
+                  }
+                }
+              }
+              const readBox = (node) => {
+                const b = node?.bounds ?? node?.rect ?? node?.frame ?? node;
+                const x = Number(b?.x ?? b?.left);
+                const y = Number(b?.y ?? b?.top);
+                const w = Number(b?.w ?? b?.width);
+                const h = Number(b?.h ?? b?.height);
+                if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) return null;
+                if (w < 8 || h < 8 || (w > rect.width * 0.99 && h > rect.height * 0.9)) return null;
+                const cx = x + w / 2;
+                const cy = y + h / 2;
+                if (cx < 2 || cx > rect.width - 2 || cy < 2 || cy > rect.height - 2) return null;
+                return { x: rect.left + cx, y: rect.top + cy, w, h };
+              };
+              const isHidden = (node) => {
+                let cur = node;
+                for (let d = 0; d <= 16 && cur; d++) {
+                  if (cur.visible === false || cur.hidden === true || cur.display === "none" ||
+                      cur.style?.display === "none" || cur.style?.opacity === 0) {
+                    return true;
+                  }
+                  const pid = parentById.get(cur.id);
+                  if (pid === undefined) break;
+                  cur = byId.get(pid);
+                }
+                return false;
+              };
+              for (const n of nodes) {
+                if (!n || typeof n !== "object" || isHidden(n)) continue;
+                const hit =
+                  (dbg && n.debugName === dbg) ||
+                  (exact && typeof n.text === "string" && n.text.trim() === exact) ||
+                  (inc && typeof n.text === "string" && n.text.includes(inc));
+                if (!hit) continue;
+                let cur = n;
+                for (let up = 0; up <= 4 && cur; up++) {
+                  const box = readBox(cur);
+                  if (box) return box;
+                  const pid = parentById.get(cur.id);
+                  if (pid === undefined) break;
+                  cur = byId.get(pid);
+                }
+              }
+              return null;
+            });
+          },
+          { dbg: debugName ?? null, inc: textIncludes ?? null, exact: textExact ?? null },
+        )
+        .catch(() => null);
+    };
+
+    const dismissGameSheet = async (page, openKeyword, bounds) => {
+      const bx = bounds?.x ?? 0;
+      const by = bounds?.y ?? 0;
+      const bw = bounds?.width ?? VIEWPORT.width;
+      const cur0 = await readVisibleTextSet(page);
+      if (openKeyword && !listHasKeyword(cur0.list, openKeyword)) return true;
+
+      // Try explicit "关闭" button in top-right of drawer/sheet first
+      const closeInspect = await locateInspectNodePoint(page, { textExact: "关闭" });
+      if (closeInspect) {
+        await page.mouse.click(closeInspect.x, closeInspect.y, { delay: 75 });
+        await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+        const cur = await readVisibleTextSet(page);
+        if (!openKeyword || !listHasKeyword(cur.list, openKeyword)) return true;
+      }
+
+      const closeBtns = await scanCanvasClickTargets(page, {
+        mode: "ghost-btn",
+        minX: Math.round(bw * 0.62),
+        minY: 100,
+        maxY: 560,
+        minW: 36,
+        maxW: 110,
+        minH: 22,
+        maxH: 48,
+      });
+      if (closeBtns.length > 0) {
+        await page.mouse.click(closeBtns[0].x, closeBtns[0].y, { delay: 75 });
+        await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+        const cur = await readVisibleTextSet(page);
+        if (!openKeyword || !listHasKeyword(cur.list, openKeyword)) return true;
+      }
+
+      // Fallback: tap backdrop scrim near top center
+      for (const sy of [36, 72]) {
+        await page.mouse.click(bx + bw / 2, by + sy, { delay: 75 });
+        await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+        const cur = await readVisibleTextSet(page);
+        if (!openKeyword || !listHasKeyword(cur.list, openKeyword)) return true;
+      }
+      return false;
+    };
+
+    const findGameCtaColorPoint = async (page, spec) => {
+      return page
+        .evaluate(({ kind, minYFrac, maxYFrac, minXFrac, maxXFrac }) => {
+          const canvas = document.querySelector("#pocket");
+          if (!canvas) return null;
+          const rect = canvas.getBoundingClientRect();
+          const W = Math.round(rect.width);
+          const H = Math.round(rect.height);
+          if (W <= 0 || H <= 0) return null;
+          const copy = document.createElement("canvas");
+          copy.width = W;
+          copy.height = H;
+          const ctx = copy.getContext("2d", { willReadFrequently: true });
+          if (!ctx) return null;
+          ctx.drawImage(canvas, 0, 0, W, H);
+          const { data } = ctx.getImageData(0, 0, W, H);
+          const y0 = Math.max(0, Math.floor(H * (minYFrac ?? 0)));
+          const y1 = Math.min(H - 1, Math.ceil(H * (maxYFrac ?? 1)));
+          const x0 = Math.max(12, Math.floor(W * (minXFrac ?? 0)));
+          const x1 = Math.min(W - 12, Math.ceil(W * (maxXFrac ?? 1)));
+          let sumX = 0;
+          let sumY = 0;
+          let count = 0;
+          for (let y = y0; y <= y1; y += 2) {
+            for (let x = x0; x < x1; x += 2) {
+              const idx = (y * W + x) * 4;
+              const r = data[idx];
+              const g = data[idx + 1];
+              const b = data[idx + 2];
+              let hit = false;
+              if (kind === "pink-cta") {
+                hit = r >= 135 && b >= 140 && g <= 105 && r + b >= 315;
+              } else if (kind === "violet-cta") {
+                hit = r >= 80 && r <= 155 && g <= 85 && b >= 185;
+              } else if (kind === "pink-accent") {
+                hit = r >= 200 && g >= 60 && g <= 135 && b >= 150;
+              }
+              if (hit) {
+                sumX += x;
+                sumY += y;
+                count++;
+              }
+            }
+          }
+          if (count < 18) return null;
+          return { x: rect.left + sumX / count, y: rect.top + sumY / count };
+        }, spec)
+        .catch(() => null);
+    };
+
     const discoveredPackages = readdirSync(distWeb, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && Object.hasOwn(GAME_PACKAGE_MAP, entry.name))
       .map((entry) => entry.name)
@@ -3591,64 +4089,472 @@ async function main() {
     for (const packageId of discoveredPackages) {
       if (!existsSync(join(distWeb, packageId, "index.html"))) continue;
       const gameMeta = GAME_PACKAGE_MAP[packageId];
+      const gameStartMs = Date.now();
+      const gameBudgetMs = packageId === "cn.lovappen.toyc" ? TOYC_GAME_BUDGET_MS : PER_GAME_BUDGET_MS;
+      const inGameBudget = () => Date.now() - gameStartMs < gameBudgetMs;
 
-      // 2a. Specialized interactive flow for War of Cyberspace (cn.lovappen.warofcyberspace)
-      if (packageId === "cn.lovappen.warofcyberspace") {
+      // 2a. Specialized Three.js Web Explorer for 3D Arena (cn.lovappen.arena)
+      // Strictly additive: emits scene1 + scene2 (distinct) plus overlay states without touching curated 6-platform matrix.
+      if (packageId === "cn.lovappen.arena") {
         const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
-        page.setDefaultTimeout(PAGE_TIMEOUT);
-        let wocErrors = 0;
-        page.on("pageerror", () => { wocErrors++; });
+        page.setDefaultTimeout(20_000);
+        let arenaErrors = 0;
+        page.on("pageerror", () => { arenaErrors++; });
         try {
-          const resp = await page.goto(`${origin}/${packageId}/`);
+          await page.addInitScript(() => {
+            let deviceCb = null;
+            window.arenaHost = {
+              async authorized() { return true; },
+              close() {},
+              subscribeSessionEnd() { return () => {}; },
+              device: {
+                send() {},
+                subscribe(cb) {
+                  deviceCb = cb;
+                  cb({
+                    connected: true,
+                    authorized: true,
+                    working: true,
+                    levels: { rotation: 15, telescopic: 10, vibration: 20 },
+                  });
+                  return () => { deviceCb = null; };
+                },
+              },
+              waves: {
+                async list({ source }) {
+                  return {
+                    items: [
+                      { id: `${source}-w1`, name: "星夜柔波", duration: 30, featured: true, favorite: true },
+                      { id: `${source}-w2`, name: "霓虹脉动", duration: 45, featured: false, liked: true },
+                    ],
+                  };
+                },
+                async frames() {
+                  return {
+                    frames: [
+                      { second: 0, rotation: 10, telescopic: 15, vibration: 25 },
+                      { second: 15, rotation: 30, telescopic: 45, vibration: 60 },
+                    ],
+                  };
+                },
+              },
+            };
+            window.__emitArenaDevice = (snap) => { if (deviceCb) deviceCb(snap); };
+          });
+
+          const resp = await page.goto(`${origin}/${packageId}/`, { waitUntil: "domcontentloaded" });
           if (resp?.ok()) {
-            await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
-            await page.waitForFunction(readCanvasCheck, { type: "paint" });
-            await page.waitForTimeout(350);
+            const gateHidden = await page
+              .waitForFunction(
+                () => {
+                  const gate = document.getElementById("gate");
+                  const controls = document.getElementById("controls");
+                  return Boolean(gate?.hidden) && controls && !controls.inert;
+                },
+                undefined,
+                { timeout: 15_000 },
+              )
+              .then(() => true)
+              .catch(() => false);
 
-            const wocMod = ensureMod(gameMeta.moduleId);
-            const entryAudit = await auditCanvasAndTree(page);
-            wocMod.frames.entry = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "entry");
-            wocMod.sceneLabels.entry = "入口 / 选关页";
-            wocMod.sceneAudits.entry = entryAudit;
-            wocMod.statesVisited++;
-            totalCaptures++;
+            if (gateHidden && inGameBudget()) {
+              await page.waitForTimeout(700);
+              // Verify Three.js WebGL canvas actually rendered non-blank pixels before capturing
+              const arenaCanvasPainted = await page
+                .evaluate(() => {
+                  const canvas = document.querySelector("canvas");
+                  if (!canvas || canvas.width <= 0 || canvas.height <= 0) return false;
+                  const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+                  if (gl) {
+                    const w = Math.min(canvas.width, 64);
+                    const h = Math.min(canvas.height, 64);
+                    const px = new Uint8Array(w * h * 4);
+                    gl.readPixels(
+                      Math.max(0, Math.floor((canvas.width - w) / 2)),
+                      Math.max(0, Math.floor((canvas.height - h) / 2)),
+                      w,
+                      h,
+                      gl.RGBA,
+                      gl.UNSIGNED_BYTE,
+                      px,
+                    );
+                    let minL = 255;
+                    let maxL = 0;
+                    for (let i = 0; i < px.length; i += 16) {
+                      const lum = Math.round(px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
+                      if (lum < minL) minL = lum;
+                      if (lum > maxL) maxL = lum;
+                    }
+                    if (maxL - minL >= 12) return true;
+                  }
+                  try {
+                    const copy = document.createElement("canvas");
+                    copy.width = 48;
+                    copy.height = 48;
+                    const ctx = copy.getContext("2d", { willReadFrequently: true });
+                    if (!ctx) return false;
+                    ctx.drawImage(canvas, 0, 0, 48, 48);
+                    const data = ctx.getImageData(0, 0, 48, 48).data;
+                    let minL = 255;
+                    let maxL = 0;
+                    for (let i = 0; i < data.length; i += 16) {
+                      const lum = Math.round(data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11);
+                      if (lum < minL) minL = lum;
+                      if (lum > maxL) maxL = lum;
+                    }
+                    return maxL - minL >= 12;
+                  } catch {
+                    return false;
+                  }
+                })
+                .catch(() => false);
 
-            // Click sortie -> battle screen
-            try {
-              const sortieHandle = await page.waitForFunction(readCanvasCheck, { rgb: [240, 86, 169], minimum: 300 }, { timeout: 10_000 });
-              const pt = await sortieHandle.jsonValue();
-              await sortieHandle.dispose();
-              if (pt && typeof pt.x === "number") {
-                await page.mouse.click(pt.x, pt.y, { delay: 60 });
-                wocMod.actionsExecuted++;
-                await page.waitForTimeout(700);
-                const battleAudit = await auditCanvasAndTree(page);
-                wocMod.frames.battle = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "battle");
-                wocMod.sceneLabels.battle = "战斗画面（第一章）";
-                wocMod.sceneAudits.battle = battleAudit;
-                wocMod.statesVisited++;
-                totalCaptures++;
+              if (!arenaCanvasPainted) {
+                console.log(`game explorer [${packageId}]: WebGL canvas blank/unavailable, skipping overlay capture`);
+              } else {
+              const arenaMod = ensureMod(gameMeta.moduleId);
 
-                // Click pause -> pause overlay
-                const pauseHandle = await page.waitForFunction(readCanvasCheck, { rgb: [255, 209, 102], minimum: 100 }, { timeout: 8_000 });
-                const ppt = await pauseHandle.jsonValue();
-                await pauseHandle.dispose();
-                if (ppt && typeof ppt.x === "number") {
-                  await page.mouse.click(ppt.x, ppt.y, { delay: 60 });
-                  wocMod.actionsExecuted++;
-                  await page.waitForTimeout(400);
-                  const pauseAudit = await auditCanvasAndTree(page);
-                  wocMod.frames.pause = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "pause");
-                  wocMod.sceneLabels.pause = "战斗暂停菜单";
-                  wocMod.sceneAudits.pause = pauseAudit;
-                  wocMod.statesVisited++;
-                  totalCaptures++;
+              // scene1 (required distinct pair with scene2 by validateArenaPlatformLinks)
+              await recordGameShot(page, arenaMod, "scene1", "3D 互动场 · 场景 1（默认姿态）", 0, { skipCanvasAudit: true });
+
+              // arena3d_action_selector + scene2 (switch posture/skill & pose + portrait camera)
+              if (inGameBudget()) {
+                try {
+                  const errBefore = arenaErrors;
+                  const skillBtn = page.locator('button[data-mode="skill"]');
+                  if (await skillBtn.isVisible().catch(() => false)) {
+                    await skillBtn.click({ timeout: 4_000 });
+                    arenaMod.actionsExecuted++;
+                  }
+                  const hasPosture = await page
+                    .evaluate(() => {
+                      const vc = document.getElementById("variant-control");
+                      const v = document.getElementById("variant");
+                      if (vc && !vc.hidden && v && !v.disabled) {
+                        v.value = "posture";
+                        v.dispatchEvent(new Event("change", { bubbles: true }));
+                        return true;
+                      }
+                      return false;
+                    })
+                    .catch(() => false);
+                  if (!hasPosture) {
+                    await page
+                      .evaluate(() => {
+                        const poseSel = document.getElementById("pose");
+                        if (poseSel && poseSel.options.length > 1) {
+                          poseSel.selectedIndex = 1;
+                          poseSel.dispatchEvent(new Event("change", { bubbles: true }));
+                        }
+                      })
+                      .catch(() => {});
+                  }
+                  await page.waitForTimeout(650);
+                  await recordGameShot(page, arenaMod, "arena3d_action_selector", "3D 互动场 · 动作技能切换浮层", arenaErrors - errBefore, { skipCanvasAudit: true });
+
+                  await page
+                    .evaluate(() => {
+                      const cam = document.getElementById("camera");
+                      if (cam) {
+                        cam.value = "portrait";
+                        cam.dispatchEvent(new Event("change", { bubbles: true }));
+                      }
+                    })
+                    .catch(() => {});
+                  await page.waitForTimeout(550);
+                  await recordGameShot(page, arenaMod, "scene2", "3D 互动场 · 场景 2（切换动作与镜头）", 0, { skipCanvasAudit: true });
+                } catch {
+                  // Non-fatal
                 }
               }
-            } catch {
-              // Non-fatal if interactive transition times out on slow runner
+
+              // arena3d_wave_panel (P0)
+              if (inGameBudget()) {
+                try {
+                  const errBefore = arenaErrors;
+                  const openBtn = page.locator("#open-waves");
+                  if (await openBtn.isVisible().catch(() => false)) {
+                    await openBtn.click({ timeout: 4_000 });
+                    arenaMod.actionsExecuted++;
+                    await page.waitForSelector("#wave-panel:not([hidden])", { timeout: 3_000 }).catch(() => {});
+                    const hotBtn = page.locator('#wave-panel button[data-wave-source="hot"]');
+                    if (await hotBtn.isVisible().catch(() => false)) {
+                      await hotBtn.click({ timeout: 4_000 });
+                      arenaMod.actionsExecuted++;
+                    }
+                    await page.waitForTimeout(500);
+                    const waveOpen = await page.locator("#wave-panel").isVisible().catch(() => false);
+                    if (waveOpen) {
+                      await recordGameShot(page, arenaMod, "arena3d_wave_panel", "3D 互动场 · 底部波形与频率调节面板", arenaErrors - errBefore, { skipCanvasAudit: true });
+                    }
+                    const closeBtn = page.locator("#close-waves");
+                    if (await closeBtn.isVisible().catch(() => false)) {
+                      await closeBtn.click({ timeout: 4_000 });
+                      await page.waitForTimeout(300);
+                    }
+                  }
+                } catch {
+                  // Non-fatal
+                }
+              }
+
+              // arena3d_settings_overlay (P1: quality + safe mode + pause controls)
+              if (inGameBudget()) {
+                try {
+                  const errBefore = arenaErrors;
+                  await page
+                    .evaluate(() => {
+                      const q = document.getElementById("render-quality");
+                      if (q) {
+                        q.value = "medium";
+                        q.dispatchEvent(new Event("change", { bubbles: true }));
+                      }
+                      const safe = document.getElementById("safe-mode");
+                      if (safe && !safe.checked) {
+                        safe.click();
+                      }
+                      document.getElementById("render-quality")?.scrollIntoView({ block: "center" });
+                    })
+                    .catch(() => {});
+                  const pauseBtn = page.locator("#pause");
+                  if (await pauseBtn.isVisible().catch(() => false)) {
+                    await pauseBtn.click({ timeout: 4_000 });
+                    arenaMod.actionsExecuted++;
+                  }
+                  await page.waitForTimeout(450);
+                  await recordGameShot(page, arenaMod, "arena3d_settings_overlay", "3D 互动场 · 画质与安全设置浮层", arenaErrors - errBefore, { skipCanvasAudit: true });
+                  if (await pauseBtn.isVisible().catch(() => false)) {
+                    await pauseBtn.click({ timeout: 4_000 });
+                    await page.waitForTimeout(250);
+                  }
+                } catch {
+                  // Non-fatal
+                }
+              }
+
+              // arena3d_exit_confirm (P1: trigger #return-to-host -> #arena-exit alertdialog)
+              if (inGameBudget()) {
+                try {
+                  const errBefore = arenaErrors;
+                  await page.waitForTimeout(1_200);
+                  const retBtn = page.locator("#return-to-host");
+                  if (await retBtn.isVisible().catch(() => false)) {
+                    await retBtn.click({ timeout: 4_000 });
+                    arenaMod.actionsExecuted++;
+                    await page.waitForSelector("#arena-exit:not([hidden])", { timeout: 3_000 }).catch(() => {});
+                    await page.waitForTimeout(400);
+                    const exitOpen = await page.locator("#arena-exit").isVisible().catch(() => false);
+                    if (exitOpen) {
+                      await recordGameShot(page, arenaMod, "arena3d_exit_confirm", "3D 互动场 · 退出互动场确认弹层", arenaErrors - errBefore, { skipCanvasAudit: true });
+                    }
+                  }
+                } catch {
+                  // Non-fatal
+                }
+              }
+
+              // Enforce validateArenaPlatformLinks invariant: drop arena-3d bundle entry if scene1 or scene2 missing
+              if (!arenaMod.frames.scene1 || !arenaMod.frames.scene2 || arenaMod.frames.scene1 === arenaMod.frames.scene2) {
+                delete moduleBundles[gameMeta.moduleId];
+              } else {
+                arenaMod.errorCount += arenaErrors;
+                console.log(
+                  `game explorer [${packageId}]: captured ${Object.keys(arenaMod.frames).length} state(s) [${Object.keys(arenaMod.frames).join(", ")}] in ${Date.now() - gameStartMs}ms`,
+                );
+              }
+              }
             }
-            wocMod.errorCount += wocErrors;
+          }
+        } catch {
+          // Non-fatal: curated arena-3d matrix remains untouched
+          delete moduleBundles[gameMeta.moduleId];
+        } finally {
+          await page.close();
+        }
+        continue;
+      }
+
+      // 2b. Specialized interactive flow for 2D Arena (cn.lovappen.arena2d)
+      if (packageId === "cn.lovappen.arena2d") {
+        const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+        page.setDefaultTimeout(PAGE_TIMEOUT);
+        let a2dErrors = 0;
+        page.on("pageerror", () => { a2dErrors++; });
+        page.on("console", (msg) => { if (msg.type() === "error") a2dErrors++; });
+        try {
+          await page.route(`**/${packageId}/`, async (route) => {
+            const original = await route.fetch();
+            const stub = [
+              'setPermissionHandler((name) => name.startsWith("pocketfun.arena.") || name === "platform.storage.get" || name === "platform.storage.set");',
+              'registerCapability("pocketfun.arena.authorized", () => ({ authorized: true }));',
+              'registerCapability("pocketfun.arena.device.status", () => ({ connected: true, authorized: true, working: true, sessionId: "probe-arena2d", levels: { rotation: 15, telescopic: 10, vibration: 20 } }));',
+              'registerCapability("pocketfun.arena.device.command", () => ({ ok: true }));',
+              'registerCapability("pocketfun.arena.waves.list", ({ source }) => ({ items: [{ id: (source || "hot") + "-1", name: "星夜柔波", duration: 30, featured: true }, { id: (source || "hot") + "-2", name: "霓虹律动", duration: 45, favorite: true }] }));',
+              'registerCapability("pocketfun.arena.waves.frames", () => ({ frames: [{ second: 0, rotation: 10, telescopic: 15, vibration: 25 }, { second: 15, rotation: 30, telescopic: 45, vibration: 60 }] }));',
+              'registerCapability("platform.storage.get", () => null);',
+              'registerCapability("platform.storage.set", () => null);',
+              "await runtime.mount(); window.testRuntime = runtime;",
+            ].join("\n");
+            const body = (await original.text()).replace("await runtime.mount();", stub);
+            await route.fulfill({ response: original, body });
+          });
+
+          const resp = await page.goto(`${origin}/${packageId}/`);
+          if (resp?.ok()) {
+            await page.waitForFunction(() => document.documentElement.dataset.ready === "true" && !!window.testRuntime);
+            await page.waitForFunction(readCanvasCheck, { type: "paint" });
+            await waitForCanvasSettled(page, { minWaitMs: 650, maxWaitMs: 1400, pollMs: 90, stableChecks: 2 });
+
+            const a2dMod = ensureMod(gameMeta.moduleId);
+            const bounds = await page.locator("#pocket").boundingBox();
+            const bx = bounds?.x ?? 0;
+            const by = bounds?.y ?? 0;
+            const bw = bounds?.width ?? VIEWPORT.width;
+            const bh = bounds?.height ?? VIEWPORT.height;
+
+            // 1. Capture first-time double-click guide overlay if shown
+            const initText = await readVisibleTextSet(page);
+            if (listHasKeyword(initText.list, "我知道了") || listHasKeyword(initText.list, "双击角色部位")) {
+              await recordGameShot(page, a2dMod, "arena2d_double_click_guide", "2D 互动场 · 首次双击互动新手引导层");
+              // Dismiss guide bubble via pink "我知道了" button
+              const dismissPt =
+                (await locateInspectNodePoint(page, { textExact: "我知道了" })) ||
+                (await scanCanvasClickTargets(page, {
+                  mode: "arena2d-pink",
+                  minX: Math.round(bw * 0.55),
+                  minY: 40,
+                  maxY: 180,
+                }))[0];
+              if (dismissPt) {
+                await page.mouse.click(dismissPt.x, dismissPt.y, { delay: 75 });
+                a2dMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+              }
+            }
+
+            // 2. Capture scene1 (clean default stage + manual control panel)
+            await recordGameShot(page, a2dMod, "scene1", "2D 互动场 · 场景 1（待机姿态）");
+
+            // 3. Double-tap stage center & switch to Auto/Random mode -> scene2 + arena2d_control_panel
+            if (inGameBudget()) {
+              try {
+                const errBefore = a2dErrors;
+                await page.mouse.click(bx + bw / 2, by + bh * 0.34, { delay: 40 });
+                await page.waitForTimeout(80);
+                await page.mouse.click(bx + bw / 2, by + bh * 0.34, { delay: 40 });
+                a2dMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+
+                // Click "自动" tab in primary mode switcher row
+                const autoPt =
+                  (await locateInspectNodePoint(page, { textExact: "自动" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "arena2d-tab",
+                    minY: Math.round(bh * 0.45),
+                    maxY: Math.round(bh * 0.85),
+                    minW: 32,
+                    maxW: 110,
+                  })).find((t) => t.x > bx + 60 && t.x < bx + bw * 0.55);
+                if (autoPt) {
+                  await page.mouse.click(autoPt.x, autoPt.y, { delay: 75 });
+                  a2dMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                }
+                await recordGameShot(page, a2dMod, "arena2d_control_panel", "2D 互动场 · 底部手动/自动/随机控制面板", a2dErrors - errBefore);
+
+                // Advance scene with "▶" or click "技能" to ensure scene2 is visually distinct from scene1
+                const nextScenePt =
+                  (await locateInspectNodePoint(page, { textExact: "▶" })) ||
+                  (await locateInspectNodePoint(page, { textExact: "技能" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "arena2d-tab",
+                    minY: Math.round(bh * 0.45),
+                    maxY: Math.round(bh * 0.85),
+                    minW: 24,
+                    maxW: 110,
+                  }))[2];
+                if (nextScenePt) {
+                  await page.mouse.click(nextScenePt.x, nextScenePt.y, { delay: 75 });
+                  a2dMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                }
+                await recordGameShot(page, a2dMod, "scene2", "2D 互动场 · 场景 2（互动触发态）");
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            // 4. Open Wave Panel ("波形" tab, rightmost in the 5-tab mode row)
+            if (inGameBudget()) {
+              try {
+                const errBefore = a2dErrors;
+                const modeRowTabs = await scanCanvasClickTargets(page, {
+                  mode: "arena2d-tab",
+                  minY: Math.round(bh * 0.42),
+                  maxY: Math.round(bh * 0.86),
+                  minW: 32,
+                  maxW: 100,
+                });
+                const wavePt =
+                  (await locateInspectNodePoint(page, { textExact: "波形" })) ||
+                  modeRowTabs.reduce((best, cur) => (!best || cur.x > best.x ? cur : best), null);
+                if (wavePt) {
+                  await page.mouse.click(wavePt.x, wavePt.y, { delay: 75 });
+                  a2dMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
+                  const afterWave = await readVisibleTextSet(page);
+                  if (
+                    listHasKeyword(afterWave.list, "选一个分类查看波形") ||
+                    listHasKeyword(afterWave.list, "最热") ||
+                    listHasKeyword(afterWave.list, "当前宿主未开通波形")
+                  ) {
+                    await recordGameShot(page, a2dMod, "arena2d_wave_panel", "2D 互动场 · 波形曲线与轴向滑杆面板", a2dErrors - errBefore);
+                  }
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            // 5. Trigger Exit Overlay ("返回" bottom-left pill in FloatingActionBar after >= 1.2s session)
+            if (inGameBudget()) {
+              try {
+                const errBefore = a2dErrors;
+                await page.waitForTimeout(1_200);
+                const leavePt =
+                  (await locateInspectNodePoint(page, { textExact: "返回" })) ||
+                  { x: bx + 42, y: by + bh - 28 };
+                await page.mouse.click(leavePt.x, leavePt.y, { delay: 75 });
+                a2dMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
+                const afterExit = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(afterExit.list, "本次互动时间较短") ||
+                  listHasKeyword(afterExit.list, "结束互动？") ||
+                  listHasKeyword(afterExit.list, "本次互动结果") ||
+                  listHasKeyword(afterExit.list, "退出失败")
+                ) {
+                  await recordGameShot(page, a2dMod, "arena2d_exit_overlay", "2D 互动场 · 退出确认遮罩层", a2dErrors - errBefore);
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            // Guarantee scene1 & scene2 appear first in frames order so visual-compare defaults never pick an overlay-only key
+            const orderedFrames = {};
+            for (const primaryKey of ["scene1", "scene2"]) {
+              if (a2dMod.frames[primaryKey]) orderedFrames[primaryKey] = a2dMod.frames[primaryKey];
+            }
+            for (const [k, v] of Object.entries(a2dMod.frames)) {
+              if (!orderedFrames[k]) orderedFrames[k] = v;
+            }
+            a2dMod.frames = orderedFrames;
+
+            a2dMod.errorCount += a2dErrors;
+            console.log(
+              `game explorer [${packageId}]: captured ${Object.keys(a2dMod.frames).length} state(s) [${Object.keys(a2dMod.frames).join(", ")}] in ${Date.now() - gameStartMs}ms`,
+            );
           }
         } catch {
           // Non-fatal per-game guard
@@ -3658,7 +4564,159 @@ async function main() {
         continue;
       }
 
-      // 2b. Specialized interactive flow for VoltWing (cn.lovappen.voltwing)
+      // 2c. Specialized interactive flow for War of Cyberspace (cn.lovappen.warofcyberspace)
+      if (packageId === "cn.lovappen.warofcyberspace") {
+        const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+        page.setDefaultTimeout(PAGE_TIMEOUT);
+        let wocErrors = 0;
+        page.on("pageerror", () => { wocErrors++; });
+        try {
+          await page.route(`**/${packageId}/`, async (route) => {
+            const original = await route.fetch();
+            const body = (await original.text()).replace(
+              "await runtime.mount();",
+              "await runtime.mount(); window.testRuntime = runtime;",
+            );
+            await route.fulfill({ response: original, body });
+          });
+
+          const resp = await page.goto(`${origin}/${packageId}/`);
+          if (resp?.ok()) {
+            await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+            await page.waitForFunction(readCanvasCheck, { type: "paint" });
+            await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+
+            const wocMod = ensureMod(gameMeta.moduleId);
+            const bounds = await page.locator("#pocket").boundingBox();
+            const bx = bounds?.x ?? 0;
+            const by = bounds?.y ?? 0;
+            const bw = bounds?.width ?? VIEWPORT.width;
+            const bh = bounds?.height ?? VIEWPORT.height;
+
+            // Initial screen shows Mission 1-1 Briefing detail panel ("战前准备" + "开始战斗")
+            await recordGameShot(page, wocMod, "briefing", "赛博之战 · 出击前机师与关卡简报页");
+
+            // 1. Toggle to Chapter Map ("关卡地图" at top-right of briefing panel) -> capture `entry`
+            let onChapterMap = false;
+            if (inGameBudget()) {
+              try {
+                const errBefore = wocErrors;
+                const mapBtnPt =
+                  (await locateInspectNodePoint(page, { textExact: "关卡地图" })) ||
+                  { x: bx + bw * 0.78, y: by + Math.round(bh * 0.24) };
+                await page.mouse.click(mapBtnPt.x, mapBtnPt.y, { delay: 75 });
+                wocMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "所罗门王") || !listHasKeyword(cur.list, "战前准备")) {
+                  onChapterMap = true;
+                  await recordGameShot(page, wocMod, "entry", "赛博之战 · 入口与章节选关页", wocErrors - errBefore);
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+            if (!Object.hasOwn(wocMod.frames, "entry")) {
+              await recordGameShot(page, wocMod, "entry", "赛博之战 · 入口与章节选关页");
+            }
+
+            // 2. Open Copilot Gallery ("领航员" 3rd button in bottom bar #172447) -> capture `copilot`
+            if (inGameBudget()) {
+              try {
+                const errBefore = wocErrors;
+                const barBtns = await scanCanvasClickTargets(page, {
+                  mode: "woc-bar-btn",
+                  minY: Math.round(bh * 0.82),
+                  maxY: bh - 24,
+                });
+                const copilotPt =
+                  (await locateInspectNodePoint(page, { textExact: "领航员" })) ||
+                  barBtns[2] ||
+                  barBtns[barBtns.length - 1];
+                if (copilotPt) {
+                  await page.mouse.click(copilotPt.x, copilotPt.y, { delay: 75 });
+                  wocMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "上一位") || listHasKeyword(cur.list, "当前领航员")) {
+                    await recordGameShot(page, wocMod, "copilot", "赛博之战 · 副驾领航员面板", wocErrors - errBefore);
+                    const backPt =
+                      (await locateInspectNodePoint(page, { textExact: "返回" })) ||
+                      (await scanCanvasClickTargets(page, {
+                        mode: "woc-modal-btn",
+                        minX: Math.round(bw * 0.5),
+                        minY: Math.round(bh * 0.2),
+                        maxY: Math.round(bh * 0.52),
+                      }))[0];
+                    if (backPt) {
+                      await page.mouse.click(backPt.x, backPt.y, { delay: 75 });
+                      await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                    }
+                  }
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            // Re-open 1-1 briefing if currently on chapter map so #F056A9 sortie button is visible
+            if (onChapterMap && inGameBudget()) {
+              try {
+                const cur = await readVisibleTextSet(page);
+                if (!listHasKeyword(cur.list, "开始战斗")) {
+                  const mission1Pt =
+                    (await locateInspectNodePoint(page, { textIncludes: "1  " })) ||
+                    { x: bx + bw * 0.34, y: by + Math.round(bh * 0.72) };
+                  await page.mouse.click(mission1Pt.x, mission1Pt.y, { delay: 75 });
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            // 3. Click sortie (#F056A9) -> battle screen -> pause (#FFD166) -> pause overlay
+            if (inGameBudget()) {
+              try {
+                const sortieHandle = await page.waitForFunction(readCanvasCheck, { rgb: [240, 86, 169], minimum: 300 }, { timeout: 8_000 });
+                const pt = await sortieHandle.jsonValue();
+                await sortieHandle.dispose();
+                if (pt && typeof pt.x === "number") {
+                  const errBefore = wocErrors;
+                  await page.mouse.click(pt.x, pt.y, { delay: 60 });
+                  wocMod.actionsExecuted++;
+                  await page.waitForTimeout(750);
+                  await recordGameShot(page, wocMod, "battle", "赛博之战 · 第一章实时战斗画面", wocErrors - errBefore);
+
+                  const pauseHandle = await page.waitForFunction(readCanvasCheck, { rgb: [255, 209, 102], minimum: 100 }, { timeout: 8_000 });
+                  const ppt = await pauseHandle.jsonValue();
+                  await pauseHandle.dispose();
+                  if (ppt && typeof ppt.x === "number") {
+                    const pErr = wocErrors;
+                    await page.mouse.click(ppt.x, ppt.y, { delay: 60 });
+                    wocMod.actionsExecuted++;
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                    await recordGameShot(page, wocMod, "pause", "赛博之战 · 战斗暂停菜单浮层", wocErrors - pErr);
+                  }
+                }
+              } catch {
+                // Non-fatal if interactive transition times out on slow runner
+              }
+            }
+            wocMod.errorCount += wocErrors;
+            console.log(
+              `game explorer [${packageId}]: captured ${Object.keys(wocMod.frames).length} state(s) [${Object.keys(wocMod.frames).join(", ")}] in ${Date.now() - gameStartMs}ms`,
+            );
+          }
+        } catch {
+          // Non-fatal per-game guard
+        } finally {
+          await page.close();
+        }
+        continue;
+      }
+
+      // 2d. Specialized interactive flow for VoltWing (cn.lovappen.voltwing)
       if (packageId === "cn.lovappen.voltwing") {
         const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 2 });
         page.setDefaultTimeout(PAGE_TIMEOUT);
@@ -3678,30 +4736,106 @@ async function main() {
           if (resp?.ok()) {
             await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
             await page.waitForFunction(readCanvasCheck, { type: "paint" });
-            await page.waitForTimeout(400);
+            await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
 
             const vwMod = ensureMod(gameMeta.moduleId);
-            const hangarAudit = await auditCanvasAndTree(page);
-            vwMod.frames.hangar = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "hangar");
-            vwMod.sceneLabels.hangar = "出击 / 机库界面";
-            vwMod.sceneAudits.hangar = hangarAudit;
-            vwMod.statesVisited++;
-            totalCaptures++;
+            const bounds = await page.locator("#pocket").boundingBox();
+            const bx = bounds?.x ?? 0;
+            const by = bounds?.y ?? 0;
+            const cw = bounds?.width ?? 390;
+            const ch = bounds?.height ?? 650;
+            const vwScale = Math.min(cw / 360, ch / 600);
+            const hangarPt = (x, y, w, h) => ({
+              x: bx + (cw - 360 * vwScale) / 2 + (x + w / 2) * vwScale,
+              y: by + (ch - 600 * vwScale) / 2 + (y + h / 2) * vwScale,
+            });
 
-            try {
-              await page.locator("#pocket").click({ position: { x: 195, y: (650 * 524) / 600 }, delay: 60 });
-              vwMod.actionsExecuted++;
-              await page.waitForTimeout(900);
-              const battleAudit = await auditCanvasAndTree(page);
-              vwMod.frames.battle = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "battle");
-              vwMod.sceneLabels.battle = "STAGE 01 战斗画面";
-              vwMod.sceneAudits.battle = battleAudit;
-              vwMod.statesVisited++;
-              totalCaptures++;
-            } catch {
-              // Non-fatal
+            // 1. Hangar default state
+            await recordGameShot(page, vwMod, "hangar", "霆翼 · 出击与机库主界面");
+
+            // 2. Pilot & Airframe selection (`pilot_select`) via exact hangar arrows
+            if (inGameBudget()) {
+              try {
+                const errBefore = vwErrors;
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const pilotNext = hangarPt(240, 371, 35, 45);
+                const shipNext = hangarPt(274, 205, 44, 51);
+                await page.mouse.click(pilotNext.x, pilotNext.y, { delay: 65 });
+                await page.waitForTimeout(220);
+                await page.mouse.click(shipNext.x, shipNext.y, { delay: 65 });
+                vwMod.actionsExecuted += 2;
+                await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                const changed =
+                  diffTextSets(beforeText.set, afterText.set).added.length > 0 ||
+                  diffCanvasFrames(beforeFrame, afterFrame).totalDiffs >= 6;
+                if (changed) {
+                  await recordGameShot(page, vwMod, "pilot_select", "霆翼 · 机师切换与机体预览态", vwErrors - errBefore);
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            // 3. Tactical Radio story screen (`radio`) via "剧情战役" button -> return to hangar
+            if (inGameBudget()) {
+              try {
+                const errBefore = vwErrors;
+                const campaignPt = hangarPt(106, 550, 148, 40);
+                await page.mouse.click(campaignPt.x, campaignPt.y, { delay: 75 });
+                vwMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "跳过剧情") || listHasKeyword(cur.list, "下一页")) {
+                  await recordGameShot(page, vwMod, "radio", "霆翼 · 战术电台通讯界面", vwErrors - errBefore);
+                  const backPt =
+                    (await locateInspectNodePoint(page, { textExact: "返回" })) ||
+                    (await scanCanvasClickTargets(page, {
+                      mode: "voltwing-radio-btn",
+                      minY: 0,
+                      maxY: 120,
+                    }))[0] ||
+                    { x: bx + 42, y: by + 28 };
+                  await page.mouse.click(backPt.x, backPt.y, { delay: 75 });
+                  await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            // 4. Sortie -> STAGE 01 battle -> Pause overlay (`battle`, `pause`)
+            if (inGameBudget()) {
+              try {
+                const errBefore = vwErrors;
+                const startPt = hangarPt(42, 499, 276, 50);
+                await page.mouse.click(startPt.x, startPt.y, { delay: 65 });
+                vwMod.actionsExecuted++;
+                await page.waitForTimeout(900);
+                await recordGameShot(page, vwMod, "battle", "霆翼 · STAGE 01 实时弹幕战斗", vwErrors - errBefore);
+
+                // Click top-right pause button "Ⅱ" in Hud (insetR 10.8*scale, width 39.6*scale, top bar height 54*scale)
+                const pErr = vwErrors;
+                const pausePt =
+                  (await locateInspectNodePoint(page, { textExact: "Ⅱ" })) ||
+                  { x: bx + cw - 30.6 * vwScale, y: by + 27 * vwScale };
+                await page.mouse.click(pausePt.x, pausePt.y, { delay: 75 });
+                vwMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const afterPause = await readVisibleTextSet(page);
+                if (listHasKeyword(afterPause.list, "战斗暂停") || listHasKeyword(afterPause.list, "继续战斗")) {
+                  await recordGameShot(page, vwMod, "pause", "霆翼 · 战斗暂停浮层", vwErrors - pErr);
+                }
+              } catch {
+                // Non-fatal
+              }
             }
             vwMod.errorCount += vwErrors;
+            console.log(
+              `game explorer [${packageId}]: captured ${Object.keys(vwMod.frames).length} state(s) [${Object.keys(vwMod.frames).join(", ")}] in ${Date.now() - gameStartMs}ms`,
+            );
           }
         } catch {
           // Non-fatal per-game guard
@@ -3711,7 +4845,7 @@ async function main() {
         continue;
       }
 
-      // 2c. Generic Pocket standalone game exploration for all remaining mapped games
+      // 2e. Full-state standalone Pocket game exploration for all remaining 9 mapped games
       const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
       page.setDefaultTimeout(PAGE_TIMEOUT);
       let gameErrors = 0;
@@ -3731,104 +4865,996 @@ async function main() {
         if (resp?.ok()) {
           await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
           await page.waitForFunction(readCanvasCheck, { type: "paint" });
-          await page.waitForTimeout(400);
+          await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
 
-          const entryAudit = await auditCanvasAndTree(page);
-          const entryRel = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "entry");
           const gameMod = ensureMod(gameMeta.moduleId);
-          totalCaptures++;
+          const bounds = await page.locator("#pocket").boundingBox();
+          const bx = bounds?.x ?? 0;
+          const by = bounds?.y ?? 0;
+          const bw = bounds?.width ?? VIEWPORT.width;
+          const bh = bounds?.height ?? VIEWPORT.height;
 
-          gameMod.frames.entry = entryRel;
-          gameMod.sceneLabels.entry = `${gameMeta.label}（主界面）`;
-          gameMod.sceneAudits.entry = entryAudit;
-          gameMod.statesVisited++;
+          await recordGameShot(page, gameMod, "entry", `${gameMeta.label}（主界面）`);
 
-          // Interactive gameplay / active-state capture when spec is configured
-          const spec = GAME_INTERACTION_SPECS[packageId];
-          if (spec) {
+          // Per-game full-state sequences grounded in each game's real views.tsx
+          if (packageId === "cn.lovappen.metaroom") {
+            // 1. Advance intro dialogue -> gameplay
             try {
-              const beforeText = await readVisibleTextSet(page);
-              const ctaPt = await page.evaluate(({ kind, minYFrac, maxYFrac, minXFrac, maxXFrac }) => {
-                const canvas = document.querySelector("#pocket");
-                if (!canvas) return null;
-                const rect = canvas.getBoundingClientRect();
-                const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
-                const W = Math.round(rect.width);
-                const H = Math.round(rect.height);
-                if (W <= 0 || H <= 0) return null;
-                let pixels = null;
-                let cw = canvas.width;
-                let ch = canvas.height;
-                if (gl) {
-                  pixels = new Uint8Array(cw * ch * 4);
-                  gl.readPixels(0, 0, cw, ch, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-                } else {
-                  const ctx = canvas.getContext("2d");
-                  if (!ctx) return null;
-                  pixels = ctx.getImageData(0, 0, cw, ch).data;
+              const errBefore = gameErrors;
+              const cta = await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]);
+              if (cta && inGameBudget()) {
+                await page.mouse.click(cta.x, cta.y, { delay: 80 });
+                gameMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "序章进度 2 / 8") || listHasKeyword(cur.list, "调校室")) {
+                  await recordGameShot(page, gameMod, "gameplay", "Meta 调校室 · 序章互动推进", gameErrors - errBefore);
                 }
-                const sx = cw / W;
-                const sy = ch / H;
-                const y0 = Math.max(0, Math.floor(H * minYFrac));
-                const y1 = Math.min(H - 1, Math.ceil(H * maxYFrac));
-                const x0 = Math.max(16, Math.floor(W * (minXFrac ?? 0)));
-                const x1 = Math.min(W - 16, Math.ceil(W * (maxXFrac ?? 1)));
-                let sumX = 0;
-                let sumY = 0;
-                let count = 0;
-                for (let y = y0; y <= y1; y += 2) {
-                  const py = gl ? Math.max(0, Math.min(ch - 1, ch - 1 - Math.round(y * sy))) : Math.min(ch - 1, Math.round(y * sy));
-                  for (let x = x0; x < x1; x += 2) {
-                    const px = Math.min(cw - 1, Math.round(x * sx));
-                    const idx = (py * cw + px) * 4;
-                    const r = pixels[idx];
-                    const g = pixels[idx + 1];
-                    const b = pixels[idx + 2];
-                    let hit = false;
-                    if (kind === "pink-cta") {
-                      hit = r >= 135 && b >= 140 && g <= 105 && r + b >= 315;
-                    } else if (kind === "violet-cta") {
-                      hit = r >= 80 && r <= 155 && g <= 85 && b >= 185;
-                    } else if (kind === "pink-accent") {
-                      hit = r >= 200 && g >= 60 && g <= 135 && b >= 150;
-                    }
-                    if (hit) {
-                      sumX += x;
-                      sumY += y;
-                      count++;
+              }
+            } catch {}
+
+            // 2. Skip intro ("跳过引导" top-right ghost-btn) -> TuningStageView (`control_panel`)
+            let inTuning = false;
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const skipPt =
+                  (await locateInspectNodePoint(page, { textExact: "跳过引导" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "ghost-btn",
+                    minX: Math.round(bw * 0.62),
+                    minY: 16,
+                    maxY: 120,
+                  }))[0];
+                if (skipPt) {
+                  await page.mouse.click(skipPt.x, skipPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
+                }
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "开始调校") || listHasKeyword(cur.list, "回忆图鉴")) {
+                  inTuning = true;
+                  const startPt =
+                    (await locateInspectNodePoint(page, { textExact: "开始调校" })) ||
+                    (await scanCanvasClickTargets(page, {
+                      mode: "pink-cta",
+                      minY: 220,
+                      maxY: 640,
+                    }))[0];
+                  if (startPt) {
+                    await page.mouse.click(startPt.x, startPt.y, { delay: 80 });
+                    gameMod.actionsExecuted++;
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                  }
+                  await recordGameShot(page, gameMod, "control_panel", "Meta 调校室 · 自动/律动/手动调校面板", gameErrors - errBefore);
+                }
+              }
+            } catch {}
+
+            // 3. Device Selection sheet ("OpenDeviceSelect") -> capture `device_selection` -> close
+            try {
+              if (inTuning && inGameBudget()) {
+                const errBefore = gameErrors;
+                const devPt =
+                  (await locateInspectNodePoint(page, { debugName: "OpenDeviceSelect" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "elevated-btn",
+                    minX: Math.round(bw * 0.5),
+                    minY: 90,
+                    maxY: 210,
+                  }))[0];
+                if (devPt) {
+                  await page.mouse.click(devPt.x, devPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "选择空间连接器")) {
+                    await recordGameShot(page, gameMod, "device_selection", "Meta 调校室 · 硬件设备选择面板", gameErrors - errBefore);
+                    await dismissGameSheet(page, "选择空间连接器", bounds);
+                  }
+                }
+              }
+            } catch {}
+
+            // 4. Memory Gallery tab ("回忆图鉴" / Tab:memory_picture) -> capture `memory_gallery`
+            try {
+              if (inTuning && inGameBudget()) {
+                const errBefore = gameErrors;
+                const tabPt =
+                  (await locateInspectNodePoint(page, { debugName: "Tab:memory_picture", textExact: "回忆图鉴" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "elevated-btn",
+                    minX: Math.round(bw * 0.22),
+                    maxX: Math.round(bw * 0.72),
+                    minY: 75,
+                    maxY: 185,
+                  }))[0] ||
+                  { x: bx + bw * 0.44, y: by + 118 };
+                await page.mouse.click(tabPt.x, tabPt.y, { delay: 80 });
+                gameMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "元织织 · 回忆图鉴") || listHasKeyword(cur.list, "自动轮播")) {
+                  await recordGameShot(page, gameMod, "memory_gallery", "Meta 调校室 · 记忆图文回顾面板", gameErrors - errBefore);
+                }
+              }
+            } catch {}
+
+            // 5. Settlement / Share Card ("结束" -> "结束并结算" -> SettlementView) -> capture `share_card`
+            try {
+              if (inTuning && inGameBudget()) {
+                const errBefore = gameErrors;
+                const endPt =
+                  (await locateInspectNodePoint(page, { textExact: "结束" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "elevated-btn",
+                    minX: Math.round(bw * 0.72),
+                    minY: 16,
+                    maxY: 115,
+                  }))[0];
+                if (endPt) {
+                  await page.mouse.click(endPt.x, endPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const confirmCur = await readVisibleTextSet(page);
+                  if (listHasKeyword(confirmCur.list, "确定结束本次调校")) {
+                    const confirmPt =
+                      (await locateInspectNodePoint(page, { textExact: "结束并结算" })) ||
+                      (await scanCanvasClickTargets(page, {
+                        mode: "pink-cta",
+                        minY: 360,
+                        maxY: bh - 20,
+                      }))[0];
+                    if (confirmPt) {
+                      await page.mouse.click(confirmPt.x, confirmPt.y, { delay: 80 });
+                      gameMod.actionsExecuted++;
+                      await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 85, stableChecks: 2 });
+                      const settleCur = await readVisibleTextSet(page);
+                      if (listHasKeyword(settleCur.list, "本次战果") || listHasKeyword(settleCur.list, "返回调校室")) {
+                        await recordGameShot(page, gameMod, "share_card", "Meta 调校室 · 补完成果结算与分享页", gameErrors - errBefore);
+                      }
                     }
                   }
                 }
-                if (count < 18) return null;
-                return { x: rect.left + sumX / count, y: rect.top + sumY / count };
-              }, spec);
-
-              if (ctaPt && typeof ctaPt.x === "number") {
-                await page.mouse.click(ctaPt.x, ctaPt.y, { delay: 80 });
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.supplydepot") {
+            // 1. Open first course -> `course_briefing` (pre-start stage showing warmup/main/cooldown + cap)
+            let inCourse = false;
+            try {
+              const errBefore = gameErrors;
+              const coursePt =
+                (await locateInspectNodePoint(page, { textIncludes: "进入训练" })) ||
+                (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+              if (coursePt && inGameBudget()) {
+                await page.mouse.click(coursePt.x, coursePt.y, { delay: 80 });
                 gameMod.actionsExecuted++;
-                await page.waitForTimeout(spec.settleMs ?? 600);
-                const afterText = await readVisibleTextSet(page);
-                const diff = diffTextSets(beforeText.set, afterText.set);
-                const matchedExpected =
-                  !spec.expectAny ||
-                  spec.expectAny.some((kw) => listHasKeyword(afterText.list, kw));
-                if (matchedExpected && (diff.added.length >= 1 || diff.removed.length >= 1)) {
-                  const playAudit = await auditCanvasAndTree(page);
-                  const playRel = await saveShot(page, opts.outDir, gameMeta.moduleId, opts.commit, opts.runId, "gameplay");
-                  totalCaptures++;
-                  gameMod.frames.gameplay = playRel;
-                  gameMod.sceneLabels.gameplay = spec.label;
-                  gameMod.sceneAudits.gameplay = playAudit;
-                  gameMod.statesVisited++;
-                  gameMod.errorCount += playAudit.passed ? 0 : playAudit.issueCount;
+                await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 85, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "开始训练") || listHasKeyword(cur.list, "实时强度曲线")) {
+                  inCourse = true;
+                  await recordGameShot(page, gameMod, "course_briefing", "元力补给站 · 课程热身与强度上限说明", gameErrors - errBefore);
                 }
               }
-            } catch {
-              // Non-fatal: keep entry screenshot if gameplay transition missed
+            } catch {}
+
+            // 2. Click "开始训练" (pink-cta) -> wait 1.6s so elapsedSeconds >= 1 -> `gameplay`
+            try {
+              if (inCourse && inGameBudget()) {
+                const errBefore = gameErrors;
+                const startPt =
+                  (await locateInspectNodePoint(page, { textExact: "开始训练" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "pink-cta",
+                    minY: 280,
+                    maxY: bh - 60,
+                  }))[0];
+                if (startPt) {
+                  await page.mouse.click(startPt.x, startPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await page.waitForTimeout(1_600);
+                  await waitForCanvasSettled(page, { minWaitMs: 260, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "暂停训练") || listHasKeyword(cur.list, "实时强度曲线")) {
+                    await recordGameShot(page, gameMod, "gameplay", "元力补给站 · 实时强度曲线训练阶段", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Click "一键急停" (danger-btn) -> `pause_safety` -> clear stop via "解除急停保护" (cyan-btn)
+            try {
+              if (inCourse && inGameBudget()) {
+                const errBefore = gameErrors;
+                const stopPt =
+                  (await locateInspectNodePoint(page, { textExact: "一键急停" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "danger-btn",
+                    minY: 360,
+                    maxY: bh - 10,
+                  }))[0];
+                if (stopPt) {
+                  await page.mouse.click(stopPt.x, stopPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "解除急停保护")) {
+                    await recordGameShot(page, gameMod, "pause_safety", "元力补给站 · 训练暂停与紧急降档浮层", gameErrors - errBefore);
+                    const clearPt =
+                      (await locateInspectNodePoint(page, { textExact: "解除急停保护" })) ||
+                      (await scanCanvasClickTargets(page, {
+                        mode: "cyan-btn",
+                        minY: 280,
+                        maxY: bh - 60,
+                      }))[0];
+                    if (clearPt) {
+                      await page.mouse.click(clearPt.x, clearPt.y, { delay: 80 });
+                      await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                    }
+                  }
+                }
+              }
+            } catch {}
+
+            // 4. Click "提前结算" (elevated-btn in controls row) -> `settlement`
+            try {
+              if (inCourse && inGameBudget()) {
+                const errBefore = gameErrors;
+                const settlePt =
+                  (await locateInspectNodePoint(page, { textExact: "提前结算" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "elevated-btn",
+                    minX: Math.round(bw * 0.32),
+                    maxX: Math.round(bw * 0.85),
+                    minY: 340,
+                    maxY: bh - 70,
+                  }))[0];
+                if (settlePt) {
+                  await page.mouse.click(settlePt.x, settlePt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "训练结算与达标打卡") || listHasKeyword(cur.list, "再练一次")) {
+                    await recordGameShot(page, gameMod, "settlement", "元力补给站 · 训练完成数据结算页", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.jump") {
+            const findPad = async () =>
+              (await locateInspectNodePoint(page, { debugName: "JumpChargePad" })) ||
+              (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+
+            // 1. Click JumpChargePad once -> `charging`, then click again -> `gameplay`
+            try {
+              const pad = await findPad();
+              if (pad && inGameBudget()) {
+                const errBefore = gameErrors;
+                await page.mouse.click(pad.x, pad.y, { delay: 60 });
+                gameMod.actionsExecuted++;
+                await page.waitForTimeout(260);
+                const curCharge = await readVisibleTextSet(page);
+                if (listHasKeyword(curCharge.list, "蓄力中") || listHasKeyword(curCharge.list, "松手起跳")) {
+                  await recordGameShot(page, gameMod, "charging", "元力跳一跳 · 蓄力压缩能量条态", gameErrors - errBefore);
+                }
+                await page.mouse.click(pad.x, pad.y, { delay: 60 });
+                gameMod.actionsExecuted++;
+                await page.waitForTimeout(220);
+                await recordGameShot(page, gameMod, "gameplay", "元力跳一跳 · 跃迁跳跃进行态");
+              }
+            } catch {}
+
+            // 2. Wait / overcharge to guarantee a fall into `gameover` ("本局星夜跃迁结算")
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                await page.waitForTimeout(1_100);
+                let cur = await readVisibleTextSet(page);
+                if (!listHasKeyword(cur.list, "本局星夜跃迁结算")) {
+                  const pad = await findPad();
+                  if (pad) {
+                    await page.mouse.click(pad.x, pad.y, { delay: 60 });
+                    await page.waitForTimeout(1_400);
+                    await page.mouse.click(pad.x, pad.y, { delay: 60 });
+                    gameMod.actionsExecuted += 2;
+                    await page.waitForTimeout(1_300);
+                    cur = await readVisibleTextSet(page);
+                  }
+                }
+                if (listHasKeyword(cur.list, "本局星夜跃迁结算")) {
+                  await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                  await recordGameShot(page, gameMod, "gameover", "元力跳一跳 · 得分纪录与重开结算页", gameErrors - errBefore);
+                  // Restart via "再来一局" pink button so pause can be captured on live stage
+                  const restartPt =
+                    (await locateInspectNodePoint(page, { textExact: "再来一局" })) ||
+                    (await scanCanvasClickTargets(page, {
+                      mode: "pink-cta",
+                      minY: 360,
+                      maxY: bh - 20,
+                    }))[0];
+                  if (restartPt) {
+                    await page.mouse.click(restartPt.x, restartPt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Click "暂停" (ghost-btn top-right header) -> `pause`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const pausePt =
+                  (await locateInspectNodePoint(page, { textExact: "暂停" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "ghost-btn",
+                    minX: Math.round(bw * 0.52),
+                    maxX: Math.round(bw * 0.84),
+                    minY: 16,
+                    maxY: 120,
+                  }))[0];
+                if (pausePt) {
+                  await page.mouse.click(pausePt.x, pausePt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "继续") || listHasKeyword(cur.list, "已暂停")) {
+                    await recordGameShot(page, gameMod, "pause", "元力跳一跳 · 游戏暂停菜单", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.parkour") {
+            // 1. Click "开始极速起跑" (pink-cta) -> `gameplay`
+            let started = false;
+            try {
+              const errBefore = gameErrors;
+              const startPt =
+                (await locateInspectNodePoint(page, { textExact: "开始极速起跑" })) ||
+                (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+              if (startPt && inGameBudget()) {
+                await page.mouse.click(startPt.x, startPt.y, { delay: 80 });
+                gameMod.actionsExecuted++;
+                await page.waitForTimeout(700);
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "暂停") || listHasKeyword(cur.list, "结算")) {
+                  started = true;
+                  await recordGameShot(page, gameMod, "gameplay", "极限跑酷 · 三道极速奔跑进行态", gameErrors - errBefore);
+                }
+              }
+            } catch {}
+
+            // 2. Run briefly with lane/jump inputs to collect orbs/boost -> `combo_sprint`
+            try {
+              if (started && inGameBudget()) {
+                const errBefore = gameErrors;
+                const jumpPt =
+                  (await locateInspectNodePoint(page, { textIncludes: "跳跃" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "primary-btn",
+                    minY: Math.round(bh * 0.58),
+                    maxY: Math.round(bh * 0.84),
+                  }))[0];
+                const slidePt =
+                  (await locateInspectNodePoint(page, { textIncludes: "滑铲" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "cyan-btn",
+                    minY: Math.round(bh * 0.58),
+                    maxY: Math.round(bh * 0.84),
+                  }))[0];
+                for (let step = 0; step < 4 && inGameBudget(); step++) {
+                  if (step % 2 === 0 && jumpPt) await page.mouse.click(jumpPt.x, jumpPt.y, { delay: 50 });
+                  else if (slidePt) await page.mouse.click(slidePt.x, slidePt.y, { delay: 50 });
+                  gameMod.actionsExecuted++;
+                  await page.waitForTimeout(600);
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "再来一局")) break;
+                  if (
+                    listHasKeyword(cur.list, "冲刺") ||
+                    cur.list.some((t) => /连击\s*[1-9]|x[2-9]|COMBO\s*[1-9]/i.test(t))
+                  ) {
+                    await recordGameShot(page, gameMod, "combo_sprint", "极限跑酷 · 高连击冲刺加速态", gameErrors - errBefore);
+                    break;
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Pause ("暂停" elevated-btn in bottom control row) -> `pause`
+            try {
+              if (started && inGameBudget()) {
+                const cur0 = await readVisibleTextSet(page);
+                if (!listHasKeyword(cur0.list, "再来一局")) {
+                  const errBefore = gameErrors;
+                  const pausePt =
+                    (await locateInspectNodePoint(page, { textExact: "暂停" })) ||
+                    (await scanCanvasClickTargets(page, {
+                      mode: "elevated-btn",
+                      maxX: Math.round(bw * 0.45),
+                      minY: Math.round(bh * 0.72),
+                      maxY: bh - 36,
+                    }))[0];
+                  if (pausePt) {
+                    await page.mouse.click(pausePt.x, pausePt.y, { delay: 80 });
+                    gameMod.actionsExecuted++;
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                    const cur = await readVisibleTextSet(page);
+                    if (listHasKeyword(cur.list, "继续跑酷")) {
+                      await recordGameShot(page, gameMod, "pause", "极限跑酷 · 奔跑暂停浮层", gameErrors - errBefore);
+                    }
+                  }
+                }
+              }
+            } catch {}
+
+            // 4. Settlement ("结算" ghost-btn in bottom control row) -> `gameover`
+            try {
+              if (started && inGameBudget()) {
+                const errBefore = gameErrors;
+                const cur0 = await readVisibleTextSet(page);
+                if (listHasKeyword(cur0.list, "再来一局")) {
+                  await recordGameShot(page, gameMod, "gameover", "极限跑酷 · 里程与连击结算页", 0);
+                } else {
+                  const endPt =
+                    (await locateInspectNodePoint(page, { textExact: "结算" })) ||
+                    (await scanCanvasClickTargets(page, {
+                      mode: "ghost-btn",
+                      minX: Math.round(bw * 0.25),
+                      maxX: Math.round(bw * 0.75),
+                      minY: Math.round(bh * 0.72),
+                      maxY: bh - 36,
+                    }))[0];
+                  if (endPt) {
+                    await page.mouse.click(endPt.x, endPt.y, { delay: 80 });
+                    gameMod.actionsExecuted++;
+                    await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                    const cur = await readVisibleTextSet(page);
+                    if (listHasKeyword(cur.list, "再来一局") || listHasKeyword(cur.list, "返回待机")) {
+                      await recordGameShot(page, gameMod, "gameover", "极限跑酷 · 里程与连击结算页", gameErrors - errBefore);
+                    }
+                  }
+                }
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.toyc") {
+            // 1. Open Track Select sheet ("选曲" elevated-btn top-right header) -> `track_select` -> close
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const trackPt =
+                  (await locateInspectNodePoint(page, { textExact: "选曲" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "elevated-btn",
+                    minX: Math.round(bw * 0.52),
+                    minY: 16,
+                    maxY: 120,
+                  }))[0];
+                if (trackPt) {
+                  await page.mouse.click(trackPt.x, trackPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "选择内置合成曲目")) {
+                    await recordGameShot(page, gameMod, "track_select", "音乐律动 · 曲目与难度切换态", gameErrors - errBefore);
+                    await dismissGameSheet(page, "选择内置合成曲目", bounds);
+                  }
+                }
+              }
+            } catch {}
+
+            // 2. Start playing ("开始演奏" pink-cta) -> `gameplay`
+            let playBtnPt = null;
+            let playing = false;
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                playBtnPt =
+                  (await locateInspectNodePoint(page, { textExact: "开始演奏" })) ||
+                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                if (playBtnPt) {
+                  await page.mouse.click(playBtnPt.x, playBtnPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await page.waitForTimeout(700);
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "暂停演奏") || listHasKeyword(cur.list, "PLAYING")) {
+                    playing = true;
+                    await recordGameShot(page, gameMod, "gameplay", "音乐律动 · 音符下落实时演奏态", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Pause ("暂停演奏" at same control slot) -> `pause`
+            try {
+              if (playing && playBtnPt && inGameBudget()) {
+                const errBefore = gameErrors;
+                const pausePt = (await locateInspectNodePoint(page, { textExact: "暂停演奏" })) || playBtnPt;
+                await page.mouse.click(pausePt.x, pausePt.y, { delay: 80 });
+                gameMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "继续演奏") || listHasKeyword(cur.list, "PAUSED")) {
+                  await recordGameShot(page, gameMod, "pause", "音乐律动 · 演奏暂停浮层", gameErrors - errBefore);
+                  // Resume track to reach automatic 30s settlement
+                  const resumePt = (await locateInspectNodePoint(page, { textExact: "继续演奏" })) || playBtnPt;
+                  await page.mouse.click(resumePt.x, resumePt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                }
+              }
+            } catch {}
+
+            // 4. Complete 30s track ("紫罗兰脉动") -> automatic `"曲目演奏结算"` -> `settled`
+            try {
+              if (playing && inGameBudget()) {
+                const errBefore = gameErrors;
+                const waitStart = Date.now();
+                let laneToggle = 0;
+                while (Date.now() - waitStart < 34_000 && inGameBudget()) {
+                  await page.waitForTimeout(1_400);
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "曲目演奏结算") || listHasKeyword(cur.list, "再玩一次")) {
+                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                    await recordGameShot(page, gameMod, "settled", "音乐律动 · 连击与准确率评级结算页", gameErrors - errBefore);
+                    break;
+                  }
+                  // Tap alternating rhythm lane pads so real notes register hits while track progresses
+                  const laneX = bx + bw * (0.2 + (laneToggle % 4) * 0.2);
+                  await page.mouse.click(laneX, by + bh * 0.64, { delay: 30 }).catch(() => {});
+                  laneToggle++;
+                }
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.posegacha") {
+            // 1. Switch to Solo mode (`Mode:solo` / "单人探索") -> `mode_solo`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const soloPt =
+                  (await locateInspectNodePoint(page, { debugName: "Mode:solo", textIncludes: "单人" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "surface-pill",
+                    minX: Math.round(bw * 0.45),
+                    minY: 110,
+                    maxY: 220,
+                  }))[0] ||
+                  { x: bx + bw * 0.72, y: by + 152 };
+                await page.mouse.click(soloPt.x, soloPt.y, { delay: 80 });
+                gameMod.actionsExecuted++;
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (
+                  diffTextSets(beforeText.set, afterText.set).added.length > 0 ||
+                  diffCanvasFrames(beforeFrame, afterFrame).totalDiffs >= 6
+                ) {
+                  await recordGameShot(page, gameMod, "mode_solo", "Pose 扭蛋机 · 单人模式切换态", gameErrors - errBefore);
+                }
+              }
+            } catch {}
+
+            // 2. Draw capsule (`DrawPoseGacha` pink-cta) -> `gameplay`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const drawPt =
+                  (await locateInspectNodePoint(page, { debugName: "DrawPoseGacha" })) ||
+                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                if (drawPt) {
+                  await page.mouse.click(drawPt.x, drawPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 1_300, maxWaitMs: 2_100, pollMs: 90, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (
+                    listHasKeyword(cur.list, "再扭一颗") ||
+                    listHasKeyword(cur.list, "节奏控制与波形联动") ||
+                    listHasKeyword(cur.list, "扭蛋翻滚中")
+                  ) {
+                    await recordGameShot(page, gameMod, "gameplay", "Pose 扭蛋机 · 抽卡开囊结果与节奏联动态", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Open Collection Dex drawer (`OpenCollectionDrawer`) -> `collection_gallery` -> close
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const dexBtns = await scanCanvasClickTargets(page, {
+                  mode: "elevated-btn",
+                  minX: Math.round(bw * 0.44),
+                  minY: 56,
+                  maxY: 148,
+                  minW: 48,
+                  maxW: 130,
+                });
+                const dexPt =
+                  (await locateInspectNodePoint(page, { debugName: "OpenCollectionDrawer", textIncludes: "图鉴 (" })) ||
+                  dexBtns[0];
+                if (dexPt) {
+                  await page.mouse.click(dexPt.x, dexPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "收藏图鉴") || listHasKeyword(cur.list, "仅看收藏")) {
+                    await recordGameShot(page, gameMod, "collection_gallery", "Pose 扭蛋机 · 已解锁姿势图鉴弹窗", gameErrors - errBefore);
+                    const closePt =
+                      (await locateInspectNodePoint(page, { debugName: "ClosePoseDrawer", textExact: "关闭" })) ||
+                      null;
+                    if (closePt) {
+                      await page.mouse.click(closePt.x, closePt.y, { delay: 75 });
+                      await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                    } else {
+                      await dismissGameSheet(page, "收藏图鉴", bounds);
+                    }
+                  }
+                }
+              }
+            } catch {}
+
+            // 4. Scroll to PoseControlPanel & trigger safety emergency stop ("急停归零") -> `safety_settings`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                await scrollCanvasVertical(page, bounds, 360, "auto");
+                await waitForCanvasSettled(page, { minWaitMs: 340, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                const stopPt =
+                  (await locateInspectNodePoint(page, { debugName: "EmergencyStop", textExact: "急停归零" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "danger-btn",
+                    minY: 220,
+                    maxY: bh - 16,
+                  }))[0];
+                if (stopPt) {
+                  await page.mouse.click(stopPt.x, stopPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  await recordGameShot(page, gameMod, "safety_settings", "Pose 扭蛋机 · 安全限幅与设备急停面板", gameErrors - errBefore);
+                }
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.foreplaywheel") {
+            // 1. Open Sector Editor Modal (`WheelEditorBtn` / "盘面") -> `tier_custom` -> close
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const topBtns = await scanCanvasClickTargets(page, {
+                  mode: "elevated-btn",
+                  minX: Math.round(bw * 0.45),
+                  minY: 12,
+                  maxY: 105,
+                  minW: 32,
+                  maxW: 110,
+                });
+                const editorPt =
+                  (await locateInspectNodePoint(page, { debugName: "WheelEditorBtn", textExact: "盘面" })) ||
+                  (topBtns.length >= 2 ? topBtns[topBtns.length - 2] : topBtns[0]);
+                if (editorPt) {
+                  await page.mouse.click(editorPt.x, editorPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "自定义盘面编辑器")) {
+                    await recordGameShot(page, gameMod, "tier_custom", "升温轮盘 · 自定义档位盘面编辑器", gameErrors - errBefore);
+                    const closePt = await locateInspectNodePoint(page, { debugName: "ModalClose", textExact: "关闭" });
+                    if (closePt) {
+                      await page.mouse.click(closePt.x, closePt.y, { delay: 75 });
+                      await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                    } else {
+                      await dismissGameSheet(page, "自定义盘面编辑器", bounds);
+                    }
+                  }
+                }
+              }
+            } catch {}
+
+            // 2. Spin wheel (`WheelSpinHub` pink-cta) -> `gameplay` -> wait up to 4.5s for landing -> `round_result_modal`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const spinPt =
+                  (await locateInspectNodePoint(page, { debugName: "WheelSpinHub" })) ||
+                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                if (spinPt) {
+                  await page.mouse.click(spinPt.x, spinPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await page.waitForTimeout(700);
+                  const curSpin = await readVisibleTextSet(page);
+                  if (
+                    listHasKeyword(curSpin.list, "旋转中") ||
+                    listHasKeyword(curSpin.list, "°/s") ||
+                    listHasKeyword(curSpin.list, "当前回合")
+                  ) {
+                    await recordGameShot(page, gameMod, "gameplay", "升温轮盘 · 实时旋转与角速度运行态", gameErrors - errBefore);
+                  }
+
+                  // Spin duration is 2.6s–3.6s; poll until ResultCardModal opens automatically
+                  const landStart = Date.now();
+                  while (Date.now() - landStart < 4_600 && inGameBudget()) {
+                    await page.waitForTimeout(450);
+                    const curLand = await readVisibleTextSet(page);
+                    if (listHasKeyword(curLand.list, "命中 ·") || listHasKeyword(curLand.list, "轮盘结果")) {
+                      await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                      await recordGameShot(page, gameMod, "round_result_modal", "升温轮盘 · 本回合命中任务与波形结算弹层");
+                      const confirmPt =
+                        (await locateInspectNodePoint(page, { debugName: "ResultConfirm" })) ||
+                        (await scanCanvasClickTargets(page, {
+                          mode: "pink-cta",
+                          minY: 380,
+                          maxY: bh - 20,
+                        }))[0];
+                      if (confirmPt) {
+                        await page.mouse.click(confirmPt.x, confirmPt.y, { delay: 75 });
+                        await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                      } else {
+                        await dismissGameSheet(page, "命中 ·", bounds);
+                      }
+                      break;
+                    }
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Trigger Safety Emergency Stop (`EmergencyStopBtn` danger-btn in bottom dock) -> `safety_settings`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const stopPt =
+                  (await locateInspectNodePoint(page, { debugName: "EmergencyStopBtn", textExact: "安全急停" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "danger-btn",
+                    minY: Math.round(bh * 0.72),
+                    maxY: bh - 8,
+                  }))[0];
+                if (stopPt) {
+                  await page.mouse.click(stopPt.x, stopPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "安全急停已生效") || listHasKeyword(cur.list, "解除急停")) {
+                    await recordGameShot(page, gameMod, "safety_settings", "升温轮盘 · 强度上限与安全急停设置", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.ncj") {
+            // 1. Start running ("开始运行" pink-cta) -> `gameplay`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const startPt =
+                  (await locateInspectNodePoint(page, { textExact: "开始运行" })) ||
+                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                if (startPt) {
+                  await page.mouse.click(startPt.x, startPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "运行中") || listHasKeyword(cur.list, "暂停输出")) {
+                    await recordGameShot(page, gameMod, "gameplay", "经典模式控制 · 波形实时输出运行态", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+
+            // 2. Switch to NCJ2 dual-channel mode (`Model:NCJ2` ghost pill or "切至 NCJ2" cyan-btn) -> `mode_ncj2`
+            let inNcj2 = false;
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const ncj2Pt =
+                  (await locateInspectNodePoint(page, { debugName: "Model:NCJ2", textIncludes: "NCJ2" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "ghost-btn",
+                    minX: Math.round(bw * 0.25),
+                    maxX: Math.round(bw * 0.72),
+                    minY: 50,
+                    maxY: 135,
+                  }))[0] ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "cyan-btn",
+                    minY: 480,
+                    maxY: bh - 60,
+                  }))[0];
+                if (ncj2Pt) {
+                  await page.mouse.click(ncj2Pt.x, ncj2Pt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "NCJ2 双通道联动模式") || listHasKeyword(cur.list, "伸缩 / 吸吮通道")) {
+                    inNcj2 = true;
+                    await recordGameShot(page, gameMod, "mode_ncj2", "经典模式控制 · NCJ2 双通道模式切换态", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Switch channel link mode (`Link:*` pill in NCJ2 linkage card) -> `channel_sync_mode`
+            try {
+              if (inNcj2 && inGameBudget()) {
+                const errBefore = gameErrors;
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const linkPt =
+                  (await locateInspectNodePoint(page, { debugName: "Link:sync" })) ||
+                  (await locateInspectNodePoint(page, { debugName: "Link:alternate" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "ghost-btn",
+                    minY: 260,
+                    maxY: 540,
+                    minW: 54,
+                    maxW: 160,
+                  }))[0];
+                if (linkPt) {
+                  await page.mouse.click(linkPt.x, linkPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const afterText = await readVisibleTextSet(page);
+                  const afterFrame = await sampleCanvasFrame(page);
+                  if (
+                    diffTextSets(beforeText.set, afterText.set).added.length > 0 ||
+                    diffCanvasFrames(beforeFrame, afterFrame).totalDiffs >= 6
+                  ) {
+                    await recordGameShot(page, gameMod, "channel_sync_mode", "经典模式控制 · 同步/交替双通道联动态", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+
+            // 4. Trigger Safety Emergency Stop Lock ("一键急停 · 全通道归零" danger-btn in bottom footer) -> `safety_lock`
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const lockPt =
+                  (await locateInspectNodePoint(page, { textIncludes: "一键急停" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "danger-btn",
+                    minY: Math.round(bh * 0.8),
+                    maxY: bh - 6,
+                  }))[0];
+                if (lockPt) {
+                  await page.mouse.click(lockPt.x, lockPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "急停已锁存") || listHasKeyword(cur.list, "解除急停锁")) {
+                    await recordGameShot(page, gameMod, "safety_lock", "经典模式控制 · 安全限幅与防误触锁屏浮层", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+          } else if (packageId === "cn.lovappen.story") {
+            // 1. Enter Story Theater ("进入星契剧场" pink-cta) -> `gameplay`
+            let inTheater = false;
+            try {
+              if (inGameBudget()) {
+                const errBefore = gameErrors;
+                const enterPt =
+                  (await locateInspectNodePoint(page, { textIncludes: "进入星契剧场" })) ||
+                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                if (enterPt) {
+                  await page.mouse.click(enterPt.x, enterPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 85, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "章节回溯") || listHasKeyword(cur.list, "跳至抉择")) {
+                    inTheater = true;
+                    await recordGameShot(page, gameMod, "gameplay", "星契 · 互动剧场正文与实时波形联动态", gameErrors - errBefore);
+                  }
+                }
+              }
+            } catch {}
+
+            // 2. Open Chapter Rewind Drawer ("章节回溯" ghost-btn) -> `chapter_rewind` -> close
+            try {
+              if (inTheater && inGameBudget()) {
+                const errBefore = gameErrors;
+                const rewindPt =
+                  (await locateInspectNodePoint(page, { textExact: "章节回溯" })) ||
+                  (await scanCanvasClickTargets(page, {
+                    mode: "ghost-btn",
+                    maxX: Math.round(bw * 0.5),
+                    minY: 60,
+                    maxY: 185,
+                  }))[0];
+                if (rewindPt) {
+                  await page.mouse.click(rewindPt.x, rewindPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "章节回溯与分支节点")) {
+                    await recordGameShot(page, gameMod, "chapter_rewind", "星契 · 章节回溯树状节点抽屉", gameErrors - errBefore);
+                    await dismissGameSheet(page, "章节回溯与分支节点", bounds);
+                  }
+                }
+              }
+            } catch {}
+
+            // 3. Skip to decision ("跳至抉择" primary-btn) -> `branch_choice` -> choose through 3 chapters -> `ending`
+            try {
+              if (inTheater && inGameBudget()) {
+                for (let chStep = 0; chStep < 3 && inGameBudget(); chStep++) {
+                  const errBefore = gameErrors;
+                  const skipDecisionPt =
+                    (await locateInspectNodePoint(page, { textExact: "跳至抉择" })) ||
+                    (await scanCanvasClickTargets(page, {
+                      mode: "primary-btn",
+                      minY: 280,
+                      maxY: bh - 60,
+                    }))[0];
+                  if (!skipDecisionPt) break;
+                  await page.mouse.click(skipDecisionPt.x, skipDecisionPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "关键抉择")) {
+                    if (!Object.hasOwn(gameMod.frames, "branch_choice")) {
+                      await recordGameShot(page, gameMod, "branch_choice", "星契 · 关键剧情分支抉择浮层", gameErrors - errBefore);
+                    }
+                    // Click first choice option inside the choices drawer
+                    const choicePt =
+                      (await locateInspectNodePoint(page, { debugName: "Choice:ch1_trust" })) ||
+                      (await locateInspectNodePoint(page, { debugName: "Choice:ch2a_sync" })) ||
+                      (await locateInspectNodePoint(page, { debugName: "Choice:ch3_vow" })) ||
+                      (await scanCanvasClickTargets(page, {
+                        mode: "elevated-btn",
+                        minY: 320,
+                        maxY: bh - 40,
+                        minW: 160,
+                      }))[0] ||
+                      (await scanCanvasClickTargets(page, {
+                        mode: "surface-pill",
+                        minY: 320,
+                        maxY: bh - 40,
+                        minW: 160,
+                        maxW: bw,
+                        maxH: 120,
+                      }))[0] ||
+                      { x: bx + bw / 2, y: by + Math.round(bh * 0.62) };
+                    await page.mouse.click(choicePt.x, choicePt.y, { delay: 80 });
+                    gameMod.actionsExecuted++;
+                    await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+
+                    const postChoice = await readVisibleTextSet(page);
+                    if (listHasKeyword(postChoice.list, "开启新周目") || listHasKeyword(postChoice.list, "已解锁结局")) {
+                      await recordGameShot(page, gameMod, "ending", "星契 · 故事结局与解锁成就页", gameErrors - errBefore);
+                      break;
+                    }
+                  }
+                }
+              }
+            } catch {}
+          } else {
+            // Generic fallback for any future mapped standalone game
+            const spec = GAME_INTERACTION_SPECS[packageId];
+            if (spec && inGameBudget()) {
+              try {
+                const beforeText = await readVisibleTextSet(page);
+                const ctaPt = await findGameCtaColorPoint(page, spec);
+                if (ctaPt && typeof ctaPt.x === "number") {
+                  await page.mouse.click(ctaPt.x, ctaPt.y, { delay: 80 });
+                  gameMod.actionsExecuted++;
+                  await waitForCanvasSettled(page, { minWaitMs: spec.settleMs ?? 550, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                  const afterText = await readVisibleTextSet(page);
+                  const diff = diffTextSets(beforeText.set, afterText.set);
+                  const matchedExpected =
+                    !spec.expectAny ||
+                    spec.expectAny.some((kw) => listHasKeyword(afterText.list, kw));
+                  if (matchedExpected && (diff.added.length >= 1 || diff.removed.length >= 1)) {
+                    await recordGameShot(page, gameMod, "gameplay", spec.label);
+                  }
+                }
+              } catch {}
             }
           }
 
-          gameMod.errorCount += gameErrors + (entryAudit.passed ? 0 : entryAudit.issueCount);
+          gameMod.errorCount += gameErrors;
+          console.log(
+            `game explorer [${packageId}]: captured ${Object.keys(gameMod.frames).length} state(s) [${Object.keys(gameMod.frames).join(", ")}] in ${Date.now() - gameStartMs}ms`,
+          );
         }
       } catch {
         // Non-fatal: continue exploring remaining games
@@ -3852,7 +5878,7 @@ async function main() {
         snapshot: {
           id: `web-explore-${sha8}-${opts.runId}`,
           platform: "web",
-          renderer: "Pocket Web WASM",
+          renderer: m.moduleId === "arena-3d" ? "WebGL2" : m.moduleId === "arena-2d" ? "Spine 4.2 · WebGL2/Canvas" : "Pocket Web WASM",
           gpuAccelerated: false,
           environment: `GitHub Runner · Chromium (${VIEWPORT.width}×${VIEWPORT.height})`,
           label: `Web 自动探索全界面（${sha8} · Run ${opts.runId}）`,

@@ -61,6 +61,10 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+function isExploreSnapshot(snap) {
+  return typeof snap?.id === "string" && snap.id.startsWith("web-explore-");
+}
+
 function mergePlatforms(basePlatforms = [], dynPlatforms = [], snapById = new Map(), dynIsNewer = true) {
   if (!dynPlatforms.length) return basePlatforms;
   const map = new Map();
@@ -73,6 +77,11 @@ function mergePlatforms(basePlatforms = [], dynPlatforms = [], snapById = new Ma
     }
     const prevSnap = prev.latestSnapshotId ? snapById.get(prev.latestSnapshotId) : null;
     const nextSnap = p.latestSnapshotId ? snapById.get(p.latestSnapshotId) : null;
+    // Preserve curated metric-bearing platform records against unmeasured web-explore overlays
+    if (prevSnap && !isExploreSnapshot(prevSnap) && prevSnap.metrics && nextSnap && isExploreSnapshot(nextSnap) && !nextSnap.metrics) {
+      map.set(p.platform, { ...p, ...prev });
+      continue;
+    }
     if (prevSnap && nextSnap) {
       const prevTime = String(prevSnap.capturedAt || "");
       const nextTime = String(nextSnap.capturedAt || "");
@@ -155,7 +164,9 @@ function sameSourceCommit(a, b) {
 function reconcileArenaSnapshots(mod) {
   const snapshots = mod.snapshots;
   mod.platforms = (mod.platforms ?? []).map(platform => {
-    const matches = snapshots.filter(snapshot => snapshot.platform === platform.platform);
+    const allMatches = snapshots.filter(snapshot => snapshot.platform === platform.platform);
+    const curatedMatches = allMatches.filter(snapshot => !isExploreSnapshot(snapshot));
+    const matches = curatedMatches.length ? curatedMatches : allMatches;
     const pinned = matches.find(item => item.id === platform.latestSnapshotId);
     const newest = matches[0];
     const snapshot =
@@ -304,7 +315,14 @@ function enrichPageStateInventory(invMod, snapshots = [], { hasPagesData = false
   if (!invMod || typeof invMod !== "object") return null;
 
   const liveFrameByStateKey = new Map();
-  for (const snap of snapshots) {
+  // Prefer curated multi-platform benchmark snapshots over web-explore overlays when
+  // both provide the same stateKey (e.g. arena-3d/arena-2d scene1/scene2), while still
+  // harvesting additive overlay states (arena3d_*, arena2d_*) from web-explore-*.
+  const orderedSnapshots = [
+    ...snapshots.filter((s) => !isExploreSnapshot(s)),
+    ...snapshots.filter((s) => isExploreSnapshot(s)),
+  ];
+  for (const snap of orderedSnapshots) {
     const frames = snap?.frames || {};
     for (const [stateKey, relPath] of Object.entries(frames)) {
       if (typeof relPath !== "string" || !relPath) continue;
