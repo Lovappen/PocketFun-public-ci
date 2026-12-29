@@ -357,6 +357,11 @@ function main() {
   const templateHtml = readFileSync(join(repoRoot, "dashboard/module-template.html"), "utf8");
   mkdirSync(join(outDir, "data/modules"), { recursive: true });
   writeFileSync(join(outDir, "data/registry.json"), JSON.stringify(registry, null, 2) + "\n", "utf8");
+  const inventorySrc = join(repoRoot, "data/page-state-inventory.json");
+  if (existsSync(inventorySrc)) {
+    const inventory = readJson(inventorySrc);
+    writeFileSync(join(outDir, "data/page-state-inventory.json"), JSON.stringify(inventory, null, 2) + "\n", "utf8");
+  }
 
   const overviewModules = [];
   let totalProgress = 0;

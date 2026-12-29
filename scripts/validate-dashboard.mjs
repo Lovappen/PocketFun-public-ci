@@ -34,6 +34,14 @@ const ALLOWED_METRIC_KEYS = new Set([
   "peakMemoryMb", "inputToDrawP95Ms", "severeJankRatio", "stageMs",
 ]);
 const FORBIDDEN_KEY_RE = /(token|secret|password|cookie|authorization|private_key|stack|consolelog|rawlog)/i;
+const ALLOWED_INVENTORY_CATEGORIES = new Set(["app-tab", "feature", "workspace", "game"]);
+const ALLOWED_PARITY_STATUSES = new Set(["wireframe", "partial", "aligned"]);
+const ALLOWED_PAGE_KINDS = new Set([
+  "root_tab", "secondary_page", "sub_tab", "modal_sheet", "game_screen", "game_overlay",
+]);
+const ALLOWED_STATE_PRIORITIES = new Set(["p0", "p1"]);
+const SAFE_INVENTORY_KEY_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const FORBIDDEN_LEAK_VALUE_RE = /(?:\/Users\/|\/Volumes\/|\/home\/|\/var\/|[A-Za-z]:\\|file:\/\/|ghp_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|Bearer\s+[A-Za-z0-9._-]{8,}|https?:\/\/(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)|\.internal\b|\.corp\b)/i;
 
 const VOLTWING_FILES = [
   "app.pak",
@@ -128,6 +136,127 @@ function validateArenaPlatformLinks(mod) {
   for (const key of ["defaultLeft", "defaultRight"]) {
     assert(mod[key] === null || snapshots.has(mod[key]), "Missing Arena default comparison snapshot");
   }
+}
+
+function scanForLeakedStrings(obj, path = "") {
+  if (typeof obj === "string") {
+    assert(!FORBIDDEN_LEAK_VALUE_RE.test(obj), `Forbidden local path or credential pattern at ${path || "root"}`);
+    return;
+  }
+  if (!obj || typeof obj !== "object") return;
+  if (Array.isArray(obj)) {
+    obj.forEach((v, idx) => scanForLeakedStrings(v, `${path}[${idx}]`));
+    return;
+  }
+  for (const [k, v] of Object.entries(obj)) {
+    scanForLeakedStrings(v, path ? `${path}.${k}` : k);
+  }
+}
+
+function validatePageStateInventory(siteRoot, registry) {
+  const invPath = join(siteRoot, "data/page-state-inventory.json");
+  assert(existsSync(invPath), "Missing data/page-state-inventory.json");
+  const invStat = lstatSync(invPath);
+  assert(invStat.isFile() && !invStat.isSymbolicLink(), "page-state-inventory.json must be a regular non-symlink file");
+
+  const inventory = JSON.parse(readFileSync(invPath, "utf8"));
+  scanForForbiddenKeys(inventory, "page-state-inventory.json");
+  scanForLeakedStrings(inventory, "page-state-inventory.json");
+
+  assert(inventory.schemaVersion === 1, `Invalid page-state-inventory schemaVersion: ${inventory.schemaVersion}`);
+  assert(inventory.generatedFrom && typeof inventory.generatedFrom === "object", "Missing generatedFrom in page-state-inventory.json");
+  assert(
+    typeof inventory.generatedFrom.pocketFunCommit === "string" &&
+      /^[0-9a-f]{7,12}$/.test(inventory.generatedFrom.pocketFunCommit),
+    `Invalid generatedFrom.pocketFunCommit: ${inventory.generatedFrom.pocketFunCommit}`,
+  );
+  assert(
+    typeof inventory.generatedFrom.funappAuditDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(inventory.generatedFrom.funappAuditDate),
+    `Invalid generatedFrom.funappAuditDate: ${inventory.generatedFrom.funappAuditDate}`,
+  );
+
+  const uiRegistryEntries = registry.modules.filter((m) => Boolean(m.hasUi));
+  const expectedUiMap = new Map(uiRegistryEntries.map((m) => [m.id, m]));
+  assert(inventory.modules && typeof inventory.modules === "object" && !Array.isArray(inventory.modules), "Invalid inventory.modules");
+
+  const invModuleIds = Object.keys(inventory.modules);
+  for (const id of expectedUiMap.keys()) {
+    assert(Object.hasOwn(inventory.modules, id), `page-state-inventory.json missing hasUi module: ${id}`);
+  }
+  for (const id of invModuleIds) {
+    assert(expectedUiMap.has(id), `page-state-inventory.json contains unknown or non-UI module: ${id}`);
+  }
+
+  let sumFunAppPages = 0;
+  let sumPocketFunPages = 0;
+  let sumRequiredStates = 0;
+  let sumCapturedStates = 0;
+
+  for (const [modId, regEntry] of expectedUiMap.entries()) {
+    const mod = inventory.modules[modId];
+    assert(mod && typeof mod === "object" && !Array.isArray(mod), `Invalid inventory entry for ${modId}`);
+    assert(ALLOWED_INVENTORY_CATEGORIES.has(mod.category), `Invalid inventory category for ${modId}: ${mod.category}`);
+    assert(mod.category === regEntry.category, `Inventory category mismatch for ${modId}: ${mod.category} !== ${regEntry.category}`);
+    assert(typeof mod.funappModule === "string" && mod.funappModule.length > 0 && mod.funappModule.length <= 64, `Invalid funappModule for ${modId}`);
+    assert(Number.isInteger(mod.funappPageCount) && mod.funappPageCount >= 1, `Invalid funappPageCount for ${modId}`);
+    assert(Number.isInteger(mod.pocketfunPageCount) && mod.pocketfunPageCount >= 1, `Invalid pocketfunPageCount for ${modId}`);
+    assert(ALLOWED_PARITY_STATUSES.has(mod.uiParityStatus), `Invalid uiParityStatus for ${modId}: ${mod.uiParityStatus}`);
+    assert(Array.isArray(mod.parityGaps), `Invalid parityGaps array for ${modId}`);
+    for (const gap of mod.parityGaps) {
+      assert(typeof gap === "string" && gap.trim().length > 0, `Empty parityGap in ${modId}`);
+    }
+
+    assert(Array.isArray(mod.pages) && mod.pages.length >= 1, `Module ${modId} must define at least 1 page`);
+    const seenPageIds = new Set();
+    const seenStateKeys = new Set();
+
+    for (const page of mod.pages) {
+      assert(page && typeof page === "object" && !Array.isArray(page), `Invalid page entry in ${modId}`);
+      assert(typeof page.pageId === "string" && SAFE_INVENTORY_KEY_RE.test(page.pageId), `Invalid pageId in ${modId}: ${page.pageId}`);
+      assert(!seenPageIds.has(page.pageId), `Duplicate pageId "${page.pageId}" in ${modId}`);
+      seenPageIds.add(page.pageId);
+      assert(typeof page.title === "string" && page.title.trim().length > 0, `Invalid page title in ${modId}/${page.pageId}`);
+      assert(ALLOWED_PAGE_KINDS.has(page.kind), `Invalid page kind in ${modId}/${page.pageId}: ${page.kind}`);
+      assert(
+        typeof page.funappParityTarget === "string" &&
+          page.funappParityTarget.trim().length > 0 &&
+          page.funappParityTarget.length <= 96,
+        `Invalid funappParityTarget in ${modId}/${page.pageId}`,
+      );
+      assert(Array.isArray(page.requiredStates) && page.requiredStates.length >= 1, `Page ${modId}/${page.pageId} must define at least 1 requiredState`);
+
+      for (const st of page.requiredStates) {
+        assert(st && typeof st === "object" && !Array.isArray(st), `Invalid requiredState in ${modId}/${page.pageId}`);
+        assert(typeof st.stateKey === "string" && SAFE_INVENTORY_KEY_RE.test(st.stateKey), `Invalid stateKey in ${modId}/${page.pageId}: ${st.stateKey}`);
+        assert(!seenStateKeys.has(st.stateKey), `Duplicate stateKey "${st.stateKey}" in ${modId}`);
+        seenStateKeys.add(st.stateKey);
+        assert(typeof st.label === "string" && st.label.trim().length > 0, `Invalid state label in ${modId}/${st.stateKey}`);
+        assert(ALLOWED_STATE_PRIORITIES.has(st.priority), `Invalid state priority in ${modId}/${st.stateKey}: ${st.priority}`);
+        assert(typeof st.currentlyCaptured === "boolean", `currentlyCaptured must be boolean in ${modId}/${st.stateKey}`);
+        sumRequiredStates++;
+        if (st.currentlyCaptured) sumCapturedStates++;
+      }
+    }
+
+    assert(seenStateKeys.size >= 1, `Module ${modId} must define at least 1 requiredState`);
+    sumFunAppPages += mod.funappPageCount;
+    sumPocketFunPages += mod.pocketfunPageCount;
+  }
+
+  const summary = inventory.summary;
+  assert(summary && typeof summary === "object" && !Array.isArray(summary), "Missing summary in page-state-inventory.json");
+  assert(summary.totalUiModules === expectedUiMap.size, `summary.totalUiModules mismatch: ${summary.totalUiModules} !== ${expectedUiMap.size}`);
+  assert(summary.totalFunAppPages === sumFunAppPages, `summary.totalFunAppPages mismatch: ${summary.totalFunAppPages} !== ${sumFunAppPages}`);
+  assert(summary.totalPocketFunPages === sumPocketFunPages, `summary.totalPocketFunPages mismatch: ${summary.totalPocketFunPages} !== ${sumPocketFunPages}`);
+  assert(summary.totalRequiredStates === sumRequiredStates, `summary.totalRequiredStates mismatch: ${summary.totalRequiredStates} !== ${sumRequiredStates}`);
+  assert(
+    summary.totalCurrentlyCapturedStates === sumCapturedStates,
+    `summary.totalCurrentlyCapturedStates mismatch: ${summary.totalCurrentlyCapturedStates} !== ${sumCapturedStates}`,
+  );
+  assert(sumCapturedStates <= sumRequiredStates, "Captured states cannot exceed required states");
+
+  return summary;
 }
 
 function parseArgs(argv) {
@@ -293,8 +422,10 @@ function main() {
     }
   }
 
+  const invSummary = validatePageStateInventory(siteRoot, registry);
+
   console.log(
-    `Dashboard validation passed: ${registry.modules.length} module page(s), ${checkedImages.size} verified screenshot(s)${opts.checkVoltwing ? ", VoltWing 13-file sandbox verified" : ""}.`,
+    `Dashboard validation passed: ${registry.modules.length} module page(s), ${checkedImages.size} verified screenshot(s), inventory ${invSummary.totalUiModules} UI modules (${invSummary.totalCurrentlyCapturedStates}/${invSummary.totalRequiredStates} states)${opts.checkVoltwing ? ", VoltWing 13-file sandbox verified" : ""}.`,
   );
 }
 
