@@ -140,7 +140,7 @@ jobs:
           bundle_dir="$RUNNER_TEMP/explore-bundle"
           mkdir -p "$bundle_dir"
 
-          # Run built-in zero-leak Web Explorer (covers 5 tabs + War of Cyberspace + VoltWing)
+          # Run built-in zero-leak Web Explorer (covers Login, 5 root tabs, 13 business domains & all 14 standalone games)
           node scripts/explore-pocketfun-ui.mjs \
             --source "$RUNNER_TEMP/pocketfun" \
             --out "$bundle_dir" \

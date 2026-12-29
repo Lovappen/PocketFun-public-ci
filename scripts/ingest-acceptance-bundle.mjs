@@ -35,13 +35,19 @@ function parseArgs(argv) {
   return opts;
 }
 
+function isExploreSnapshotId(id) {
+  return typeof id === "string" && id.startsWith("web-explore-");
+}
+
 function curatedArenaMatrix(mod, pagesDataDir) {
-  // The comparison defaults and the six current platform records identify the curated run.
-  // The media names supply the attempt, which snapshot records do not otherwise store.
+  // Identify curated multi-platform Arena 3D snapshots (Web/iOS/macOS/Android/Windows/Linux).
+  // Individual platforms may come from separate CI runs or commits (e.g. iOS Metal GPU
+  // combined with a 6-platform matrix run), and curated media files may live either in
+  // pages-data or in the main repo's arena-compare/images fallback. Pin all valid curated
+  // platform snapshots so web-explore overlays remain strictly additive.
   const platforms = ["web", "ios", "macos", "android", "windows", "linux"];
   const snapshots = new Map((mod.snapshots || []).map(snapshot => [snapshot.id, snapshot]));
   const matrix = new Map();
-  let matrixPrefix;
   for (const platform of platforms) {
     const record = mod.platforms?.find(item => item.platform === platform && item.status === "ready");
     const snapshot = snapshots.get(record?.latestSnapshotId);
@@ -50,15 +56,12 @@ function curatedArenaMatrix(mod, pagesDataDir) {
     const match = /^media\/arena-3d\/([a-f0-9]{12})-([1-9][0-9]*)-([1-9][0-9]*)-([a-z]+)-1\.png$/.exec(first);
     if (!match || snapshot.platform !== platform || match[4] !== platform ||
         typeof snapshot.commit !== "string" || snapshot.commit.slice(0, 12) !== match[1] ||
-        String(snapshot.runId) !== match[2]) return null;
+        String(snapshot.runId) !== match[2]) continue;
     const prefix = match.slice(1, 4).join("-");
-    if ((matrixPrefix && matrixPrefix !== prefix) ||
-        second !== `media/arena-3d/${prefix}-${platform}-2.png` ||
-        ![first, second].every(path => existsSync(join(pagesDataDir, path)))) return null;
-    matrixPrefix = prefix;
+    if (second !== `media/arena-3d/${prefix}-${platform}-2.png`) continue;
     matrix.set(snapshot.id, snapshot);
   }
-  return mod.defaultLeft !== mod.defaultRight && matrix.has(mod.defaultLeft) && matrix.has(mod.defaultRight) ? matrix : null;
+  return matrix.size > 0 ? matrix : null;
 }
 
 function pruneSnapshots(snapshots, maxPerPlatform, pinned) {
@@ -181,12 +184,15 @@ function main() {
       platforms[idx] = { ...platforms[idx], ...updatedPlat };
     }
 
-    // Preserve curated cross-platform defaults for arena-3d unless explicitly absent
-    const keepCuratedDefaults = modId === "arena-3d" && existing.defaultLeft && existing.defaultRight;
+    const isExploreOverlay = isExploreSnapshotId(item.snapshot.id);
+    const preserveArena3dCurated = modId === "arena-3d" && (Boolean(matrix) || (isExploreOverlay && existing.defaultLeft && existing.defaultRight));
+    const keepCuratedDefaults =
+      preserveArena3dCurated ||
+      (modId === "arena-2d" && isExploreOverlay && !existing.defaultLeft && !existing.defaultRight);
     const nextMod = {
       ...existing,
       id: modId,
-      ...(!matrix && {
+      ...(!preserveArena3dCurated && {
         latestCommit: item.snapshot.commit || existing.latestCommit,
         latestRunId: item.snapshot.runId || existing.latestRunId,
         updatedAt: item.snapshot.capturedAt || bundle.capturedAt,
@@ -197,7 +203,7 @@ function main() {
             defaultLeft: mergedSnaps[1]?.id || mergedSnaps[0]?.id,
             defaultRight: mergedSnaps[0]?.id,
           }),
-      sceneLabels: matrix
+      sceneLabels: preserveArena3dCurated
         ? { ...(item.sceneLabels || {}), ...(existing.sceneLabels || {}) }
         : { ...(existing.sceneLabels || {}), ...(item.sceneLabels || {}) },
       platforms,

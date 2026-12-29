@@ -61,6 +61,10 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+function isExploreSnapshot(snap) {
+  return typeof snap?.id === "string" && snap.id.startsWith("web-explore-");
+}
+
 function mergePlatforms(basePlatforms = [], dynPlatforms = [], snapById = new Map(), dynIsNewer = true) {
   if (!dynPlatforms.length) return basePlatforms;
   const map = new Map();
@@ -73,6 +77,11 @@ function mergePlatforms(basePlatforms = [], dynPlatforms = [], snapById = new Ma
     }
     const prevSnap = prev.latestSnapshotId ? snapById.get(prev.latestSnapshotId) : null;
     const nextSnap = p.latestSnapshotId ? snapById.get(p.latestSnapshotId) : null;
+    // Preserve curated metric-bearing platform records against unmeasured web-explore overlays
+    if (prevSnap && !isExploreSnapshot(prevSnap) && prevSnap.metrics && nextSnap && isExploreSnapshot(nextSnap) && !nextSnap.metrics) {
+      map.set(p.platform, { ...p, ...prev });
+      continue;
+    }
     if (prevSnap && nextSnap) {
       const prevTime = String(prevSnap.capturedAt || "");
       const nextTime = String(nextSnap.capturedAt || "");
@@ -155,7 +164,9 @@ function sameSourceCommit(a, b) {
 function reconcileArenaSnapshots(mod) {
   const snapshots = mod.snapshots;
   mod.platforms = (mod.platforms ?? []).map(platform => {
-    const matches = snapshots.filter(snapshot => snapshot.platform === platform.platform);
+    const allMatches = snapshots.filter(snapshot => snapshot.platform === platform.platform);
+    const curatedMatches = allMatches.filter(snapshot => !isExploreSnapshot(snapshot));
+    const matches = curatedMatches.length ? curatedMatches : allMatches;
     const pinned = matches.find(item => item.id === platform.latestSnapshotId);
     const newest = matches[0];
     const snapshot =

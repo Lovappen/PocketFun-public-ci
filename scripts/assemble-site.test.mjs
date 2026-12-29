@@ -181,3 +181,63 @@ test("enrichPageStateInventory reconciles live frames, clamps pageAlignmentPct, 
   assert.equal(staticRes.missingP0Count, 1);
   assert.equal(staticRes.liveCapturedStates.length, 0);
 });
+
+test("reconcileArenaSnapshots keeps curated 6-platform matrix when additive web-explore overlay exists", () => {
+  const baseMod = {
+    id: "arena-3d",
+    updatedAt: "2026-12-29T03:47:45Z",
+    defaultLeft: "web-67573060",
+    defaultRight: "ios-08c8ed3998ce-52281729595-1",
+    platforms: [
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-67573060" },
+      { platform: "ios", name: "iOS", status: "ready", latestSnapshotId: "ios-08c8ed3998ce-52281729595-1" },
+    ],
+    snapshots: [
+      snap("web-67573060", "web", "2026-12-29T03:19:47Z", {
+        renderer: "WebGL2",
+        gpuAccelerated: false,
+        metrics: { host: "web-chromium-swiftshader", fps: 11.81 },
+      }),
+      snap("ios-08c8ed3998ce-52281729595-1", "ios", "2026-12-28T11:20:15Z", {
+        commit: "08c8ed3998ce",
+        renderer: "Metal GPU",
+        gpuAccelerated: true,
+        metrics: { host: "ios-simulator-metal", fps: 8.6 },
+      }),
+    ],
+  };
+
+  const dynMod = {
+    id: "arena-3d",
+    updatedAt: "2026-12-29T09:00:00Z",
+    platforms: [
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-explore-abcdef12-999" },
+    ],
+    snapshots: [
+      {
+        id: "web-explore-abcdef12-999",
+        platform: "web",
+        capturedAt: "2026-12-29T09:00:00Z",
+        commit: "abcdef123456",
+        runId: "999",
+        renderer: "WebGL2",
+        gpuAccelerated: false,
+        frames: {
+          scene1: "media/arena-3d/abcdef123456-999-web-scene1.png",
+          scene2: "media/arena-3d/abcdef123456-999-web-scene2.png",
+          arena3d_wave_panel: "media/arena-3d/abcdef123456-999-web-arena3d_wave_panel.png",
+        },
+      },
+    ],
+  };
+
+  const merged = mergeModuleData(baseMod, dynMod);
+  reconcileArenaSnapshots(merged);
+
+  const byPlat = Object.fromEntries(merged.platforms.map(p => [p.platform, p]));
+  assert.equal(byPlat.web.latestSnapshotId, "web-67573060");
+  assert.equal(byPlat.ios.latestSnapshotId, "ios-08c8ed3998ce-52281729595-1");
+  assert.equal(merged.defaultLeft, "web-67573060");
+  assert.equal(merged.defaultRight, "ios-08c8ed3998ce-52281729595-1");
+  assert.equal(merged.snapshots.some(s => s.id === "web-explore-abcdef12-999"), true);
+});
