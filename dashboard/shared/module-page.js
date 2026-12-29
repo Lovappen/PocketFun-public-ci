@@ -168,6 +168,9 @@ export async function renderModuleView(rawId) {
   if (mod.qaGate) {
     const qg = mod.qaGate;
     const hasAudits = qg.auditedScenes > 0;
+    const allAudits = (mod.snapshots || []).flatMap((s) => Object.values(s?.sceneAudits || {}));
+    const hasEdgeMetrics = hasAudits && (Boolean(mod.exploration?.qaSummary) || allAudits.some((a) => typeof a?.edgeBleedDetected === "boolean"));
+    const hasViewportMetrics = hasAudits && (Boolean(mod.exploration?.qaSummary) || allAudits.some((a) => typeof a?.narrowViewportSafe === "boolean"));
     frag.append(
       el(
         "section",
@@ -184,8 +187,8 @@ export async function renderModuleView(rawId) {
           el(
             "div",
             { class: "qa-defect-strip" },
-            el("span", { class: `badge ${!hasAudits ? "muted" : (qg.edgeBleedCount === 0 ? "accepted" : "blocked")}` }, !hasAudits ? "转场未检" : (qg.edgeBleedCount === 0 ? "转场无残影" : `转场残影 ${qg.edgeBleedCount}`)),
-            el("span", { class: `badge ${!hasAudits ? "muted" : (qg.narrowOverflowCount === 0 ? "accepted" : "blocked")}` }, !hasAudits ? "窄屏未检" : (qg.narrowOverflowCount === 0 ? "390px 零溢出" : `窄屏溢出 ${qg.narrowOverflowCount}`)),
+            el("span", { class: `badge ${!hasEdgeMetrics ? "muted" : (qg.edgeBleedCount === 0 ? "accepted" : "blocked")}` }, !hasEdgeMetrics ? "转场未检" : (qg.edgeBleedCount === 0 ? "转场无残影" : `转场残影 ${qg.edgeBleedCount}`)),
+            el("span", { class: `badge ${!hasViewportMetrics ? "muted" : (qg.narrowOverflowCount === 0 ? "accepted" : "blocked")}` }, !hasViewportMetrics ? "窄屏未检" : (qg.narrowOverflowCount === 0 ? "390px 零溢出" : `窄屏溢出 ${qg.narrowOverflowCount}`)),
             el("span", { class: `badge ${!hasAudits ? "muted" : (qg.dirtyTextCount === 0 ? "accepted" : "blocked")}` }, !hasAudits ? "脏文本未检" : (qg.dirtyTextCount === 0 ? "零脏文本" : `脏文本 ${qg.dirtyTextCount}`)),
           ),
         ),
@@ -211,7 +214,7 @@ export async function renderModuleView(rawId) {
             "div",
             { class: "kpi-card" },
             el("span", { class: "kpi-label" }, "视觉 QA 通过率"),
-            el("div", { class: "kpi-value" }, qg.visualQaPassRate === null ? "待实图" : `${qg.visualQaPassRate}%`),
+            el("div", { class: "kpi-value" }, typeof qg.visualQaPassRate === "number" ? `${qg.visualQaPassRate}%` : "待实图"),
             el("span", { class: "kpi-sub" }, hasAudits ? `通过 ${qg.passedScenes} / ${qg.auditedScenes} 态` : "首次自动探索后产出"),
           ),
           el(

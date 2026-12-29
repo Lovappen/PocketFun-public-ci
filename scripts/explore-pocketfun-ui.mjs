@@ -797,7 +797,11 @@ async function auditCanvasAndTree(page, { checkEdgeBleed = true } = {}) {
               }
               if (
                 d > 0 &&
-                (st.overflow === "hidden" ||
+                (cur.clip === true ||
+                  cur.overflow === "hidden" ||
+                  cur.overflow === "scroll" ||
+                  cur.overflow === "auto" ||
+                  st.overflow === "hidden" ||
                   st.overflow === "scroll" ||
                   st.overflow === "auto" ||
                   st.overflowX === "hidden" ||
@@ -4045,11 +4049,8 @@ async function main() {
     // 2. Discover and explore all mapped standalone game packages present under dist/web/
     const recordGameShot = async (page, gameMod, stateKey, label, errDelta = 0, { skipCanvasAudit = false } = {}) => {
       if (Object.hasOwn(gameMod.frames, stateKey)) return false;
-      const isLiveAction =
-        stateKey === "gameplay" ||
-        stateKey === "battle" ||
-        stateKey === "combo_sprint" ||
-        stateKey === "charging";
+      // Standalone games run live Spine/particle/waveform canvases without SystemUI slide-ios transitions,
+      // so edgeBleedDetected is scoped strictly to SystemUI routes to prevent false positives.
       const audit = skipCanvasAudit
         ? {
             painted: true,
@@ -4060,7 +4061,7 @@ async function main() {
             passed: true,
             issueCount: 0,
           }
-        : await auditCanvasAndTree(page, { checkEdgeBleed: !isLiveAction });
+        : await auditCanvasAndTree(page, { checkEdgeBleed: false });
       const rel = await saveShot(page, opts.outDir, gameMod.moduleId, opts.commit, opts.runId, stateKey);
       totalCaptures++;
       gameMod.frames[stateKey] = rel;

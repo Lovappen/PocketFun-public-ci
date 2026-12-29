@@ -157,6 +157,8 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
   if (qaGate && typeof qaGate === "object") {
     const gb = qaGate.gradeBreakdown || { A: 0, B: 0, C: 0, D: 0 };
     const totalDefects = (qaGate.edgeBleedCount || 0) + (qaGate.dirtyTextCount || 0) + (qaGate.narrowOverflowCount || 0);
+    const failedScenes = qaGate.failedScenes || 0;
+    const qaClean = totalDefects === 0 && failedScenes === 0;
     const routeByModId = new Map(modules.map((m) => [m.id, m.route]));
     const missingP0List = Array.isArray(qaGate.missingP0Report) ? qaGate.missingP0Report : [];
 
@@ -167,8 +169,10 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
       qaGate.auditedScenes > 0
         ? el(
             "span",
-            { class: `badge ${totalDefects === 0 ? "accepted" : "blocked"}` },
-            totalDefects === 0 ? `视觉 QA 零缺陷 (${qaGate.auditedScenes} 态)` : `视觉缺陷 ${totalDefects} 项`,
+            { class: `badge ${qaClean ? "accepted" : "blocked"}` },
+            qaClean
+              ? `视觉 QA 零缺陷 (${qaGate.auditedScenes} 态)`
+              : (totalDefects > 0 ? `视觉缺陷 ${totalDefects} 项` : `异常帧 ${failedScenes} 态`),
           )
         : el("span", { class: "badge muted" }, "待实图视觉体检"),
     );
@@ -196,8 +200,8 @@ export async function renderOverviewView({ registry: initReg, overview: initOv }
         "div",
         { class: "kpi-card" },
         el("span", { class: "kpi-label" }, "视觉与窄屏 QA 通过率"),
-        el("div", { class: "kpi-value" }, qaGate.visualQaPassRate === null ? "待采集" : `${qaGate.visualQaPassRate}%`),
-        qaGate.visualQaPassRate !== null
+        el("div", { class: "kpi-value" }, typeof qaGate.visualQaPassRate === "number" ? `${qaGate.visualQaPassRate}%` : "待采集"),
+        typeof qaGate.visualQaPassRate === "number"
           ? el("div", { class: "progress-track" }, el("div", { class: `progress-fill${qaGate.visualQaPassRate < 95 ? " warn" : ""}`, style: { width: `${qaGate.visualQaPassRate}%` } }))
           : null,
         el("span", { class: "kpi-sub" }, qaGate.auditedScenes > 0 ? `已检 ${qaGate.passedScenes}/${qaGate.auditedScenes} 态` : "挂载动态探索包后自动计算"),
