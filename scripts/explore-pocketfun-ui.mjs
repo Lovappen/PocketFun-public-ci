@@ -8,7 +8,7 @@
  *    can ingest its `probe-summary.json` directly via `--probe-summary <path>`.
  * 2. Built-in dynamic Pocket Web Explorer: reads `dist/web`, launches Chromium,
  *    dynamically explores all 5 SystemUI tabs + secondary business domain pages
- *    plus every mapped standalone game package (all 11 Pocket games), captures crisp PNG
+ *    plus every mapped standalone game package (all 13 standalone Pocket games), captures crisp PNG
  *    screenshots, performs blank-frame & dirty-text (`NaN`/`undefined`) & zero-console-error
  *    checks, and emits a strictly sanitized Acceptance Bundle (`bundle.json` + `media/<moduleId>/*.png`).
  *
@@ -1952,7 +1952,10 @@ async function main() {
   const port = await listen(server);
   const origin = `http://${HOST}:${port}`;
 
-  const launchArgs = process.platform === "linux" ? ["--use-gl=angle", "--use-angle=swiftshader"] : [];
+  const launchArgs =
+    process.platform === "linux" || process.platform === "win32"
+      ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+      : [];
   const browser = await chromium.launch({
     timeout: PAGE_TIMEOUT,
     ...(launchArgs.length ? { args: launchArgs } : {}),
@@ -3942,14 +3945,17 @@ async function main() {
                 const w = Number(b?.w ?? b?.width);
                 const h = Number(b?.h ?? b?.height);
                 if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) return null;
-                if (w < 8 || h < 8 || w > rect.width * 0.99 && h > rect.height * 0.9) return null;
-                return { x: rect.left + x + w / 2, y: rect.top + y + h / 2, w, h };
+                if (w < 8 || h < 8 || (w > rect.width * 0.99 && h > rect.height * 0.9)) return null;
+                const cx = x + w / 2;
+                const cy = y + h / 2;
+                if (cx < 2 || cx > rect.width - 2 || cy < 2 || cy > rect.height - 2) return null;
+                return { x: rect.left + cx, y: rect.top + cy, w, h };
               };
               const isHidden = (node) => {
                 let cur = node;
                 for (let d = 0; d <= 16 && cur; d++) {
                   if (cur.visible === false || cur.hidden === true || cur.display === "none" ||
-                      cur.style?.display === "none" || cur.style?.opacity === 0 || cur.style?.hitPass === 1) {
+                      cur.style?.display === "none" || cur.style?.opacity === 0) {
                     return true;
                   }
                   const pid = parentById.get(cur.id);
@@ -4153,6 +4159,59 @@ async function main() {
 
             if (gateHidden && inGameBudget()) {
               await page.waitForTimeout(700);
+              // Verify Three.js WebGL canvas actually rendered non-blank pixels before capturing
+              const arenaCanvasPainted = await page
+                .evaluate(() => {
+                  const canvas = document.querySelector("canvas");
+                  if (!canvas || canvas.width <= 0 || canvas.height <= 0) return false;
+                  const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+                  if (gl) {
+                    const w = Math.min(canvas.width, 64);
+                    const h = Math.min(canvas.height, 64);
+                    const px = new Uint8Array(w * h * 4);
+                    gl.readPixels(
+                      Math.max(0, Math.floor((canvas.width - w) / 2)),
+                      Math.max(0, Math.floor((canvas.height - h) / 2)),
+                      w,
+                      h,
+                      gl.RGBA,
+                      gl.UNSIGNED_BYTE,
+                      px,
+                    );
+                    let minL = 255;
+                    let maxL = 0;
+                    for (let i = 0; i < px.length; i += 16) {
+                      const lum = Math.round(px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
+                      if (lum < minL) minL = lum;
+                      if (lum > maxL) maxL = lum;
+                    }
+                    if (maxL - minL >= 12) return true;
+                  }
+                  try {
+                    const copy = document.createElement("canvas");
+                    copy.width = 48;
+                    copy.height = 48;
+                    const ctx = copy.getContext("2d", { willReadFrequently: true });
+                    if (!ctx) return false;
+                    ctx.drawImage(canvas, 0, 0, 48, 48);
+                    const data = ctx.getImageData(0, 0, 48, 48).data;
+                    let minL = 255;
+                    let maxL = 0;
+                    for (let i = 0; i < data.length; i += 16) {
+                      const lum = Math.round(data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11);
+                      if (lum < minL) minL = lum;
+                      if (lum > maxL) maxL = lum;
+                    }
+                    return maxL - minL >= 12;
+                  } catch {
+                    return false;
+                  }
+                })
+                .catch(() => false);
+
+              if (!arenaCanvasPainted) {
+                console.log(`game explorer [${packageId}]: WebGL canvas blank/unavailable, skipping overlay capture`);
+              } else {
               const arenaMod = ensureMod(gameMeta.moduleId);
 
               // scene1 (required distinct pair with scene2 by validateArenaPlatformLinks)
@@ -4164,7 +4223,7 @@ async function main() {
                   const errBefore = arenaErrors;
                   const skillBtn = page.locator('button[data-mode="skill"]');
                   if (await skillBtn.isVisible().catch(() => false)) {
-                    await skillBtn.click();
+                    await skillBtn.click({ timeout: 4_000 });
                     arenaMod.actionsExecuted++;
                   }
                   const hasPosture = await page
@@ -4215,12 +4274,12 @@ async function main() {
                   const errBefore = arenaErrors;
                   const openBtn = page.locator("#open-waves");
                   if (await openBtn.isVisible().catch(() => false)) {
-                    await openBtn.click();
+                    await openBtn.click({ timeout: 4_000 });
                     arenaMod.actionsExecuted++;
                     await page.waitForSelector("#wave-panel:not([hidden])", { timeout: 3_000 }).catch(() => {});
                     const hotBtn = page.locator('#wave-panel button[data-wave-source="hot"]');
                     if (await hotBtn.isVisible().catch(() => false)) {
-                      await hotBtn.click();
+                      await hotBtn.click({ timeout: 4_000 });
                       arenaMod.actionsExecuted++;
                     }
                     await page.waitForTimeout(500);
@@ -4230,7 +4289,7 @@ async function main() {
                     }
                     const closeBtn = page.locator("#close-waves");
                     if (await closeBtn.isVisible().catch(() => false)) {
-                      await closeBtn.click();
+                      await closeBtn.click({ timeout: 4_000 });
                       await page.waitForTimeout(300);
                     }
                   }
@@ -4259,13 +4318,13 @@ async function main() {
                     .catch(() => {});
                   const pauseBtn = page.locator("#pause");
                   if (await pauseBtn.isVisible().catch(() => false)) {
-                    await pauseBtn.click();
+                    await pauseBtn.click({ timeout: 4_000 });
                     arenaMod.actionsExecuted++;
                   }
                   await page.waitForTimeout(450);
                   await recordGameShot(page, arenaMod, "arena3d_settings_overlay", "3D 互动场 · 画质与安全设置浮层", arenaErrors - errBefore, { skipCanvasAudit: true });
                   if (await pauseBtn.isVisible().catch(() => false)) {
-                    await pauseBtn.click();
+                    await pauseBtn.click({ timeout: 4_000 });
                     await page.waitForTimeout(250);
                   }
                 } catch {
@@ -4280,7 +4339,7 @@ async function main() {
                   await page.waitForTimeout(1_200);
                   const retBtn = page.locator("#return-to-host");
                   if (await retBtn.isVisible().catch(() => false)) {
-                    await retBtn.click();
+                    await retBtn.click({ timeout: 4_000 });
                     arenaMod.actionsExecuted++;
                     await page.waitForSelector("#arena-exit:not([hidden])", { timeout: 3_000 }).catch(() => {});
                     await page.waitForTimeout(400);
@@ -4302,6 +4361,7 @@ async function main() {
                 console.log(
                   `game explorer [${packageId}]: captured ${Object.keys(arenaMod.frames).length} state(s) [${Object.keys(arenaMod.frames).join(", ")}] in ${Date.now() - gameStartMs}ms`,
                 );
+              }
               }
             }
           }
@@ -4480,6 +4540,16 @@ async function main() {
                 // Non-fatal
               }
             }
+
+            // Guarantee scene1 & scene2 appear first in frames order so visual-compare defaults never pick an overlay-only key
+            const orderedFrames = {};
+            for (const primaryKey of ["scene1", "scene2"]) {
+              if (a2dMod.frames[primaryKey]) orderedFrames[primaryKey] = a2dMod.frames[primaryKey];
+            }
+            for (const [k, v] of Object.entries(a2dMod.frames)) {
+              if (!orderedFrames[k]) orderedFrames[k] = v;
+            }
+            a2dMod.frames = orderedFrames;
 
             a2dMod.errorCount += a2dErrors;
             console.log(

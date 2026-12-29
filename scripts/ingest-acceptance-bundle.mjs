@@ -39,7 +39,7 @@ function isExploreSnapshotId(id) {
   return typeof id === "string" && id.startsWith("web-explore-");
 }
 
-function curatedArenaMatrix(mod, pagesDataDir) {
+function curatedArenaMatrix(mod) {
   // Identify curated multi-platform Arena 3D snapshots (Web/iOS/macOS/Android/Windows/Linux).
   // Individual platforms may come from separate CI runs or commits (e.g. iOS Metal GPU
   // combined with a 6-platform matrix run), and curated media files may live either in
@@ -62,6 +62,19 @@ function curatedArenaMatrix(mod, pagesDataDir) {
     matrix.set(snapshot.id, snapshot);
   }
   return matrix.size > 0 ? matrix : null;
+}
+
+function curatedArena2dSnapshots(mod) {
+  // Pin curated (non-web-explore) Arena 2D compare snapshots stored in pages-data
+  // so additive web-explore overlays never prune or displace curated platform baselines.
+  const pinned = new Map();
+  for (const snap of mod.snapshots || []) {
+    if (!snap || isExploreSnapshotId(snap.id)) continue;
+    if (snap.frames?.scene1 && snap.frames?.scene2) {
+      pinned.set(snap.id, snap);
+    }
+  }
+  return pinned.size > 0 ? pinned : null;
 }
 
 function pruneSnapshots(snapshots, maxPerPlatform, pinned) {
@@ -101,7 +114,12 @@ function main() {
 
     const modJsonPath = join(opts.pagesDataDir, "modules", `${modId}.json`);
     const existing = existsSync(modJsonPath) ? JSON.parse(readFileSync(modJsonPath, "utf8")) : { id: modId, snapshots: [], platforms: [] };
-    const matrix = modId === "arena-3d" ? curatedArenaMatrix(existing, opts.pagesDataDir) : null;
+    const matrix =
+      modId === "arena-3d"
+        ? curatedArenaMatrix(existing)
+        : modId === "arena-2d"
+          ? curatedArena2dSnapshots(existing)
+          : null;
     const matrixFiles = new Set([...(matrix?.values() ?? [])].flatMap(snapshot => Object.values(snapshot.frames)));
     if (matrix?.has(item.snapshot.id) || Object.values(item.snapshot.frames || {}).some(path => matrixFiles.has(path))) {
       throw new Error("Exploration bundle would replace a curated Arena matrix snapshot");
@@ -186,9 +204,7 @@ function main() {
 
     const isExploreOverlay = isExploreSnapshotId(item.snapshot.id);
     const preserveArena3dCurated = modId === "arena-3d" && (Boolean(matrix) || (isExploreOverlay && existing.defaultLeft && existing.defaultRight));
-    const keepCuratedDefaults =
-      preserveArena3dCurated ||
-      (modId === "arena-2d" && isExploreOverlay && !existing.defaultLeft && !existing.defaultRight);
+    const keepCuratedDefaults = preserveArena3dCurated || (modId === "arena-2d" && isExploreOverlay);
     const nextMod = {
       ...existing,
       id: modId,

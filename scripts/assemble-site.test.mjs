@@ -240,4 +240,117 @@ test("reconcileArenaSnapshots keeps curated 6-platform matrix when additive web-
   assert.equal(merged.defaultLeft, "web-67573060");
   assert.equal(merged.defaultRight, "ios-08c8ed3998ce-52281729595-1");
   assert.equal(merged.snapshots.some(s => s.id === "web-explore-abcdef12-999"), true);
+
+  // enrichPageStateInventory keeps curated scene1/scene2 while adding web-explore overlay states
+  const invArena3d = {
+    moduleId: "arena-3d",
+    funAppPageCount: 2,
+    pocketFunPageCount: 2,
+    parityStatus: "aligned",
+    pages: [
+      {
+        pageId: "stage",
+        name: "3D Stage",
+        parityStatus: "aligned",
+        requiredStates: [
+          { stateKey: "scene1", priority: "P0", currentlyCaptured: true },
+          { stateKey: "scene2", priority: "P0", currentlyCaptured: true },
+          { stateKey: "arena3d_wave_panel", priority: "P0", currentlyCaptured: false },
+        ],
+      },
+    ],
+  };
+  const enriched = enrichPageStateInventory(invArena3d, merged.snapshots, { hasPagesData: true });
+  const statesByKey = Object.fromEntries(enriched.pages[0].states.map((s) => [s.stateKey, s]));
+  assert.equal(statesByKey.scene1.snapshotId, "web-67573060");
+  assert.equal(statesByKey.scene2.snapshotId, "web-67573060");
+  assert.equal(statesByKey.arena3d_wave_panel.snapshotId, "web-explore-abcdef12-999");
+  assert.equal(enriched.capturedStateCount, 3);
+});
+
+test("mergeModuleData preserves arena-2d curated compare defaults alongside web-explore overlays", () => {
+  const baseMod = {
+    id: "arena-2d",
+    updatedAt: "2026-12-28T10:00:00Z",
+    defaultLeft: "web-637f49cd",
+    defaultRight: "ios-d71ac3ee",
+    platforms: [
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-637f49cd" },
+      { platform: "ios", name: "iOS", status: "ready", latestSnapshotId: "ios-d71ac3ee" },
+    ],
+    snapshots: [
+      {
+        id: "web-637f49cd",
+        platform: "web",
+        capturedAt: "2026-12-28T10:00:00Z",
+        commit: "637f49cd1234",
+        metrics: { host: "web-chromium", fps: 60 },
+        frames: {
+          scene1: "arena2d-compare/images/web-1.png",
+          scene2: "arena2d-compare/images/web-2.png",
+        },
+      },
+      {
+        id: "ios-d71ac3ee",
+        platform: "ios",
+        capturedAt: "2026-12-28T09:50:00Z",
+        commit: "d71ac3ee5678",
+        metrics: { host: "ios-sim", fps: 60 },
+        frames: {
+          scene1: "arena2d-compare/images/ios-1.png",
+          scene2: "arena2d-compare/images/ios-2.png",
+        },
+      },
+    ],
+  };
+
+  const dynMod = {
+    id: "arena-2d",
+    updatedAt: "2026-12-29T09:30:00Z",
+    platforms: [
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-explore-aabbccdd-100" },
+    ],
+    snapshots: [
+      {
+        id: "web-explore-aabbccdd-100",
+        platform: "web",
+        capturedAt: "2026-12-29T09:30:00Z",
+        commit: "aabbccdd1234",
+        frames: {
+          scene1: "media/arena-2d/aabbccdd1234-100-web-scene1.png",
+          scene2: "media/arena-2d/aabbccdd1234-100-web-scene2.png",
+          arena2d_wave_panel: "media/arena-2d/aabbccdd1234-100-web-arena2d_wave_panel.png",
+        },
+      },
+    ],
+  };
+
+  const merged = mergeModuleData(baseMod, dynMod);
+  const byPlat = Object.fromEntries(merged.platforms.map((p) => [p.platform, p]));
+  assert.equal(byPlat.web.latestSnapshotId, "web-637f49cd");
+  assert.equal(byPlat.ios.latestSnapshotId, "ios-d71ac3ee");
+  assert.equal(merged.defaultLeft, "web-637f49cd");
+  assert.equal(merged.defaultRight, "ios-d71ac3ee");
+
+  const invArena2d = {
+    moduleId: "arena-2d",
+    funAppPageCount: 2,
+    pocketFunPageCount: 2,
+    parityStatus: "aligned",
+    pages: [
+      {
+        pageId: "stage",
+        name: "2D Stage",
+        parityStatus: "aligned",
+        requiredStates: [
+          { stateKey: "scene1", priority: "P0", currentlyCaptured: true },
+          { stateKey: "arena2d_wave_panel", priority: "P0", currentlyCaptured: false },
+        ],
+      },
+    ],
+  };
+  const enriched = enrichPageStateInventory(invArena2d, merged.snapshots, { hasPagesData: true });
+  const statesByKey = Object.fromEntries(enriched.pages[0].states.map((s) => [s.stateKey, s]));
+  assert.equal(statesByKey.scene1.snapshotId, "web-637f49cd");
+  assert.equal(statesByKey.arena2d_wave_panel.snapshotId, "web-explore-aabbccdd-100");
 });

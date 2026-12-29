@@ -315,7 +315,14 @@ function enrichPageStateInventory(invMod, snapshots = [], { hasPagesData = false
   if (!invMod || typeof invMod !== "object") return null;
 
   const liveFrameByStateKey = new Map();
-  for (const snap of snapshots) {
+  // Prefer curated multi-platform benchmark snapshots over web-explore overlays when
+  // both provide the same stateKey (e.g. arena-3d/arena-2d scene1/scene2), while still
+  // harvesting additive overlay states (arena3d_*, arena2d_*) from web-explore-*.
+  const orderedSnapshots = [
+    ...snapshots.filter((s) => !isExploreSnapshot(s)),
+    ...snapshots.filter((s) => isExploreSnapshot(s)),
+  ];
+  for (const snap of orderedSnapshots) {
     const frames = snap?.frames || {};
     for (const [stateKey, relPath] of Object.entries(frames)) {
       if (typeof relPath !== "string" || !relPath) continue;
