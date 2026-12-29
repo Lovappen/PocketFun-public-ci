@@ -50,10 +50,37 @@ const TAB_ROUTES = [
 // Secondary business domain pages identified via inspect() visible text diffs
 // after clicking Canvas-scanned card/button hit targets (zero layout-rect dependency).
 // Ordered most-specific first so sub-pages win over parent domain headers.
-const SECONDARY_TAB_BUDGET_MS = 45_000;
-const SECONDARY_MAX_CANDIDATES_PER_TAB = 16;
+const SECONDARY_TAB_BUDGET_MS = 95_000;
+const SECONDARY_MAX_CANDIDATES_PER_TAB = 20;
+const SUB_EXPLORER_BUDGET_MS = 26_000;
 
 const SECONDARY_SCENE_MATCHERS = [
+  {
+    moduleId: "app-shell",
+    sceneKey: "help_guide_modal",
+    label: "使用指南半屏弹窗展开态",
+    anyText: ["元力 FUN 使用指南"],
+  },
+  {
+    moduleId: "tab-devices",
+    sceneKey: "devices_device_sheet",
+    label: "设备连接与管理中心",
+    anyText: ["设备连接中心", "SPACE CONNECTOR"],
+  },
+  {
+    moduleId: "tab-activity",
+    sceneKey: "events_banner_detail",
+    label: "活动横幅详情展开态",
+    exactAny: ["活动详情"],
+    anyText: ["元力 FUN 内容详情"],
+    requireAll: ["返回列表"],
+  },
+  {
+    moduleId: "tab-profile",
+    sceneKey: "profile_settings_view",
+    label: "我的 · 通用与账号隐私设置",
+    anyText: ["账号与隐私设置", "查看《用户协议》"],
+  },
   {
     moduleId: "universal-controller",
     sceneKey: "universal_controller_manual",
@@ -62,30 +89,65 @@ const SECONDARY_SCENE_MATCHERS = [
   },
   {
     moduleId: "universal-controller",
+    sceneKey: "universal_controller_preset_wave",
+    label: "万能遥控器 · 预设波形循环播放",
+    anyText: ["内置波形列表", "预设波形循环播放"],
+    noneText: ["控频二级模式"],
+  },
+  {
+    moduleId: "universal-controller",
+    sceneKey: "universal_controller_audio_spectrum",
+    label: "万能遥控器 · 音频频谱律动",
+    anyText: ["声音共鸣控制", "频段过滤（7 档）"],
+  },
+  {
+    moduleId: "universal-controller",
+    sceneKey: "universal_controller_video_sync",
+    label: "万能遥控器 · 视频时间轴联动",
+    anyText: ["联动会话状态"],
+  },
+  {
+    moduleId: "universal-controller",
+    sceneKey: "universal_controller_motion_shake",
+    label: "万能遥控器 · 摇一摇体感控频",
+    anyText: ["传感器参数", "开启摇一摇"],
+  },
+  {
+    moduleId: "universal-controller",
     sceneKey: "universal_controller_home",
     label: "万能遥控器（自由控频面板）",
     exactAny: ["万能遥控器"],
-    anyText: ["多通道与多模态硬件控频", "手动多通道控频"],
-    noneText: ["通道强度滑杆"],
-    subExplorer: "controller-manual",
+    anyText: ["多通道与多模态硬件控频", "控频二级模式"],
+    noneText: ["通道强度滑杆", "内置波形列表", "声音共鸣控制", "联动会话状态", "传感器参数"],
+    subExplorer: "controller-modes",
   },
   {
     moduleId: "power-rank",
     sceneKey: "power_rank_list",
     label: "元力排行榜与隐私设置",
     anyText: ["排行榜与隐私控制", "榜单可见性与分享卡"],
+    subExplorer: "archive-tabs",
+  },
+  {
+    moduleId: "meta-archive",
+    sceneKey: "meta_archive_tsd_logs",
+    label: "元力档案 · TSD 时序采集与诊断日志",
+    anyText: ["TSD 时序采集与诊断日志", "TSD 录制就绪", "TSD 正在录制"],
+    subExplorer: "archive-tabs",
   },
   {
     moduleId: "meta-archive",
     sceneKey: "meta_archive_achievements",
     label: "元力档案 · 成就与记忆图鉴",
     anyText: ["元力档案馆 · 成就总览"],
+    subExplorer: "archive-tabs",
   },
   {
     moduleId: "meta-archive",
     sceneKey: "meta_archive_history",
     label: "元力档案 · 设备连接历史",
     anyText: ["设备连接历史 · ISO-8601 聚合", "设备连接历史"],
+    subExplorer: "archive-tabs",
   },
   {
     moduleId: "character-summon",
@@ -103,9 +165,25 @@ const SECONDARY_SCENE_MATCHERS = [
   },
   {
     moduleId: "remote-interaction",
+    sceneKey: "remote_interaction_create_room",
+    label: "远程互动 · 创建房间与口令生成",
+    anyText: ["创建远程互动房间", "生成一次性邀请口令"],
+    noneText: ["创建房间 / 生成邀请口令"],
+  },
+  {
+    moduleId: "remote-interaction",
+    sceneKey: "remote_interaction_join_room",
+    label: "远程互动 · 输入口令加入房间",
+    anyText: ["请输入邀请口令", "立即加入房间"],
+    noneText: ["创建房间 / 生成邀请口令"],
+  },
+  {
+    moduleId: "remote-interaction",
     sceneKey: "remote_interaction_hub",
     label: "远程互动 · 口令建房主页",
-    anyText: ["异地远程互动", "创建远程互动房间", "输入口令加入房间"],
+    anyText: ["异地远程互动", "创建房间 / 生成邀请口令"],
+    noneText: ["创建远程互动房间", "立即加入房间"],
+    subExplorer: "remote-hub",
   },
   {
     moduleId: "syncdo",
@@ -129,42 +207,135 @@ const SECONDARY_SCENE_MATCHERS = [
   },
   {
     moduleId: "wave-square",
+    sceneKey: "wave_square_my_waves",
+    label: "波形广场 · 我的波形管理",
+    anyText: ["MY WAVES", "新建波形"],
+    noneText: ["PUBLIC WAVES"],
+  },
+  {
+    moduleId: "wave-square",
+    sceneKey: "wave_square_detail",
+    label: "波形广场 · 波形详情与试玩",
+    anyText: ["WAVE DETAIL", "返回广场"],
+    noneText: ["PUBLIC WAVES"],
+  },
+  {
+    moduleId: "wave-square",
     sceneKey: "wave_square_feed",
     label: "波形广场 · 社区波形库",
     anyText: ["WAVE SQUARE", "用户生成内容使用条款", "社区波形筛选与试玩"],
+    noneText: ["MY WAVES", "WAVE DETAIL"],
     hasWaveTerms: true,
+    subExplorer: "wave-square-sub",
+  },
+  {
+    moduleId: "meta-fire-spark",
+    sceneKey: "meta_fire_spark_restricted_gate",
+    label: "元力火种 · 受限视频准入门禁",
+    anyText: ["花火同步播放详情"],
+    requireAll: ["受限已停机"],
+  },
+  {
+    moduleId: "meta-fire-spark",
+    sceneKey: "meta_fire_spark_detail",
+    label: "元力火种 · 视频播放与波形同步详情",
+    anyText: ["花火同步播放详情"],
+    noneText: ["受限已停机"],
   },
   {
     moduleId: "meta-fire-spark",
     sceneKey: "meta_fire_spark_list",
     label: "元力火种 · 花火视频列表",
     anyText: ["花火视频 · 波形同步流"],
+    noneText: ["花火同步播放详情"],
+  },
+  {
+    moduleId: "intelligence-agency",
+    sceneKey: "intelligence_article_webview",
+    label: "元力情报局 · 安全 WebView 文章详情",
+    anyText: ["安全 WebView 容器"],
+  },
+  {
+    moduleId: "intelligence-agency",
+    sceneKey: "intelligence_favorites",
+    label: "元力情报局 · 我的情报收藏列表",
+    anyText: ["情报局 · 收藏夹"],
   },
   {
     moduleId: "intelligence-agency",
     sceneKey: "intelligence_feed",
     label: "元力情报局 · 资讯流",
     anyText: ["元力情报局 · 分类图文流", "精选攻略与资讯", "情报局与花火"],
-    noneText: ["花火视频 · 波形同步流"],
-    subExplorer: "content-firespark",
+    noneText: ["花火视频 · 波形同步流", "花火同步播放详情", "情报局 · 收藏夹", "安全 WebView 容器"],
+    subExplorer: "content-sub",
+  },
+  {
+    moduleId: "ai-chat",
+    sceneKey: "ai_chat_memory_edit",
+    label: "AI 陪伴 · 新增与编辑角色记忆",
+    anyText: ["记忆正文", "保存记忆"],
+  },
+  {
+    moduleId: "ai-chat",
+    sceneKey: "ai_chat_memory_list",
+    label: "AI 陪伴 · 角色记忆库列表",
+    anyText: ["新增角色记忆", "分类筛选"],
+    noneText: ["记忆正文"],
+  },
+  {
+    moduleId: "ai-chat",
+    sceneKey: "ai_chat_streaming_room",
+    label: "AI 陪伴 · 流式对话室",
+    anyText: ["语音输入 (STT)", "打开角色记忆库"],
+    noneText: ["新增角色记忆", "记忆正文"],
   },
   {
     moduleId: "ai-chat",
     sceneKey: "ai_chat_characters",
     label: "AI 陪伴 · 角色列表与记忆库",
     anyText: ["AI 陪伴与记忆库", "我的 AI 伴侣"],
+    noneText: ["语音输入 (STT)", "新增角色记忆", "记忆正文"],
+    subExplorer: "ai-chat-flow",
+  },
+  {
+    moduleId: "cosmetic-mall",
+    sceneKey: "cosmetic_mall_badge_list",
+    label: "装扮商城 · 成就徽章列表",
+    anyText: ["MY ACHIEVEMENTS", "已点亮徽章"],
   },
   {
     moduleId: "cosmetic-mall",
     sceneKey: "cosmetic_mall_catalog",
     label: "皮肤与场景装扮商城",
-    anyText: ["装扮与场景商城", "互动皮肤 · 主题场景与成就徽章"],
+    anyText: ["装扮与场景商城", "互动皮肤 · 主题场景与成就徽章", "SCENE PREVIEW STAGE"],
+    noneText: ["MY ACHIEVEMENTS"],
+    subExplorer: "mall-sub",
+  },
+  {
+    moduleId: "commerce-wallet",
+    sceneKey: "commerce_wallet_ledger",
+    label: "元力钱包 · 元力币收支明细账本",
+    anyText: ["可用元力币", "元力币明细"],
+  },
+  {
+    moduleId: "commerce-wallet",
+    sceneKey: "commerce_order_history",
+    label: "元力钱包 · 历史订单与对账记录",
+    anyText: ["ORDERS & RECONCILE", "订单记录与对账"],
   },
   {
     moduleId: "commerce-wallet",
     sceneKey: "commerce_wallet_hub",
     label: "会员与元力币钱包",
-    anyText: ["会员与元力钱包", "会员档位 · 元力币充值与订单对账", "元力币充值档位"],
+    anyText: ["会员与元力钱包", "会员档位 · 元力币充值与订单对账", "PAYMENT CHANNEL"],
+    noneText: ["可用元力币", "ORDERS & RECONCILE"],
+    subExplorer: "commerce-tabs",
+  },
+  {
+    moduleId: "tab-profile",
+    sceneKey: "profile_device_slots",
+    label: "我的 · 设备槽位管理页",
+    anyText: ["我的设备槽位", "刷新绑定设备列表"],
   },
   {
     moduleId: "tab-profile",
@@ -174,54 +345,126 @@ const SECONDARY_SCENE_MATCHERS = [
   },
   {
     moduleId: "tab-profile",
+    sceneKey: "profile_compliance_flow",
+    label: "我的 · U0–U4 隐私合规状态机",
+    anyText: ["U0–U4 合规与实名状态机"],
+  },
+  {
+    moduleId: "tab-profile",
+    sceneKey: "profile_feedback_export",
+    label: "我的 · 脱敏诊断包与反馈导出",
+    anyText: ["脱敏诊断包与反馈导出"],
+  },
+  {
+    moduleId: "tab-profile",
+    sceneKey: "profile_debug_bench",
+    label: "我的 · 硬件与 Intiface 调试台",
+    anyText: ["硬件 / Intiface 仿真调试台"],
+  },
+  {
+    moduleId: "tab-profile",
     sceneKey: "profile_mine_center",
     label: "我的 · 硬件与资料中心",
     anyText: ["我的与硬件中心", "我的 · 个人资料"],
-    noneText: ["固件 OTA · 单飞互斥锁与分包传输"],
-    subExplorer: "mine-ota",
+    noneText: [
+      "我的设备槽位",
+      "固件 OTA · 单飞互斥锁与分包传输",
+      "U0–U4 合规与实名状态机",
+      "脱敏诊断包与反馈导出",
+      "硬件 / Intiface 仿真调试台",
+    ],
+    subExplorer: "mine-tabs",
+  },
+  {
+    moduleId: "message-center",
+    sceneKey: "message_center_detail",
+    label: "消息中心 · 系统通知正文详情",
+    anyText: ["系统通知详情", "返回收件箱"],
   },
   {
     moduleId: "message-center",
     sceneKey: "message_center_inbox",
     label: "消息中心 · 收件箱",
     anyText: ["消息中心 · 收件箱", "系统通知 · 未读角标与推送同步"],
+    noneText: ["系统通知详情"],
+    subExplorer: "messages-sub",
   },
 ];
 
 // Target scene keys expected from each root tab (used for early exit once all are captured).
 const TAB_EXPECTED_SCENES = {
   tab_devices: [
+    "tab-devices:devices_device_sheet",
     "universal-controller:universal_controller_home",
+    "universal-controller:universal_controller_manual",
+    "universal-controller:universal_controller_preset_wave",
+    "universal-controller:universal_controller_audio_spectrum",
     "power-rank:power_rank_list",
+    "power-rank:power_rank_privacy_settings",
+    "meta-archive:meta_archive_tsd_logs",
     "scepter-garden:scepter_garden_home",
     "character-summon:character_summon_catalog",
+    "character-summon:character_summon_angel_profile",
     "remote-interaction:remote_interaction_hub",
+    "remote-interaction:remote_interaction_create_room",
+    "remote-interaction:remote_interaction_join_room",
     "syncdo:syncdo_workspace_home",
+    "syncdo:syncdo_screen_capture",
+    "syncdo:syncdo_waveform_scripts",
   ],
   tab_square: [
     "wave-square:wave_square_feed",
+    "wave-square:wave_square_filter_panel",
+    "wave-square:wave_square_my_waves",
+    "wave-square:wave_square_detail",
     "intelligence-agency:intelligence_feed",
+    "intelligence-agency:intelligence_channel_tabs",
+    "intelligence-agency:intelligence_favorites",
+    "intelligence-agency:intelligence_article_webview",
     "meta-fire-spark:meta_fire_spark_list",
+    "meta-fire-spark:meta_fire_spark_detail",
+    "meta-fire-spark:meta_fire_spark_restricted_gate",
   ],
   tab_universe: [
     "ai-chat:ai_chat_characters",
+    "ai-chat:ai_chat_streaming_room",
+    "ai-chat:ai_chat_memory_list",
+    "ai-chat:ai_chat_memory_edit",
   ],
   tab_events: [
     "cosmetic-mall:cosmetic_mall_catalog",
+    "cosmetic-mall:cosmetic_mall_tab_mine",
+    "cosmetic-mall:cosmetic_mall_item_detail",
     "commerce-wallet:commerce_wallet_hub",
+    "commerce-wallet:commerce_membership_tiers",
+    "commerce-wallet:commerce_wallet_ledger",
+    "commerce-wallet:commerce_order_history",
+    "tab-activity:events_banner_detail",
   ],
   tab_profile: [
     "meta-archive:meta_archive_achievements",
     "meta-archive:meta_archive_history",
+    "meta-archive:meta_archive_tsd_logs",
     "tab-profile:profile_mine_center",
+    "tab-profile:profile_edit_info",
+    "tab-profile:profile_device_slots",
     "tab-profile:profile_mine_ota",
+    "tab-profile:profile_compliance_flow",
+    "tab-profile:profile_settings_view",
+    "app-shell:help_guide_modal",
     "message-center:message_center_inbox",
+    "message-center:message_center_system_list",
     "ai-chat:ai_chat_characters",
+    "ai-chat:ai_chat_streaming_room",
+    "ai-chat:ai_chat_memory_list",
+    "ai-chat:ai_chat_memory_edit",
     "cosmetic-mall:cosmetic_mall_catalog",
     "commerce-wallet:commerce_wallet_hub",
     "scepter-garden:scepter_garden_home",
     "character-summon:character_summon_catalog",
     "remote-interaction:remote_interaction_hub",
+    "remote-interaction:remote_interaction_create_room",
+    "remote-interaction:remote_interaction_join_room",
     "intelligence-agency:intelligence_feed",
     "meta-fire-spark:meta_fire_spark_list",
   ],
@@ -609,6 +852,9 @@ function identifySecondaryScene(addedTexts, allTexts) {
     if (matcher.noneText && matcher.noneText.some((kw) => listHasKeyword(combined, kw))) {
       continue;
     }
+    if (matcher.requireAll && !matcher.requireAll.every((kw) => listHasKeyword(combined, kw))) {
+      continue;
+    }
     const exactHit = matcher.exactAny
       ? matcher.exactAny.some((kw) => listHasKeyword(combined, kw, true))
       : false;
@@ -629,12 +875,29 @@ async function scanCanvasClickTargets(page, opts = {}) {
   const {
     tabKey = "",
     mode = "tab",
+    minX = 0,
+    maxX = VIEWPORT.width,
     minY = 52,
     maxY = VIEWPORT.height - 64,
+    minW = undefined,
+    maxW = undefined,
+    minH = undefined,
+    maxH = undefined,
   } = opts;
   return page
     .evaluate(
-      ({ tabKey: activeTab, mode: scanMode, minY: yMin, maxY: yMax }) => {
+      ({
+        tabKey: activeTab,
+        mode: scanMode,
+        minX: xMin,
+        maxX: xMax,
+        minY: yMin,
+        maxY: yMax,
+        minW: optMinW,
+        maxW: optMaxW,
+        minH: optMinH,
+        maxH: optMaxH,
+      }) => {
         const canvas = document.querySelector("#pocket");
         if (!canvas?.width || !canvas.height) return [];
         const rect = canvas.getBoundingClientRect();
@@ -649,6 +912,8 @@ async function scanCanvasClickTargets(page, opts = {}) {
         ctx.drawImage(canvas, 0, 0, W, H);
         const { data } = ctx.getImageData(0, 0, W, H);
 
+        const clampX0 = Math.max(0, Math.min(W - 1, Math.floor(xMin)));
+        const clampX1 = Math.max(clampX0 + 1, Math.min(W, Math.ceil(xMax)));
         const clampY0 = Math.max(0, Math.min(H - 1, Math.floor(yMin)));
         const clampY1 = Math.max(clampY0 + 1, Math.min(H, Math.ceil(yMax)));
 
@@ -679,8 +944,8 @@ async function scanCanvasClickTargets(page, opts = {}) {
           const step = rule.step ?? 2;
           const ry0 = Math.max(clampY0, rule.minY ?? clampY0);
           const ry1 = Math.min(clampY1, rule.maxY ?? clampY1);
-          const rx0 = Math.max(0, rule.minX ?? 0);
-          const rx1 = Math.min(W, rule.maxX ?? W);
+          const rx0 = Math.max(clampX0, rule.minX ?? clampX0);
+          const rx1 = Math.min(clampX1, rule.maxX ?? clampX1);
           const gw = Math.ceil((rx1 - rx0) / step);
           const gh = Math.ceil((ry1 - ry0) / step);
           if (gw <= 0 || gh <= 0) return [];
@@ -787,19 +1052,102 @@ async function scanCanvasClickTargets(page, opts = {}) {
         };
 
         const raw = [];
-        if (scanMode === "garden-sub") {
+        if (scanMode === "garden-sub" || scanMode === "primary-btn") {
           raw.push(
             ...findComponents({
               tag: "primary-btn",
               step: 2,
               bridge: 1,
-              minY: 80,
-              maxY: 540,
-              minW: 60,
-              minH: 22,
-              maxH: 64,
+              minW: optMinW ?? 44,
+              maxW: optMaxW,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 64,
               minFill: 0.2,
               match: (r, g, b) => colorDist(r, g, b, 126, 54, 255) <= 14,
+            }),
+          );
+        } else if (scanMode === "primary-soft-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "primary-soft-btn",
+              step: 2,
+              bridge: 1,
+              minW: optMinW ?? 44,
+              maxW: optMaxW,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 64,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 53, 27, 107) <= 12,
+            }),
+          );
+        } else if (scanMode === "elevated-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "elevated-btn",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 34,
+              maxW: optMaxW ?? 220,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 52,
+              minFill: 0.22,
+              match: (r, g, b) => colorDist(r, g, b, 41, 29, 64) <= 10,
+            }),
+          );
+        } else if (scanMode === "surface-pill") {
+          raw.push(
+            ...findComponents({
+              tag: "surface-pill",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 56,
+              maxW: optMaxW ?? 165,
+              minH: optMinH ?? 24,
+              maxH: optMaxH ?? 48,
+              minFill: 0.22,
+              match: (r, g, b) => colorDist(r, g, b, 34, 21, 55) <= 10,
+            }),
+          );
+        } else if (scanMode === "subtle-pill") {
+          raw.push(
+            ...findComponents({
+              tag: "subtle-pill",
+              step: 1,
+              bridge: 1,
+              minW: optMinW ?? 38,
+              maxW: optMaxW ?? 130,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 44,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 26, 15, 48) <= 9,
+            }),
+          );
+        } else if (scanMode === "danger-btn") {
+          raw.push(
+            ...findComponents({
+              tag: "danger-btn",
+              step: 2,
+              bridge: 1,
+              minW: optMinW ?? 48,
+              maxW: optMaxW,
+              minH: optMinH ?? 22,
+              maxH: optMaxH ?? 64,
+              minFill: 0.2,
+              match: (r, g, b) => colorDist(r, g, b, 255, 64, 67) <= 18,
+            }),
+          );
+        } else if (scanMode === "login-legal-link") {
+          raw.push(
+            ...findComponents({
+              tag: "login-legal-link",
+              step: 1,
+              bridge: 4,
+              minW: optMinW ?? 24,
+              maxW: optMaxW ?? 130,
+              minH: optMinH ?? 8,
+              maxH: optMaxH ?? 34,
+              minFill: 0.04,
+              match: (r, g, b) => colorDist(r, g, b, 212, 151, 255) <= 32,
             }),
           );
         } else if (scanMode === "sub-tabs") {
@@ -810,10 +1158,10 @@ async function scanCanvasClickTargets(page, opts = {}) {
               bridge: 1,
               minY: 56,
               maxY: 160,
-              minW: 34,
-              maxW: 180,
-              minH: 20,
-              maxH: 48,
+              minW: optMinW ?? 32,
+              maxW: optMaxW ?? 180,
+              minH: optMinH ?? 20,
+              maxH: optMaxH ?? 48,
               minFill: 0.25,
               match: (r, g, b) => colorDist(r, g, b, 41, 29, 64) <= 9,
             }),
@@ -1096,7 +1444,7 @@ async function scanCanvasClickTargets(page, opts = {}) {
         }
         return ordered;
       },
-      { tabKey, mode, minY, maxY },
+      { tabKey, mode, minX, maxX, minY, maxY, minW, maxW, minH, maxH },
     )
     .catch(() => []);
 }
@@ -1360,12 +1708,14 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
     if (afterGame.atRoot) return true;
   }
 
-  // If a modal sheet (help / legal / wave terms) is open, dismiss via scrim
+  // If a modal sheet (help / legal / wave terms / wave filter / report) is open, dismiss via scrim
   if (
     listHasKeyword(cur0.list, "元力 FUN 使用指南") ||
     listHasKeyword(cur0.list, "元力 FUN 用户协议") ||
     listHasKeyword(cur0.list, "元力 FUN 隐私政策") ||
-    listHasKeyword(cur0.list, "用户生成内容使用条款")
+    listHasKeyword(cur0.list, "用户生成内容使用条款") ||
+    listHasKeyword(cur0.list, "筛选条件") ||
+    listHasKeyword(cur0.list, "反馈与屏蔽")
   ) {
     if (bounds) {
       await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + 80, { delay: 80 });
@@ -1401,13 +1751,15 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
         { x: 40, y: 30 },
       ];
 
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let ptIdx = 0;
+  for (let attempt = 0; attempt < 6; attempt++) {
     const beforeBack = await readVisibleTextSet(page);
     if (isAtExpectedRoot(rootTextSet, beforeBack.set)) return true;
-    const pt = backPoints[attempt % backPoints.length];
+    const pt = backPoints[ptIdx % backPoints.length];
     await page.mouse.click(pt.x, pt.y, { delay: 70 });
     const res = await waitUntilPopOrRoot(beforeBack.set, 1250);
     if (res.atRoot) return true;
+    ptIdx = res.changed ? 0 : ptIdx + 1;
   }
 
   // Final recovery: re-click current bottom tab
@@ -1481,9 +1833,39 @@ async function main() {
 
       const shellMod = ensureMod("app-shell");
       const canvas = page.locator("#pocket");
-      const bounds = await canvas.boundingBox();
+      let bounds = await canvas.boundingBox();
 
-      // 1a. Capture mandatory FunApp Login-First Gate if active on boot, then sign into offline preview.
+      const capturedSceneKeys = new Set();
+
+      const hasUiStateChanged = (beforeText, beforeFrame, afterText, afterFrame) => {
+        const diff = diffTextSets(beforeText.set, afterText.set);
+        if (diff.added.length > 0 || diff.removed.length > 0) return true;
+        const frameDiff = diffCanvasFrames(beforeFrame, afterFrame);
+        return Number.isFinite(frameDiff.totalDiffs) && frameDiff.totalDiffs >= 6;
+      };
+
+      const recordSceneCapture = async (moduleId, sceneKey, label, errorsDelta = 0) => {
+        const key = `${moduleId}:${sceneKey}`;
+        if (capturedSceneKeys.has(key)) return false;
+        const secAudit = await auditCanvasAndTree(page);
+        const secRel = await saveShot(page, opts.outDir, moduleId, opts.commit, opts.runId, sceneKey);
+        const secMod = ensureMod(moduleId);
+        totalCaptures++;
+
+        secMod.frames[sceneKey] = secRel;
+        secMod.sceneLabels[sceneKey] = label.includes("自动探索") ? label : `${label}（自动探索 390×844）`;
+        secMod.sceneAudits[sceneKey] = secAudit;
+        secMod.statesVisited++;
+        secMod.actionsExecuted++;
+        secMod.errorCount += Math.max(0, errorsDelta) + (secAudit.passed ? 0 : secAudit.issueCount);
+        capturedSceneKeys.add(key);
+        return true;
+      };
+
+      const recordSecondaryCapture = async (matcher, errorsDelta) =>
+        recordSceneCapture(matcher.moduleId, matcher.sceneKey, matcher.label, errorsDelta);
+
+      // 1a. Capture mandatory FunApp Login-First Gate states if active on boot, then sign into offline preview.
       const hasLoginGate = await page
         .waitForFunction(
           async () => {
@@ -1504,6 +1886,8 @@ async function main() {
         const loginRel = await saveShot(page, opts.outDir, "login", opts.commit, opts.runId, "login_gate_phone");
         const shellLoginRel = await saveShot(page, opts.outDir, "app-shell", opts.commit, opts.runId, "login_gate");
         totalCaptures += 2;
+        capturedSceneKeys.add("login:login_gate_phone");
+        capturedSceneKeys.add("app-shell:login_gate");
 
         loginMod.frames.login_gate_phone = loginRel;
         loginMod.sceneLabels.login_gate_phone = "登录准入页（手机号 + 协议门禁）";
@@ -1517,7 +1901,7 @@ async function main() {
         shellMod.sceneAudits.login_gate = loginAudit;
         shellMod.statesVisited++;
 
-        // Toggle mandatory privacy agreement (#493064) and click offline preview login (#D9268D).
+        // Locate mandatory privacy agreement (#493064) and offline preview login (#D9268D) before interacting.
         const agreeHandle = await page.waitForFunction(
           readCanvasCheck,
           { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
@@ -1525,13 +1909,6 @@ async function main() {
         );
         const agreePt = await agreeHandle.jsonValue();
         await agreeHandle.dispose();
-        await page.mouse.click(agreePt.x, agreePt.y, { delay: 80 });
-        await page.waitForFunction(async () =>
-          ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
-            (n) => n.text === "已同意《用户协议》与《隐私政策》",
-          ),
-        );
-        loginMod.actionsExecuted++;
 
         const enterHandle = await page.waitForFunction(
           readCanvasCheck,
@@ -1540,167 +1917,1358 @@ async function main() {
         );
         const enterPt = await enterHandle.jsonValue();
         await enterHandle.dispose();
-        await page.mouse.click(enterPt.x, enterPt.y, { delay: 80 });
+
+        const bx = bounds?.x ?? 0;
+        const by = bounds?.y ?? 0;
+        const bw = bounds?.width ?? VIEWPORT.width;
+
+        const hasOpenLegalModal = (list) =>
+          listHasKeyword(list, "元力 FUN 用户协议") || listHasKeyword(list, "元力 FUN 隐私政策");
+
+        const closeOpenLegalModalIfAny = async () => {
+          let cur = await readVisibleTextSet(page);
+          if (!hasOpenLegalModal(cur.list)) return;
+          const closeBtns = await scanCanvasClickTargets(page, {
+            mode: "primary-btn",
+            minY: 360,
+            maxY: VIEWPORT.height - 16,
+          });
+          if (closeBtns.length > 0) {
+            const closePt = closeBtns[closeBtns.length - 1];
+            await page.mouse.click(closePt.x, closePt.y, { delay: 80 });
+          } else {
+            await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
+          }
+          await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+          for (let retry = 0; retry < 2; retry++) {
+            cur = await readVisibleTextSet(page);
+            if (!hasOpenLegalModal(cur.list)) break;
+            await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
+            await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+          }
+        };
+
+        const locateWideRgb = async (spec, fallbackPt, timeoutMs = 2_000) => {
+          const immediate = await page.evaluate(readCanvasCheck, spec).catch(() => false);
+          if (immediate && typeof immediate.x === "number" && typeof immediate.y === "number") {
+            return immediate;
+          }
+          try {
+            const h = await page.waitForFunction(readCanvasCheck, spec, { timeout: timeoutMs });
+            const pt = await h.jsonValue();
+            await h.dispose();
+            if (pt && typeof pt.x === "number" && typeof pt.y === "number") return pt;
+          } catch {
+            // Fall back to cached coordinates
+          }
+          return fallbackPt;
+        };
+
+        // 1a-i. Capture legal document modals (《用户协议》 & 《隐私政策》) and close each cleanly.
+        try {
+          const relAgreeY = Math.round(agreePt.y - by);
+          const linkTargets = await scanCanvasClickTargets(page, {
+            mode: "login-legal-link",
+            minX: Math.round(bw * 0.12),
+            maxX: Math.round(bw * 0.88),
+            minY: Math.max(0, relAgreeY + 14),
+            maxY: Math.min(VIEWPORT.height, relAgreeY + 74),
+          });
+          const termsPt =
+            linkTargets.length >= 2
+              ? linkTargets[0]
+              : { x: bx + bw / 2 - 48, y: agreePt.y + 38 };
+          const privacyPt =
+            linkTargets.length >= 2
+              ? linkTargets[linkTargets.length - 1]
+              : { x: bx + bw / 2 + 48, y: agreePt.y + 38 };
+
+          const legalFlows = [
+            {
+              pt: termsPt,
+              expectedText: "元力 FUN 用户协议",
+              stateKey: "login_terms_modal",
+              label: "登录准入页 · 用户协议全文弹窗",
+            },
+            {
+              pt: privacyPt,
+              expectedText: "元力 FUN 隐私政策",
+              stateKey: "login_privacy_modal",
+              label: "登录准入页 · 隐私政策全文弹窗",
+            },
+          ];
+
+          for (const flow of legalFlows) {
+            const errBefore = sysErrors;
+            try {
+              await page.mouse.click(flow.pt.x, flow.pt.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, flow.expectedText)) {
+                await recordSceneCapture("login", flow.stateKey, flow.label, sysErrors - errBefore);
+              } else if (
+                listHasKeyword(cur.list, "元力 FUN 用户协议") &&
+                !capturedSceneKeys.has("login:login_terms_modal")
+              ) {
+                await recordSceneCapture(
+                  "login",
+                  "login_terms_modal",
+                  "登录准入页 · 用户协议全文弹窗",
+                  sysErrors - errBefore,
+                );
+              } else if (
+                listHasKeyword(cur.list, "元力 FUN 隐私政策") &&
+                !capturedSceneKeys.has("login:login_privacy_modal")
+              ) {
+                await recordSceneCapture(
+                  "login",
+                  "login_privacy_modal",
+                  "登录准入页 · 隐私政策全文弹窗",
+                  sysErrors - errBefore,
+                );
+              }
+            } finally {
+              await closeOpenLegalModalIfAny().catch(() => {});
+            }
+          }
+        } catch {
+          // Non-fatal: ensure no legal modal remains open before proceeding to login
+          await closeOpenLegalModalIfAny().catch(() => {});
+        }
+
+        // 1a-ii. Switch to email login mode ("切换邮箱验证码登录"), capture, and toggle back.
+        try {
+          const switchOffsets = [58, 52, 66];
+          let switchedToEmail = false;
+          let usedY = enterPt.y - 58;
+          for (const dy of switchOffsets) {
+            const errBefore = sysErrors;
+            usedY = enterPt.y - dy;
+            await page.mouse.click(bx + bw / 2, usedY, { delay: 80 });
+            await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+            const cur = await readVisibleTextSet(page);
+            if (listHasKeyword(cur.list, "请输入邮箱地址") || listHasKeyword(cur.list, "切换手机号验证码登录")) {
+              switchedToEmail = true;
+              await recordSceneCapture(
+                "login",
+                "login_gate_email",
+                "登录准入页 · 邮箱验证码切换态",
+                sysErrors - errBefore,
+              );
+              break;
+            }
+          }
+          if (switchedToEmail) {
+            await page.mouse.click(bx + bw / 2, usedY, { delay: 80 });
+            await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+          }
+        } catch {
+          // Non-fatal
+        }
+
+        // 1a-iii. Check mandatory privacy agreement and capture `login_agreement_checked`.
+        await closeOpenLegalModalIfAny().catch(() => {});
+        const agreeErrBefore = sysErrors;
+        let preAgree = await readVisibleTextSet(page);
+        if (!listHasKeyword(preAgree.list, "已同意《用户协议》与《隐私政策》")) {
+          const liveAgreePt = await locateWideRgb(
+            { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+            agreePt,
+          );
+          await page.mouse.click(liveAgreePt.x, liveAgreePt.y, { delay: 80 });
+          loginMod.actionsExecuted++;
+          const agreed = await page
+            .waitForFunction(
+              async () =>
+                ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+                  (n) => n.text === "已同意《用户协议》与《隐私政策》",
+                ),
+              undefined,
+              { timeout: 3_500 },
+            )
+            .then(() => true)
+            .catch(() => false);
+          if (!agreed) {
+            await closeOpenLegalModalIfAny().catch(() => {});
+            preAgree = await readVisibleTextSet(page);
+            if (!listHasKeyword(preAgree.list, "已同意《用户协议》与《隐私政策》")) {
+              const retryAgreePt = await locateWideRgb(
+                { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+                agreePt,
+              );
+              await page.mouse.click(Math.max(bx + 36, retryAgreePt.x - 80), retryAgreePt.y, { delay: 80 });
+              await page
+                .waitForFunction(
+                  async () =>
+                    ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+                      (n) => n.text === "已同意《用户协议》与《隐私政策》",
+                    ),
+                  undefined,
+                  { timeout: 3_000 },
+                )
+                .catch(() => {});
+            }
+          }
+        }
+        await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+        const afterAgree = await readVisibleTextSet(page);
+        if (listHasKeyword(afterAgree.list, "已同意《用户协议》与《隐私政策》")) {
+          await recordSceneCapture(
+            "login",
+            "login_agreement_checked",
+            "登录准入页 · 已勾选合规协议可登录态",
+            sysErrors - agreeErrBefore,
+          );
+        }
+
+        // 1a-iv. Enter 5-Tab offline preview shell.
+        await closeOpenLegalModalIfAny().catch(() => {});
+        const liveEnterPt = await locateWideRgb(
+          { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
+          enterPt,
+        );
+        await page.mouse.click(liveEnterPt.x, liveEnterPt.y, { delay: 80 });
         loginMod.actionsExecuted++;
         // Allow 280ms AnimatedLoginGate exit transition to complete cleanly.
         await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
       }
 
-      const capturedSceneKeys = new Set();
+      const popOneLevel = async (expectedBackKeyword) => {
+        const bx = bounds?.x ?? 0;
+        const by = bounds?.y ?? 0;
+        const pts = [
+          { x: bx + 34, y: by + 28 },
+          { x: bx + 28, y: by + 28 },
+        ];
+        for (const pt of pts) {
+          await page.mouse.click(pt.x, pt.y, { delay: 75 });
+          await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 85, stableChecks: 2 });
+          const cur = await readVisibleTextSet(page);
+          if (!expectedBackKeyword || listHasKeyword(cur.list, expectedBackKeyword)) {
+            return true;
+          }
+        }
+        return false;
+      };
 
-      const recordSecondaryCapture = async (matcher, errorsDelta) => {
-        const key = `${matcher.moduleId}:${matcher.sceneKey}`;
-        if (capturedSceneKeys.has(key)) return false;
-        const secAudit = await auditCanvasAndTree(page);
-        const secRel = await saveShot(page, opts.outDir, matcher.moduleId, opts.commit, opts.runId, matcher.sceneKey);
-        const secMod = ensureMod(matcher.moduleId);
-        totalCaptures++;
-
-        secMod.frames[matcher.sceneKey] = secRel;
-        secMod.sceneLabels[matcher.sceneKey] = `${matcher.label}（自动探索 390×844）`;
-        secMod.sceneAudits[matcher.sceneKey] = secAudit;
-        secMod.statesVisited++;
-        secMod.actionsExecuted++;
-        secMod.errorCount += Math.max(0, errorsDelta) + (secAudit.passed ? 0 : secAudit.issueCount);
-        capturedSceneKeys.add(key);
-        return true;
+      const dismissModalViaScrim = async (modalKeyword) => {
+        const bx = bounds?.x ?? 0;
+        const by = bounds?.y ?? 0;
+        const bw = bounds?.width ?? VIEWPORT.width;
+        for (let i = 0; i < 2; i++) {
+          await page.mouse.click(bx + bw / 2, by + 80, { delay: 80 });
+          await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+          const cur = await readVisibleTextSet(page);
+          if (!listHasKeyword(cur.list, modalKeyword)) return true;
+        }
+        return false;
       };
 
       const exploreNestedSubScene = async (parentMatcher) => {
         if (!parentMatcher?.subExplorer) return 0;
+        const subStartMs = Date.now();
+        const withinBudget = () => Date.now() - subStartMs < SUB_EXPLORER_BUDGET_MS;
         let subCaptured = 0;
 
-        if (parentMatcher.subExplorer === "controller-manual") {
-          if (capturedSceneKeys.has("universal-controller:universal_controller_manual")) return 0;
-          const beforeSub = await readVisibleTextSet(page);
-          const targets = await scanCanvasClickTargets(page, {
-            mode: "garden-sub",
-            minY: 220,
-            maxY: 640,
-          });
-          if (targets.length > 0) {
-            const subErrorsBefore = sysErrors;
-            await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
-            await waitForCanvasSettled(page, { minWaitMs: 620, maxWaitMs: 1350, pollMs: 90, stableChecks: 2 });
-            const afterSub = await readVisibleTextSet(page);
-            const diff = diffTextSets(beforeSub.set, afterSub.set);
-            if (diff.added.length >= 1 || diff.removed.length >= 1) {
-              const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
-              if (subMatch && (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore))) {
-                subCaptured++;
-              }
-            }
-          }
-          return subCaptured;
-        }
+        try {
+          if (parentMatcher.subExplorer === "controller-modes") {
+            const desiredKeys = [
+              "universal-controller:universal_controller_manual",
+              "universal-controller:universal_controller_preset_wave",
+              "universal-controller:universal_controller_audio_spectrum",
+              "universal-controller:universal_controller_video_sync",
+              "universal-controller:universal_controller_motion_shake",
+            ];
+            if (desiredKeys.every((k) => capturedSceneKeys.has(k))) return 0;
 
-        if (parentMatcher.subExplorer === "syncdo-tabs") {
-          const pills = await scanCanvasClickTargets(page, {
-            mode: "sub-tabs",
-            minY: 56,
-            maxY: 160,
-          });
-          for (const pill of pills.slice(0, 3)) {
+            const visitVisibleModes = async (maxClicks) => {
+              const btns = await scanCanvasClickTargets(page, {
+                mode: "primary-btn",
+                minY: 180,
+                maxY: VIEWPORT.height - 40,
+              });
+              for (const btn of btns.slice(0, maxClicks)) {
+                if (!withinBudget()) break;
+                const beforeSub = await readVisibleTextSet(page);
+                if (!listHasKeyword(beforeSub.list, "控频二级模式")) break;
+                const subErrorsBefore = sysErrors;
+                await page.mouse.click(btn.x, btn.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
+                const afterSub = await readVisibleTextSet(page);
+                const diff = diffTextSets(beforeSub.set, afterSub.set);
+                const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+                if (subMatch?.moduleId === "universal-controller" && subMatch.sceneKey !== "universal_controller_home") {
+                  if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
+                    subCaptured++;
+                  }
+                  const backed = await popOneLevel("控频二级模式");
+                  if (!backed) break;
+                } else if (!listHasKeyword(afterSub.list, "控频二级模式")) {
+                  const backed = await popOneLevel("控频二级模式");
+                  if (!backed) break;
+                }
+              }
+            };
+
+            // Pass 1: top visible modes (manual, preset, audio)
+            await visitVisibleModes(3);
+            // Pass 2: scroll down to reveal video sync & motion shake
             if (
-              capturedSceneKeys.has("syncdo:syncdo_screen_capture") &&
-              capturedSceneKeys.has("syncdo:syncdo_waveform_scripts")
+              withinBudget() &&
+              (!capturedSceneKeys.has("universal-controller:universal_controller_video_sync") ||
+                !capturedSceneKeys.has("universal-controller:universal_controller_motion_shake"))
             ) {
-              break;
-            }
-            const beforeSub = await readVisibleTextSet(page);
-            const subErrorsBefore = sysErrors;
-            await page.mouse.click(pill.x, pill.y, { delay: 80 });
-            await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-            const afterSub = await readVisibleTextSet(page);
-            const diff = diffTextSets(beforeSub.set, afterSub.set);
-            const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
-            if (subMatch?.moduleId === "syncdo" && subMatch.sceneKey !== "syncdo_workspace_home") {
-              if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
-                subCaptured++;
+              const scrolled = await scrollCanvasVertical(page, bounds, 300, "auto");
+              if (scrolled.moved) {
+                await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                const lowerBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minY: 180,
+                  maxY: VIEWPORT.height - 40,
+                });
+                for (const btn of lowerBtns.slice(-2)) {
+                  if (!withinBudget()) break;
+                  const beforeSub = await readVisibleTextSet(page);
+                  if (!listHasKeyword(beforeSub.list, "控频二级模式")) break;
+                  const subErrorsBefore = sysErrors;
+                  await page.mouse.click(btn.x, btn.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
+                  const afterSub = await readVisibleTextSet(page);
+                  const diff = diffTextSets(beforeSub.set, afterSub.set);
+                  const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+                  if (subMatch?.moduleId === "universal-controller" && subMatch.sceneKey !== "universal_controller_home") {
+                    if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
+                      subCaptured++;
+                    }
+                    const backed = await popOneLevel("控频二级模式");
+                    if (!backed) break;
+                  } else if (!listHasKeyword(afterSub.list, "控频二级模式")) {
+                    const backed = await popOneLevel("控频二级模式");
+                    if (!backed) break;
+                  }
+                }
               }
             }
+            return subCaptured;
           }
-          return subCaptured;
-        }
 
-        if (parentMatcher.subExplorer === "garden-summon") {
-          if (capturedSceneKeys.has("character-summon:character_summon_catalog")) return 0;
-          const beforeSub = await readVisibleTextSet(page);
-          const targets = await scanCanvasClickTargets(page, {
-            mode: "garden-sub",
-            minY: 80,
-            maxY: 540,
-          });
-          if (targets.length > 0) {
-            const subErrorsBefore = sysErrors;
-            await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
-            await waitForCanvasSettled(page, { minWaitMs: 620, maxWaitMs: 1350, pollMs: 90, stableChecks: 2 });
-            const afterSub = await readVisibleTextSet(page);
-            const diff = diffTextSets(beforeSub.set, afterSub.set);
-            if (diff.added.length >= 1 || diff.removed.length >= 1) {
+          if (parentMatcher.subExplorer === "wave-square-sub") {
+            // 1. Filter panel modal ("筛选" is the rightmost #351B6B button in the top action row)
+            if (withinBudget() && !capturedSceneKeys.has("wave-square:wave_square_filter_panel")) {
+              const softBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-soft-btn",
+                minY: 110,
+                maxY: 300,
+              });
+              if (softBtns.length >= 2) {
+                const filterBtn = softBtns[softBtns.length - 1];
+                const errBefore = sysErrors;
+                await page.mouse.click(filterBtn.x, filterBtn.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "筛选条件")) {
+                  if (await recordSceneCapture("wave-square", "wave_square_filter_panel", "波形广场 · 分类与排序筛选面板", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                  await dismissModalViaScrim("筛选条件");
+                }
+                const afterFilter = await readVisibleTextSet(page);
+                if (!listHasKeyword(afterFilter.list, "PUBLIC WAVES")) {
+                  if (listHasKeyword(afterFilter.list, "筛选条件")) {
+                    await dismissModalViaScrim("筛选条件");
+                  }
+                  const recheckFilter = await readVisibleTextSet(page);
+                  if (!listHasKeyword(recheckFilter.list, "PUBLIC WAVES")) {
+                    if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
+                  }
+                }
+              }
+            }
+
+            // 2. My Waves subpage ("我的波形管理" is the leftmost #351B6B button in the top action row)
+            if (
+              withinBudget() &&
+              !capturedSceneKeys.has("wave-square:wave_square_my_waves") &&
+              listHasKeyword((await readVisibleTextSet(page)).list, "PUBLIC WAVES")
+            ) {
+              const softBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-soft-btn",
+                minY: 110,
+                maxY: 300,
+              });
+              if (softBtns.length >= 1) {
+                const mineBtn = softBtns[0];
+                const errBefore = sysErrors;
+                await page.mouse.click(mineBtn.x, mineBtn.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "MY WAVES") || listHasKeyword(cur.list, "新建波形")) {
+                  if (await recordSceneCapture("wave-square", "wave_square_my_waves", "波形广场 · 我的波形管理", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                  if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
+                } else if (!listHasKeyword(cur.list, "PUBLIC WAVES")) {
+                  if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
+                }
+              }
+            }
+
+            // 3. Wave Detail subpage ("详情试玩" is the first #7E36FF button below the tab row)
+            if (
+              withinBudget() &&
+              !capturedSceneKeys.has("wave-square:wave_square_detail") &&
+              listHasKeyword((await readVisibleTextSet(page)).list, "PUBLIC WAVES")
+            ) {
+              const detailBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-btn",
+                minY: 310,
+                maxY: VIEWPORT.height - 40,
+              });
+              for (const btn of detailBtns.slice(0, 2)) {
+                if (!withinBudget()) break;
+                if (!listHasKeyword((await readVisibleTextSet(page)).list, "PUBLIC WAVES")) break;
+                const errBefore = sysErrors;
+                await page.mouse.click(btn.x, btn.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "WAVE DETAIL") || listHasKeyword(cur.list, "返回广场")) {
+                  if (await recordSceneCapture("wave-square", "wave_square_detail", "波形广场 · 波形详情与试玩", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                  await popOneLevel("PUBLIC WAVES");
+                  break;
+                } else if (!listHasKeyword(cur.list, "PUBLIC WAVES")) {
+                  if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "remote-hub") {
+            const bx = bounds?.x ?? 0;
+            const bw = bounds?.width ?? VIEWPORT.width;
+
+            // 1. Join Room ("输入口令加入房间" #351B6B button on hub)
+            if (withinBudget() && !capturedSceneKeys.has("remote-interaction:remote_interaction_join_room")) {
+              const softBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-soft-btn",
+                minY: 110,
+                maxY: 560,
+              });
+              if (softBtns.length > 0) {
+                const errBefore = sysErrors;
+                await page.mouse.click(softBtns[0].x, softBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "立即加入房间") || listHasKeyword(cur.list, "请输入邀请口令")) {
+                  if (await recordSceneCapture("remote-interaction", "remote_interaction_join_room", "远程互动 · 输入口令加入房间", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                  // Attempt to return to hub via text link below the join card
+                  const joinBtns = await scanCanvasClickTargets(page, {
+                    mode: "primary-btn",
+                    minY: 160,
+                    maxY: 640,
+                  });
+                  const returnYs =
+                    joinBtns.length > 0
+                      ? [
+                          joinBtns[joinBtns.length - 1].y + joinBtns[joinBtns.length - 1].h / 2 + 32,
+                          joinBtns[joinBtns.length - 1].y + joinBtns[joinBtns.length - 1].h / 2 + 54,
+                        ]
+                      : [398, 422, 452, 480];
+                  for (const targetY of returnYs) {
+                    await page.mouse.click(bx + bw / 2, Math.min(VIEWPORT.height - 24, targetY), { delay: 75 });
+                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                    const backCheck = await readVisibleTextSet(page);
+                    if (listHasKeyword(backCheck.list, "创建房间 / 生成邀请口令")) break;
+                  }
+                }
+              }
+            }
+
+            // 2. Create Room ("创建房间 / 生成邀请口令" #7E36FF button on hub)
+            if (withinBudget() && !capturedSceneKeys.has("remote-interaction:remote_interaction_create_room")) {
+              const curHub = await readVisibleTextSet(page);
+              if (listHasKeyword(curHub.list, "创建房间 / 生成邀请口令")) {
+                const primBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minY: 110,
+                  maxY: 520,
+                });
+                if (primBtns.length > 0) {
+                  const errBefore = sysErrors;
+                  await page.mouse.click(primBtns[0].x, primBtns[0].y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "创建远程互动房间") || listHasKeyword(cur.list, "创建房间并生成邀请口令")) {
+                    if (await recordSceneCapture("remote-interaction", "remote_interaction_create_room", "远程互动 · 创建房间与邀请口令", sysErrors - errBefore)) {
+                      subCaptured++;
+                    }
+                  }
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "ai-chat-flow") {
+            const allDone =
+              capturedSceneKeys.has("ai-chat:ai_chat_streaming_room") &&
+              capturedSceneKeys.has("ai-chat:ai_chat_memory_list") &&
+              capturedSceneKeys.has("ai-chat:ai_chat_memory_edit");
+            if (allDone) return 0;
+
+            // Step 1: Enter Streaming Chat Room ("进入流式对话" is the first #7E36FF button)
+            let inChat = false;
+            const chatBtns = await scanCanvasClickTargets(page, {
+              mode: "primary-btn",
+              minY: 110,
+              maxY: 580,
+            });
+            if (withinBudget() && chatBtns.length > 0) {
+              const errBefore = sysErrors;
+              await page.mouse.click(chatBtns[0].x, chatBtns[0].y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "语音输入 (STT)") || listHasKeyword(cur.list, "打开角色记忆库")) {
+                inChat = true;
+                if (await recordSceneCapture("ai-chat", "ai_chat_streaming_room", "AI 陪伴 · 流式对话主界面", sysErrors - errBefore)) {
+                  subCaptured++;
+                }
+              }
+            }
+
+            // Step 2: Enter Memory List ("打开角色记忆库" is the bottommost #351B6B button on chat page)
+            let inMemoryList = false;
+            if (withinBudget() && inChat) {
+              let softBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-soft-btn",
+                minY: 160,
+                maxY: VIEWPORT.height - 24,
+              });
+              if (softBtns.length < 2) {
+                await scrollCanvasVertical(page, bounds, 220, "auto");
+                await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
+                softBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-soft-btn",
+                  minY: 160,
+                  maxY: VIEWPORT.height - 24,
+                });
+              }
+              if (softBtns.length > 0) {
+                const memBtn = softBtns[softBtns.length - 1];
+                const errBefore = sysErrors;
+                await page.mouse.click(memBtn.x, memBtn.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
+                  inMemoryList = true;
+                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // Step 3: Enter Memory Edit ("新增角色记忆" is the top #7E36FF button on memory list page)
+            if (withinBudget() && inMemoryList && !capturedSceneKeys.has("ai-chat:ai_chat_memory_edit")) {
+              const addBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-btn",
+                minY: 100,
+                maxY: 460,
+              });
+              if (addBtns.length > 0) {
+                const errBefore = sysErrors;
+                await page.mouse.click(addBtns[0].x, addBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "记忆正文") || listHasKeyword(cur.list, "保存记忆")) {
+                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_edit", "AI 陪伴 · 新增与编辑角色记忆", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "mall-sub") {
+            // 1. Owned filter ("已拥有" pill immediately right of active "全部状态" #351B6B pill)
+            if (withinBudget() && !capturedSceneKeys.has("cosmetic-mall:cosmetic_mall_tab_mine")) {
+              const allPills = await scanCanvasClickTargets(page, {
+                mode: "primary-soft-btn",
+                minY: 220,
+                maxY: 500,
+                maxW: 150,
+                maxH: 46,
+              });
+              if (allPills.length > 0) {
+                const allPill = allPills[0];
+                const subtlePills = await scanCanvasClickTargets(page, {
+                  mode: "subtle-pill",
+                  minX: Math.round(allPill.x + allPill.w / 2 - (bounds?.x ?? 0)),
+                  minY: Math.max(0, Math.round(allPill.y - (bounds?.y ?? 0) - 22)),
+                  maxY: Math.min(VIEWPORT.height, Math.round(allPill.y - (bounds?.y ?? 0) + 22)),
+                });
+                const ownedTarget =
+                  subtlePills.length > 0
+                    ? subtlePills[0]
+                    : { x: allPill.x + allPill.w / 2 + 38, y: allPill.y };
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const errBefore = sysErrors;
+                await page.mouse.click(ownedTarget.x, ownedTarget.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "cosmetic-mall",
+                      "cosmetic_mall_tab_mine",
+                      "装扮商城 · 我的已拥有装扮筛选",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                }
+                // Restore "全部状态" so full catalog & item detail render below
+                await page.mouse.click(allPill.x, allPill.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+              }
+            }
+
+            // 2. Scroll to MallItemDetailView ("场景标识：")
+            let mallScroll = 0;
+            if (withinBudget() && !capturedSceneKeys.has("cosmetic-mall:cosmetic_mall_item_detail")) {
+              const errBefore = sysErrors;
+              const scrolled = await scrollCanvasVertical(page, bounds, 560, "auto");
+              if (scrolled.moved) {
+                mallScroll = 560;
+                await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "场景标识：")) {
+                  if (await recordSceneCapture("cosmetic-mall", "cosmetic_mall_item_detail", "装扮商城 · 单品详情与试穿购买页", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            if (mallScroll > 0) {
+              await scrollCanvasVertical(page, bounds, -mallScroll, "auto");
+              await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+            }
+
+            // 3. Achievement Badges tab ("成就徽章" #221537 pill in top switcher)
+            if (withinBudget() && !capturedSceneKeys.has("cosmetic-mall:cosmetic_mall_badge_list")) {
+              const badgePills = await scanCanvasClickTargets(page, {
+                mode: "surface-pill",
+                minY: 64,
+                maxY: 145,
+                minW: 56,
+                maxW: 150,
+                minH: 24,
+                maxH: 48,
+              });
+              if (badgePills.length > 0) {
+                const errBefore = sysErrors;
+                await page.mouse.click(badgePills[0].x, badgePills[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "MY ACHIEVEMENTS") || listHasKeyword(cur.list, "已点亮徽章")) {
+                  if (await recordSceneCapture("cosmetic-mall", "cosmetic_mall_badge_list", "装扮商城 · 成就徽章列表页", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "commerce-tabs") {
+            let commerceScroll = 0;
+
+            // 1. Payment channel selector view ("PAYMENT CHANNEL" / "支付方式")
+            if (withinBudget() && !capturedSceneKeys.has("commerce-wallet:commerce_payment_channel_sheet")) {
+              const errBefore = sysErrors;
+              const scrolled = await scrollCanvasVertical(page, bounds, 160, "auto");
+              if (scrolled.moved) commerceScroll += 160;
+              await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "支付方式") || listHasKeyword(cur.list, "PAYMENT CHANNEL")) {
+                if (await recordSceneCapture("commerce-wallet", "commerce_payment_channel_sheet", "会员钱包 · 支付渠道选择面板", sysErrors - errBefore)) {
+                  subCaptured++;
+                }
+              }
+            }
+
+            // 2. Membership tiers cards ("MEMBERSHIP STATUS" + VIP cards below channel selector)
+            if (withinBudget() && !capturedSceneKeys.has("commerce-wallet:commerce_membership_tiers")) {
+              const errBefore = sysErrors;
+              const scrolled = await scrollCanvasVertical(page, bounds, 380, "auto");
+              if (scrolled.moved) commerceScroll += 380;
+              await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "MEMBERSHIP STATUS") || listHasKeyword(cur.list, "立即开通")) {
+                if (await recordSceneCapture("commerce-wallet", "commerce_membership_tiers", "会员钱包 · VIP 会员权益与档位页", sysErrors - errBefore)) {
+                  subCaptured++;
+                }
+              }
+            }
+
+            if (commerceScroll > 0) {
+              await scrollCanvasVertical(page, bounds, -commerceScroll, "auto");
+              await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+            }
+
+            // 3. Switch to Wallet Ledger ("元力钱包") and Order History ("订单记录") via top #221537 segment pills
+            const segmentPills = await scanCanvasClickTargets(page, {
+              mode: "surface-pill",
+              minY: 70,
+              maxY: 260,
+              minW: 70,
+              maxW: 160,
+              minH: 26,
+              maxH: 48,
+            });
+            for (const pill of segmentPills.slice(0, 3)) {
+              if (!withinBudget()) break;
+              if (
+                capturedSceneKeys.has("commerce-wallet:commerce_wallet_ledger") &&
+                capturedSceneKeys.has("commerce-wallet:commerce_order_history")
+              ) {
+                break;
+              }
+              const beforeSub = await readVisibleTextSet(page);
+              const errBefore = sysErrors;
+              await page.mouse.click(pill.x, pill.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+              const afterSub = await readVisibleTextSet(page);
+              const diff = diffTextSets(beforeSub.set, afterSub.set);
               const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
-              if (subMatch && (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore))) {
-                subCaptured++;
+              if (subMatch?.moduleId === "commerce-wallet" && subMatch.sceneKey !== "commerce_wallet_hub") {
+                if (await recordSecondaryCapture(subMatch, sysErrors - errBefore)) {
+                  subCaptured++;
+                }
               }
             }
+            return subCaptured;
           }
-          return subCaptured;
-        }
 
-        if (parentMatcher.subExplorer === "content-firespark") {
-          if (capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_list")) return 0;
-          const pills = await scanCanvasClickTargets(page, {
-            mode: "sub-tabs",
-            minY: 56,
-            maxY: 160,
-          });
-          // Rightmost inactive pill is "花火视频"
-          for (const pill of [...pills].reverse()) {
+          if (parentMatcher.subExplorer === "archive-tabs") {
+            const captureRankExtras = async () => {
+              const cur = await readVisibleTextSet(page);
+              if (!listHasKeyword(cur.list, "排行榜与隐私控制")) return;
+
+              if (withinBudget() && !capturedSceneKeys.has("power-rank:power_rank_privacy_settings")) {
+                const toggleBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minY: 150,
+                  maxY: 460,
+                });
+                if (toggleBtns.length > 0) {
+                  const errBefore = sysErrors;
+                  await page.mouse.click(toggleBtns[0].x, toggleBtns[0].y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const afterToggle = await readVisibleTextSet(page);
+                  if (listHasKeyword(afterToggle.list, "周榜隐藏") || listHasKeyword(afterToggle.list, "保存隐私设置")) {
+                    if (await recordSceneCapture("power-rank", "power_rank_privacy_settings", "元力排行榜 · 榜单隐私可见性设置", sysErrors - errBefore)) {
+                      subCaptured++;
+                    }
+                  }
+                }
+              }
+
+              if (withinBudget() && !capturedSceneKeys.has("power-rank:power_rank_share_card")) {
+                const shareBtns = await scanCanvasClickTargets(page, {
+                  mode: "elevated-btn",
+                  minY: 200,
+                  maxY: 500,
+                });
+                if (shareBtns.length > 0) {
+                  const errBefore = sysErrors;
+                  await page.mouse.click(shareBtns[shareBtns.length - 1].x, shareBtns[shareBtns.length - 1].y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const afterShare = await readVisibleTextSet(page);
+                  if (listHasKeyword(afterShare.list, "分享卡 (")) {
+                    if (await recordSceneCapture("power-rank", "power_rank_share_card", "元力排行榜 · 战绩海报分享卡", sysErrors - errBefore)) {
+                      subCaptured++;
+                    }
+                  }
+                }
+              }
+            };
+
+            await captureRankExtras();
+
+            const pills = await scanCanvasClickTargets(page, {
+              mode: "sub-tabs",
+              minY: 56,
+              maxY: 140,
+            });
+            for (const pill of pills.slice(0, 4)) {
+              if (!withinBudget()) break;
+              const allArchiveDone =
+                capturedSceneKeys.has("meta-archive:meta_archive_achievements") &&
+                capturedSceneKeys.has("meta-archive:meta_archive_history") &&
+                capturedSceneKeys.has("meta-archive:meta_archive_tsd_logs") &&
+                capturedSceneKeys.has("power-rank:power_rank_list") &&
+                capturedSceneKeys.has("power-rank:power_rank_privacy_settings");
+              if (allArchiveDone) break;
+
+              const beforeSub = await readVisibleTextSet(page);
+              const errBefore = sysErrors;
+              await page.mouse.click(pill.x, pill.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+              const afterSub = await readVisibleTextSet(page);
+              const diff = diffTextSets(beforeSub.set, afterSub.set);
+              const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+              if (subMatch && (subMatch.moduleId === "meta-archive" || subMatch.moduleId === "power-rank")) {
+                if (await recordSecondaryCapture(subMatch, sysErrors - errBefore)) {
+                  subCaptured++;
+                }
+                if (subMatch.sceneKey === "power_rank_list") {
+                  await captureRankExtras();
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "content-sub") {
+            // 1. Intelligence channel filter tabs (inactive #291D40 pills inside feed section)
+            if (withinBudget() && !capturedSceneKeys.has("intelligence-agency:intelligence_channel_tabs")) {
+              const chPills = await scanCanvasClickTargets(page, {
+                mode: "elevated-btn",
+                minY: 165,
+                maxY: 340,
+                maxW: 160,
+                maxH: 44,
+              });
+              if (chPills.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const errBefore = sysErrors;
+                await page.mouse.click(chPills[0].x, chPills[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "intelligence-agency",
+                      "intelligence_channel_tabs",
+                      "元力情报局 · 频道分类切换态",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // 2. Article Safe WebView ("安全阅读" #7E36FF button on article card)
+            if (withinBudget() && !capturedSceneKeys.has("intelligence-agency:intelligence_article_webview")) {
+              const readBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-btn",
+                minY: 310,
+                maxY: VIEWPORT.height - 40,
+              });
+              if (readBtns.length > 0) {
+                const errBefore = sysErrors;
+                await page.mouse.click(readBtns[0].x, readBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "安全 WebView 容器")) {
+                  if (await recordSceneCapture("intelligence-agency", "intelligence_article_webview", "元力情报局 · 图文攻略安全 WebView 详情", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                  const closeBtns = await scanCanvasClickTargets(page, {
+                    mode: "primary-btn",
+                    minY: 180,
+                    maxY: 700,
+                  });
+                  if (closeBtns.length > 0) {
+                    await page.mouse.click(closeBtns[0].x, closeBtns[0].y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                  }
+                  let afterClose = await readVisibleTextSet(page);
+                  if (listHasKeyword(afterClose.list, "安全 WebView 容器") && closeBtns.length > 1) {
+                    const lastClose = closeBtns[closeBtns.length - 1];
+                    await page.mouse.click(lastClose.x, lastClose.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                    afterClose = await readVisibleTextSet(page);
+                  }
+                  if (listHasKeyword(afterClose.list, "安全 WebView 容器")) {
+                    const dismissed = await dismissModalViaScrim("安全 WebView 容器");
+                    if (!dismissed) {
+                      await popOneLevel("元力情报局");
+                    }
+                  }
+                }
+              }
+            }
+
+            // 3. Favorites tab (left inactive top pill "收藏夹")
+            if (withinBudget() && !capturedSceneKeys.has("intelligence-agency:intelligence_favorites")) {
+              const pills = await scanCanvasClickTargets(page, {
+                mode: "sub-tabs",
+                minY: 56,
+                maxY: 140,
+              });
+              for (const pill of pills) {
+                if (!withinBudget()) break;
+                const errBefore = sysErrors;
+                await page.mouse.click(pill.x, pill.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "情报局 · 收藏夹")) {
+                  if (await recordSceneCapture("intelligence-agency", "intelligence_favorites", "元力情报局 · 我的情报收藏列表", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                  break;
+                }
+              }
+            }
+
+            // 4. Fire Spark video list (rightmost top pill "花火视频") + detail + restricted gate
+            const needFireSpark =
+              !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_list") ||
+              !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_detail") ||
+              !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_restricted_gate");
+            if (withinBudget() && needFireSpark) {
+              const pills = await scanCanvasClickTargets(page, {
+                mode: "sub-tabs",
+                minY: 56,
+                maxY: 140,
+              });
+              let onFireSparkList = listHasKeyword((await readVisibleTextSet(page)).list, "花火视频 · 波形同步流");
+              if (!onFireSparkList) {
+                for (const pill of [...pills].reverse()) {
+                  if (!withinBudget()) break;
+                  const errBefore = sysErrors;
+                  await page.mouse.click(pill.x, pill.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "花火视频 · 波形同步流")) {
+                    onFireSparkList = true;
+                    if (await recordSceneCapture("meta-fire-spark", "meta_fire_spark_list", "元力火种 · 花火视频列表", sysErrors - errBefore)) {
+                      subCaptured++;
+                    }
+                    break;
+                  }
+                }
+              }
+
+              if (onFireSparkList && withinBudget()) {
+                // Click Video 1 (unlocked) then Video 2 (VIP restricted) via right-aligned "进入播放" (#7E36FF) buttons
+                for (const idx of [0, 1]) {
+                  if (!withinBudget()) break;
+                  if (idx === 0 && capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_detail")) continue;
+                  if (idx === 1 && capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_restricted_gate")) continue;
+
+                  // Ensure we are back on Fire Spark video list before clicking next item
+                  if (!listHasKeyword((await readVisibleTextSet(page)).list, "花火视频 · 波形同步流")) {
+                    const poppedToList = await popOneLevel("花火视频 · 波形同步流");
+                    if (!poppedToList) {
+                      const topPills = await scanCanvasClickTargets(page, { mode: "sub-tabs", minY: 56, maxY: 140 });
+                      if (topPills.length > 0) {
+                        const lastPill = topPills[topPills.length - 1];
+                        await page.mouse.click(lastPill.x, lastPill.y, { delay: 80 });
+                        await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                      }
+                    }
+                  }
+                  if (!listHasKeyword((await readVisibleTextSet(page)).list, "花火视频 · 波形同步流")) {
+                    break;
+                  }
+
+                  const playBtns = await scanCanvasClickTargets(page, {
+                    mode: "primary-btn",
+                    minX: 180,
+                    minY: 250,
+                    maxY: VIEWPORT.height - 40,
+                  });
+                  if (idx >= playBtns.length) break;
+
+                  const errBefore = sysErrors;
+                  await page.mouse.click(playBtns[idx].x, playBtns[idx].y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "花火同步播放详情")) {
+                    const isRestricted = listHasKeyword(cur.list, "受限已停机");
+                    const key = isRestricted ? "meta_fire_spark_restricted_gate" : "meta_fire_spark_detail";
+                    const label = isRestricted
+                      ? "元力火种 · 受限视频准入门禁"
+                      : "元力火种 · 视频播放与波形同步详情";
+                    if (await recordSceneCapture("meta-fire-spark", key, label, sysErrors - errBefore)) {
+                      subCaptured++;
+                    }
+                    const stopBtns = await scanCanvasClickTargets(page, {
+                      mode: "danger-btn",
+                      minY: 160,
+                      maxY: 600,
+                    });
+                    if (stopBtns.length > 0) {
+                      await page.mouse.click(stopBtns[0].x, stopBtns[0].y, { delay: 80 });
+                      await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                    }
+                  }
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "mine-tabs") {
+            // 1. Trigger profile draft edit state ("年龄 +1" #351B6B button on mine.profile_edit)
+            if (withinBudget() && !capturedSceneKeys.has("tab-profile:profile_edit_info")) {
+              const editBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-soft-btn",
+                minY: 150,
+                maxY: 460,
+              });
+              if (editBtns.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const errBefore = sysErrors;
+                await page.mouse.click(editBtns[0].x, editBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (
+                  listHasKeyword(afterText.list, "有未保存更改") ||
+                  hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)
+                ) {
+                  if (
+                    await recordSceneCapture(
+                      "tab-profile",
+                      "profile_edit_info",
+                      "我的 · 个人资料编辑页",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // 2. Walk all 5 inactive sub-tabs (设备 / OTA / 合规 / 反馈 / 调试)
+            const pills = await scanCanvasClickTargets(page, {
+              mode: "sub-tabs",
+              minY: 56,
+              maxY: 140,
+              minW: 30,
+            });
+            for (const pill of pills.slice(0, 6)) {
+              if (!withinBudget()) break;
+              const allMineDone =
+                capturedSceneKeys.has("tab-profile:profile_device_slots") &&
+                capturedSceneKeys.has("tab-profile:profile_mine_ota") &&
+                capturedSceneKeys.has("tab-profile:profile_compliance_flow") &&
+                capturedSceneKeys.has("tab-profile:profile_feedback_export") &&
+                capturedSceneKeys.has("tab-profile:profile_debug_bench");
+              if (allMineDone) break;
+
+              const beforeSub = await readVisibleTextSet(page);
+              const errBefore = sysErrors;
+              await page.mouse.click(pill.x, pill.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+              const afterSub = await readVisibleTextSet(page);
+              const diff = diffTextSets(beforeSub.set, afterSub.set);
+              const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+              if (subMatch?.moduleId === "tab-profile" && subMatch.sceneKey !== "profile_mine_center") {
+                if (await recordSecondaryCapture(subMatch, sysErrors - errBefore)) {
+                  subCaptured++;
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "messages-sub") {
+            // 1. Switch category filter to "系统" (first inactive #291D40 pill in filter row)
+            if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_system_list")) {
+              const catPills = await scanCanvasClickTargets(page, {
+                mode: "elevated-btn",
+                minY: 155,
+                maxY: 340,
+                minW: 34,
+                maxW: 100,
+                minH: 22,
+                maxH: 46,
+              });
+              if (catPills.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const errBefore = sysErrors;
+                await page.mouse.click(catPills[0].x, catPills[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "message-center",
+                      "message_center_system_list",
+                      "消息中心 · 系统公告通知列表",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // 2. If any message item has a right-aligned "查看详情" button, open detail; else capture empty inbox state
+            if (withinBudget()) {
+              const detailBtns = await scanCanvasClickTargets(page, {
+                mode: "primary-btn",
+                minX: 180,
+                minY: 360,
+                maxY: VIEWPORT.height - 40,
+              });
+              if (detailBtns.length > 0 && !capturedSceneKeys.has("message-center:message_center_detail")) {
+                const errBefore = sysErrors;
+                await page.mouse.click(detailBtns[0].x, detailBtns[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "系统通知详情")) {
+                  if (await recordSceneCapture("message-center", "message_center_detail", "消息中心 · 单条系统消息详情", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              } else if (!capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "未读消息 0 条")) {
+                  if (await recordSceneCapture("message-center", "message_center_empty_inbox", "消息中心 · 无未读消息空态", 0)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "syncdo-tabs") {
+            const pills = await scanCanvasClickTargets(page, {
+              mode: "sub-tabs",
+              minY: 56,
+              maxY: 160,
+            });
+            for (const pill of pills.slice(0, 3)) {
+              if (!withinBudget()) break;
+              if (
+                capturedSceneKeys.has("syncdo:syncdo_screen_capture") &&
+                capturedSceneKeys.has("syncdo:syncdo_waveform_scripts")
+              ) {
+                break;
+              }
+              const beforeSub = await readVisibleTextSet(page);
+              const subErrorsBefore = sysErrors;
+              await page.mouse.click(pill.x, pill.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+              const afterSub = await readVisibleTextSet(page);
+              const diff = diffTextSets(beforeSub.set, afterSub.set);
+              const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+              if (subMatch?.moduleId === "syncdo" && subMatch.sceneKey !== "syncdo_workspace_home") {
+                if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
+                  subCaptured++;
+                }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "garden-summon") {
+            const needCatalog = !capturedSceneKeys.has("character-summon:character_summon_catalog");
+            const needProfile = !capturedSceneKeys.has("character-summon:character_summon_angel_profile");
+            if (!needCatalog && !needProfile) return 0;
+
             const beforeSub = await readVisibleTextSet(page);
-            const subErrorsBefore = sysErrors;
-            await page.mouse.click(pill.x, pill.y, { delay: 80 });
-            await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-            const afterSub = await readVisibleTextSet(page);
-            const diff = diffTextSets(beforeSub.set, afterSub.set);
-            const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
-            if (subMatch?.moduleId === "meta-fire-spark") {
-              if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
-                subCaptured++;
+            const targets = await scanCanvasClickTargets(page, {
+              mode: "garden-sub",
+              minY: 80,
+              maxY: 540,
+            });
+            let onCatalog = false;
+            if (withinBudget() && targets.length > 0) {
+              const subErrorsBefore = sysErrors;
+              await page.mouse.click(targets[0].x, targets[0].y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 620, maxWaitMs: 1350, pollMs: 90, stableChecks: 2 });
+              const afterSub = await readVisibleTextSet(page);
+              const diff = diffTextSets(beforeSub.set, afterSub.set);
+              if (diff.added.length >= 1 || diff.removed.length >= 1) {
+                const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
+                if (subMatch?.moduleId === "character-summon") {
+                  onCatalog = true;
+                  if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
+                    subCaptured++;
+                  }
+                }
               }
-              break;
             }
+
+            if (withinBudget() && onCatalog && needProfile) {
+              // Switch angel profile tab ("姿势" is the first inactive #291D40 pill in the 4-tab profile strip)
+              const profPills = await scanCanvasClickTargets(page, {
+                mode: "elevated-btn",
+                minY: 180,
+                maxY: 420,
+                minW: 40,
+                maxW: 120,
+                minH: 24,
+                maxH: 46,
+              });
+              if (profPills.length > 0) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const errBefore = sysErrors;
+                await page.mouse.click(profPills[0].x, profPills[0].y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const afterText = await readVisibleTextSet(page);
+                const afterFrame = await sampleCanvasFrame(page);
+                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                  if (
+                    await recordSceneCapture(
+                      "character-summon",
+                      "character_summon_angel_profile",
+                      "元梦天使 · 角色详情与档案面板",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+            return subCaptured;
           }
-          return subCaptured;
+        } catch {
+          // Non-fatal: always return cleanly so caller restores root tab
         }
 
-        if (parentMatcher.subExplorer === "mine-ota") {
-          if (capturedSceneKeys.has("tab-profile:profile_mine_ota")) return 0;
-          const pills = await scanCanvasClickTargets(page, {
-            mode: "sub-tabs",
-            minY: 56,
-            maxY: 160,
-          });
-          // Try pill index 1 ("OTA") first, then remaining pills if layout shifted
-          const orderedPills = pills.length >= 2 ? [pills[1], ...pills.filter((_, i) => i !== 1)] : pills;
-          for (const pill of orderedPills.slice(0, 4)) {
-            const beforeSub = await readVisibleTextSet(page);
-            const subErrorsBefore = sysErrors;
-            await page.mouse.click(pill.x, pill.y, { delay: 80 });
-            await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-            const afterSub = await readVisibleTextSet(page);
-            const diff = diffTextSets(beforeSub.set, afterSub.set);
-            const subMatch = identifySecondaryScene(diff.added.length ? diff.added : afterSub.list, afterSub.list);
-            if (subMatch?.sceneKey === "profile_mine_ota") {
-              if (await recordSecondaryCapture(subMatch, sysErrors - subErrorsBefore)) {
-                subCaptured++;
+        return subCaptured;
+      };
+
+      let needsSystemUiReload = false;
+
+      const exploreRootTabStates = async (tab, rootSnap) => {
+        const bx = bounds?.x ?? 0;
+        const by = bounds?.y ?? 0;
+        const bw = bounds?.width ?? VIEWPORT.width;
+        let rootExtras = 0;
+
+        try {
+          if (tab.key === "tab_devices") {
+            // 1. Switch to "训练" segment -> capture devices_segment_gym -> switch back to "遥控" -> capture devices_segment_control
+            for (const gymX of [96, 90, 104]) {
+              const errBefore = sysErrors;
+              await page.mouse.click(bx + gymX, by + 30, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "元力训练营")) {
+                if (await recordSceneCapture("tab-devices", "devices_segment_gym", "设备 Tab · 训练分段选中态", sysErrors - errBefore)) {
+                  rootExtras++;
+                }
+                for (const ctrlX of [38, 44, 30]) {
+                  const ctrlErrBefore = sysErrors;
+                  await page.mouse.click(bx + ctrlX, by + 30, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const backCtrl = await readVisibleTextSet(page);
+                  if (listHasKeyword(backCtrl.list, "元力榜")) {
+                    if (
+                      await recordSceneCapture(
+                        "tab-devices",
+                        "devices_segment_control",
+                        "设备 Tab · 遥控分段选中态",
+                        sysErrors - ctrlErrBefore,
+                      )
+                    ) {
+                      rootExtras++;
+                    }
+                    break;
+                  }
+                }
+                break;
               }
-              break;
+            }
+
+            // 2. Click top-right SpaceConnector pill ("连接设备") -> capture devices_device_sheet -> return
+            if (!capturedSceneKeys.has("tab-devices:devices_device_sheet")) {
+              const errBefore = sysErrors;
+              await page.mouse.click(bx + bw - 52, by + 31, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "设备连接中心") || listHasKeyword(cur.list, "SPACE CONNECTOR")) {
+                if (await recordSceneCapture("tab-devices", "devices_device_sheet", "设备 Tab · 设备连接管理中心", sysErrors - errBefore)) {
+                  rootExtras++;
+                }
+              }
+              const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+              if (!returned) needsSystemUiReload = true;
+            }
+          } else if (tab.key === "tab_square") {
+            // 1. Capture active "视频" segment state
+            if (await recordSceneCapture("tab-square", "square_segment_video", "广场 Tab · 视频分段列表态", 0)) {
+              rootExtras++;
+            }
+
+            // 2. Click "类型 ▾" filter pill -> capture square_filter_expanded -> reset filters cleanly
+            if (!capturedSceneKeys.has("tab-square:square_filter_expanded")) {
+              const errBefore = sysErrors;
+              await page.mouse.click(bx + 48, by + 80, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "重置筛选")) {
+                if (await recordSceneCapture("tab-square", "square_filter_expanded", "广场 Tab · 筛选标签展开态", sysErrors - errBefore)) {
+                  rootExtras++;
+                }
+                // Click "重置筛选" pill on right side of active filter strip (#3D1E7A)
+                for (const resetY of [128, 120, 136]) {
+                  await page.mouse.click(bx + bw - 54, by + resetY, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                  const afterReset = await readVisibleTextSet(page);
+                  if (!listHasKeyword(afterReset.list, "重置筛选")) {
+                    if (!isAtExpectedRoot(rootSnap.set, afterReset.set)) {
+                      const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                      if (!returned) needsSystemUiReload = true;
+                    }
+                    break;
+                  }
+                }
+              } else if (!isAtExpectedRoot(rootSnap.set, cur.set)) {
+                const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                if (!returned) needsSystemUiReload = true;
+              }
+            }
+          } else if (tab.key === "tab_universe") {
+            // Scroll down to reveal "独立互动游戏" catalog -> capture universe_game_catalog_scrolled -> scroll back
+            if (!capturedSceneKeys.has("tab-universe:universe_game_catalog_scrolled")) {
+              const errBefore = sysErrors;
+              const scrolled = await scrollCanvasVertical(page, bounds, 520, "auto");
+              if (scrolled.moved) {
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                if (await recordSceneCapture("tab-universe", "universe_game_catalog_scrolled", "宇宙 Tab · 独立游戏列表滚动展开态", sysErrors - errBefore)) {
+                  rootExtras++;
+                }
+                await scrollCanvasVertical(page, bounds, -520, scrolled.method);
+                await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              }
             }
           }
-          return subCaptured;
+        } catch {
+          const returned = await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => false);
+          if (!returned) needsSystemUiReload = true;
         }
-
-        return 0;
+        return rootExtras;
       };
 
       const passOfflineLoginGateIfShown = async () => {
@@ -1717,32 +3285,52 @@ async function main() {
           .catch(() => false);
         if (!shown) return;
         await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-        const agreeH = await page.waitForFunction(
-          readCanvasCheck,
-          { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
-          { timeout: 10_000 },
-        );
-        const agreeP = await agreeH.jsonValue();
-        await agreeH.dispose();
-        await page.mouse.click(agreeP.x, agreeP.y, { delay: 80 });
-        await page.waitForFunction(async () =>
-          ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
-            (n) => n.text === "已同意《用户协议》与《隐私政策》",
-          ),
-        );
-        const enterH = await page.waitForFunction(
-          readCanvasCheck,
-          { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
-          { timeout: 10_000 },
-        );
-        const enterP = await enterH.jsonValue();
-        await enterH.dispose();
-        await page.mouse.click(enterP.x, enterP.y, { delay: 80 });
-        await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
+        const curGate = await readVisibleTextSet(page);
+        if (!listHasKeyword(curGate.list, "已同意《用户协议》与《隐私政策》")) {
+          const agreeH = await page
+            .waitForFunction(
+              readCanvasCheck,
+              { type: "wideRgb", rgb: [73, 48, 100], tol: 6, span: 45, minimum: 200 },
+              { timeout: 10_000 },
+            )
+            .catch(() => null);
+          if (agreeH) {
+            const agreeP = await agreeH.jsonValue();
+            await agreeH.dispose();
+            if (agreeP && typeof agreeP.x === "number") {
+              await page.mouse.click(agreeP.x, agreeP.y, { delay: 80 });
+              await page
+                .waitForFunction(
+                  async () =>
+                    ((await window.testRuntime?.inspect?.())?.nodes ?? []).some(
+                      (n) => n.text === "已同意《用户协议》与《隐私政策》",
+                    ),
+                  undefined,
+                  { timeout: 4_000 },
+                )
+                .catch(() => {});
+            }
+          }
+        }
+        const enterH = await page
+          .waitForFunction(
+            readCanvasCheck,
+            { type: "wideRgb", rgb: [217, 38, 141], tol: 10, span: 45, minimum: 200 },
+            { timeout: 10_000 },
+          )
+          .catch(() => null);
+        if (enterH) {
+          const enterP = await enterH.jsonValue();
+          await enterH.dispose();
+          if (enterP && typeof enterP.x === "number") {
+            await page.mouse.click(enterP.x, enterP.y, { delay: 80 });
+            await waitForCanvasSettled(page, { minWaitMs: 500, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
+          }
+        }
       };
 
-      const recoverSystemUiIfNavigatedAway = async (tabIndex) => {
-        if (page.url().includes("/cn.lovappen.pocketfun/")) return false;
+      const recoverSystemUiIfNavigatedAway = async (tabIndex, forceReload = false) => {
+        if (!forceReload && page.url().includes("/cn.lovappen.pocketfun/")) return false;
         const r = await page.goto(`${origin}/cn.lovappen.pocketfun/`);
         if (!r?.ok()) return true;
         await page.waitForFunction(() => document.documentElement.dataset.ready === "true" && !!window.testRuntime);
@@ -1750,6 +3338,7 @@ async function main() {
         await page.waitForTimeout(350);
         await passOfflineLoginGateIfShown();
         const b = await canvas.boundingBox();
+        if (b) bounds = b;
         if (tabIndex > 0 && b) {
           const tx = 8 + ((tabIndex + 0.5) * (b.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x: tx, y: b.height - 27 } });
@@ -1759,9 +3348,10 @@ async function main() {
       };
 
       for (const tab of TAB_ROUTES) {
-        await recoverSystemUiIfNavigatedAway(tab.index);
+        const reloaded = await recoverSystemUiIfNavigatedAway(tab.index, needsSystemUiReload);
+        if (reloaded) needsSystemUiReload = false;
         const errorsBeforeTab = sysErrors;
-        if (tab.index > 0 && bounds) {
+        if (!reloaded && tab.index > 0 && bounds) {
           const x = 8 + ((tab.index + 0.5) * (bounds.width - 16)) / 5;
           await canvas.click({ delay: 80, position: { x, y: bounds.height - 27 } });
           await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
@@ -1788,14 +3378,18 @@ async function main() {
         shellMod.statesVisited++;
         if (!audit.passed) shellMod.errorCount += audit.issueCount;
 
-        // 1b. Explore secondary business domain pages via Canvas cluster scanning + inspect() text diff
+        // 1b. Explore root-tab interactive segments/sheets & secondary business domain pages
         const expectedForTab = TAB_EXPECTED_SCENES[tab.key] || [];
         const allExpectedDone = () => expectedForTab.every((k) => capturedSceneKeys.has(k));
         const rootSnap = await readVisibleTextSet(page);
+        let capturedOnTab = await exploreRootTabStates(tab, rootSnap);
+        if (needsSystemUiReload) {
+          const reloadedMidTab = await recoverSystemUiIfNavigatedAway(tab.index, true);
+          if (reloadedMidTab) needsSystemUiReload = false;
+        }
         const tabStartMs = Date.now();
         let scannedTotal = 0;
         let attempts = 0;
-        let capturedOnTab = 0;
         let scrollDelta = 0;
         let scrollMethod = "auto";
         let tabAborted = false;
@@ -1856,6 +3450,7 @@ async function main() {
                   const recovered = await returnToRootTab(page, bounds, tab, rootSnap.set);
                   if (!recovered || tab.key === "tab_universe") {
                     tabAborted = true;
+                    needsSystemUiReload = true;
                     break;
                   }
                   continue;
@@ -1864,6 +3459,23 @@ async function main() {
                 let matched = identifySecondaryScene(diff.added, afterClick.list);
                 if (matched?.hasWaveTerms) {
                   try {
+                    // Capture UGC Terms modal BEFORE dismissing it!
+                    if (
+                      !capturedSceneKeys.has("wave-square:wave_square_terms_modal") &&
+                      (listHasKeyword(afterClick.list, "用户生成内容使用条款") ||
+                        listHasKeyword(afterClick.list, "我已滑动阅读至底部"))
+                    ) {
+                      if (
+                        await recordSceneCapture(
+                          "wave-square",
+                          "wave_square_terms_modal",
+                          "波形广场 · UGC 使用条款门禁弹窗",
+                          sysErrors - secErrorsBefore,
+                        )
+                      ) {
+                        capturedOnTab++;
+                      }
+                    }
                     const accepted = await dismissWaveTermsModalIfPresent(page);
                     if (accepted) {
                       const postTerms = await readVisibleTextSet(page);
@@ -1889,6 +3501,7 @@ async function main() {
                 const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
                 if (!returned) {
                   tabAborted = true;
+                  needsSystemUiReload = true;
                   break;
                 }
               } catch {
@@ -1896,6 +3509,7 @@ async function main() {
                 const returned = await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => false);
                 if (!returned) {
                   tabAborted = true;
+                  needsSystemUiReload = true;
                   break;
                 }
               }
@@ -1907,6 +3521,56 @@ async function main() {
               await scrollCanvasVertical(page, bounds, -scrollDelta, scrollMethod);
             } catch {
               // Non-fatal
+            }
+          }
+          // Capture Square Tab "波形" header segment transition after Wave Square terms have been handled
+          if (tab.key === "tab_square" && !tabAborted && !capturedSceneKeys.has("tab-square:square_segment_wave")) {
+            try {
+              const bx = bounds?.x ?? 0;
+              const by = bounds?.y ?? 0;
+              for (const waveX of [96, 90, 104]) {
+                const errBefore = sysErrors;
+                await page.mouse.click(bx + waveX, by + 30, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(cur.list, "WAVE SQUARE") ||
+                  listHasKeyword(cur.list, "用户生成内容使用条款")
+                ) {
+                  if (
+                    !capturedSceneKeys.has("wave-square:wave_square_terms_modal") &&
+                    listHasKeyword(cur.list, "用户生成内容使用条款")
+                  ) {
+                    if (
+                      await recordSceneCapture(
+                        "wave-square",
+                        "wave_square_terms_modal",
+                        "波形广场 · UGC 使用条款门禁弹窗",
+                        sysErrors - errBefore,
+                      )
+                    ) {
+                      capturedOnTab++;
+                    }
+                  }
+                  await dismissWaveTermsModalIfPresent(page).catch(() => false);
+                  if (
+                    await recordSceneCapture(
+                      "tab-square",
+                      "square_segment_wave",
+                      "广场 Tab · 波形分段列表态",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    capturedOnTab++;
+                  }
+                  const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                  if (!returned) needsSystemUiReload = true;
+                  break;
+                }
+              }
+            } catch {
+              const returned = await returnToRootTab(page, bounds, tab, rootSnap.set).catch(() => false);
+              if (!returned) needsSystemUiReload = true;
             }
           }
           console.log(
