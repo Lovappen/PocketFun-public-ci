@@ -343,9 +343,9 @@ async function closeDialog(page, dialog, hasPageError, width, touch, deepLink) {
 
 async function playAndPause(page, dialog, mp4) {
   await dialog.getByRole("button", { name: "播放短视频", exact: true }).click();
-  const video = dialog.locator("video");
+  const video = dialog.locator("video[controls]");
   assert.equal(await video.evaluate(element => element.src), mp4);
-  await page.waitForFunction(() => document.querySelector("#arena-action-gallery video").currentTime > 0);
+  await page.waitForFunction(() => document.querySelector("#arena-action-gallery video[controls]").currentTime > 0);
   await video.evaluate(element => element.pause());
   assert.equal(await video.evaluate(element => element.paused), true);
 }
