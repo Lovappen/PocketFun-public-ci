@@ -300,6 +300,121 @@ function stageThree(outDir) {
   ], { input: archive, timeout: 20000 });
 }
 
+function enrichPageStateInventory(invMod, snapshots = [], { hasPagesData = false } = {}) {
+  if (!invMod || typeof invMod !== "object") return null;
+
+  const liveFrameByStateKey = new Map();
+  for (const snap of snapshots) {
+    const frames = snap?.frames || {};
+    for (const [stateKey, relPath] of Object.entries(frames)) {
+      if (typeof relPath !== "string" || !relPath) continue;
+      if (!liveFrameByStateKey.has(stateKey)) {
+        liveFrameByStateKey.set(stateKey, {
+          stateKey,
+          image: relPath,
+          snapshotId: snap.id || null,
+          snapshotLabel: snap.label || snap.id || null,
+          platform: snap.platform || null,
+          capturedAt: snap.capturedAt || null,
+          commit: snap.commit || null,
+        });
+      }
+    }
+  }
+
+  let requiredStateCount = 0;
+  let capturedStateCount = 0;
+  let missingP0Count = 0;
+  const liveCapturedStates = [];
+  const missingStates = [];
+  const pages = [];
+
+  for (const page of invMod.pages || []) {
+    let pageRequired = 0;
+    let pageCaptured = 0;
+    let pageMissingP0 = 0;
+    const states = [];
+
+    for (const st of page.requiredStates || []) {
+      const liveFrame = liveFrameByStateKey.get(st.stateKey) || null;
+      const liveCaptured = Boolean(liveFrame);
+      const captured = hasPagesData ? liveCaptured : (liveCaptured || Boolean(st.currentlyCaptured));
+
+      requiredStateCount++;
+      pageRequired++;
+      if (liveCaptured) liveCapturedStates.push(st.stateKey);
+      if (captured) {
+        capturedStateCount++;
+        pageCaptured++;
+      } else {
+        if (st.priority === "p0") {
+          missingP0Count++;
+          pageMissingP0++;
+        }
+        missingStates.push({
+          stateKey: st.stateKey,
+          label: st.label,
+          pageId: page.pageId,
+          pageTitle: page.title,
+          kind: page.kind,
+          priority: st.priority,
+        });
+      }
+
+      states.push({
+        stateKey: st.stateKey,
+        label: st.label,
+        priority: st.priority,
+        currentlyCaptured: Boolean(st.currentlyCaptured),
+        captured,
+        liveCaptured,
+        image: liveFrame ? liveFrame.image : null,
+        snapshotId: liveFrame ? liveFrame.snapshotId : null,
+        snapshotLabel: liveFrame ? liveFrame.snapshotLabel : null,
+        platform: liveFrame ? liveFrame.platform : null,
+        capturedAt: liveFrame ? liveFrame.capturedAt : null,
+        commit: liveFrame ? liveFrame.commit : null,
+      });
+    }
+
+    pages.push({
+      pageId: page.pageId,
+      title: page.title,
+      kind: page.kind,
+      funappParityTarget: page.funappParityTarget,
+      requiredStateCount: pageRequired,
+      capturedStateCount: pageCaptured,
+      missingP0Count: pageMissingP0,
+      states,
+    });
+  }
+
+  const missingStateCount = requiredStateCount - capturedStateCount;
+  const pageAlignmentPct = invMod.funappPageCount > 0
+    ? Math.min(100, Math.round((invMod.pocketfunPageCount / invMod.funappPageCount) * 100))
+    : 100;
+  const stateCoveragePct = requiredStateCount > 0
+    ? Math.round((capturedStateCount / requiredStateCount) * 100)
+    : 100;
+
+  return {
+    funappModule: invMod.funappModule,
+    funappPageCount: invMod.funappPageCount,
+    pocketfunPageCount: invMod.pocketfunPageCount,
+    pageAlignmentPct,
+    uiParityStatus: invMod.uiParityStatus,
+    parityGaps: Array.isArray(invMod.parityGaps) ? [...invMod.parityGaps] : [],
+    requiredStateCount,
+    capturedStateCount,
+    missingStateCount,
+    missingP0Count,
+    stateCoveragePct,
+    liveCapturedStates,
+    missingStates,
+    pages,
+  };
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const { repoRoot, pagesData, outDir } = opts;
@@ -358,8 +473,9 @@ function main() {
   mkdirSync(join(outDir, "data/modules"), { recursive: true });
   writeFileSync(join(outDir, "data/registry.json"), JSON.stringify(registry, null, 2) + "\n", "utf8");
   const inventorySrc = join(repoRoot, "data/page-state-inventory.json");
+  let inventory = null;
   if (existsSync(inventorySrc)) {
-    const inventory = readJson(inventorySrc);
+    inventory = readJson(inventorySrc);
     writeFileSync(join(outDir, "data/page-state-inventory.json"), JSON.stringify(inventory, null, 2) + "\n", "utf8");
   }
 
@@ -378,6 +494,12 @@ function main() {
   let gameCount = 0;
   let businessCount = 0;
   let latestExploration = null;
+  let totalFunAppPages = 0;
+  let totalPocketFunPages = 0;
+  let totalRequiredStates = 0;
+  let totalCapturedStates = 0;
+  let totalMissingP0States = 0;
+  const parityBreakdown = { aligned: 0, partial: 0, wireframe: 0 };
 
   const referencedMedia = new Set();
   let actionGallery;
@@ -421,6 +543,8 @@ function main() {
       writeFileSync(join(outDir, ARENA_SCENE_COMPARISON), JSON.stringify(config) + "\n");
     }
   }
+
+  const hasPagesData = Boolean(pagesData);
 
   for (const regEntry of registry.modules) {
     const baseModPath = join(repoRoot, "data/modules", `${regEntry.id}.json`);
@@ -468,6 +592,14 @@ function main() {
       );
     merged.screenshotStale = screenshotStale;
 
+    const invMod = inventory?.modules?.[regEntry.id] || null;
+    const pageStateInventory = invMod ? enrichPageStateInventory(invMod, merged.snapshots, { hasPagesData }) : null;
+    if (pageStateInventory) {
+      merged.pageStateInventory = pageStateInventory;
+    } else {
+      delete merged.pageStateInventory;
+    }
+
     writeFileSync(join(outDir, "data/modules", `${regEntry.id}.json`), JSON.stringify(merged, null, 2) + "\n", "utf8");
 
     // Generate clean dedicated page HTML for this module's route
@@ -499,6 +631,16 @@ function main() {
     if (merged.hasUi) {
       uiModuleCount++;
       if (merged.snapshots.length > 0 || gallery) uiModulesWithShots++;
+    }
+    if (pageStateInventory) {
+      totalFunAppPages += pageStateInventory.funappPageCount;
+      totalPocketFunPages += pageStateInventory.pocketfunPageCount;
+      totalRequiredStates += pageStateInventory.requiredStateCount;
+      totalCapturedStates += pageStateInventory.capturedStateCount;
+      totalMissingP0States += pageStateInventory.missingP0Count;
+      if (Object.hasOwn(parityBreakdown, pageStateInventory.uiParityStatus)) {
+        parityBreakdown[pageStateInventory.uiParityStatus]++;
+      }
     }
     totalScreenshots += shotsCount + (gallery?.imageCount ?? 0);
     checklistPassed += clPassed;
@@ -538,6 +680,17 @@ function main() {
       checklistTotal: cl.length,
       blockerCount: blockers.length,
       blockers,
+      ...(pageStateInventory && {
+        funappPageCount: pageStateInventory.funappPageCount,
+        pocketfunPageCount: pageStateInventory.pocketfunPageCount,
+        pageAlignmentPct: pageStateInventory.pageAlignmentPct,
+        requiredStateCount: pageStateInventory.requiredStateCount,
+        capturedStateCount: pageStateInventory.capturedStateCount,
+        missingStateCount: pageStateInventory.missingStateCount,
+        missingP0Count: pageStateInventory.missingP0Count,
+        stateCoveragePct: pageStateInventory.stateCoveragePct,
+        uiParityStatus: pageStateInventory.uiParityStatus,
+      }),
       platforms: (merged.platforms || []).map((p) => ({
         platform: p.platform,
         name: p.name || p.platform,
@@ -550,6 +703,14 @@ function main() {
   }
 
   pruneUnreferencedMedia(outDir, referencedMedia);
+
+  const totalMissingStates = totalRequiredStates - totalCapturedStates;
+  const pageAlignmentPct = totalFunAppPages > 0
+    ? Math.min(100, Math.round((totalPocketFunPages / totalFunAppPages) * 100))
+    : 100;
+  const stateCoveragePct = totalRequiredStates > 0
+    ? Math.round((totalCapturedStates / totalRequiredStates) * 100)
+    : 100;
 
   const overview = {
     schemaVersion: 1,
@@ -571,6 +732,15 @@ function main() {
       checklistPassed,
       checklistTotal,
       blockerCount,
+      totalFunAppPages,
+      totalPocketFunPages,
+      pageAlignmentPct,
+      totalRequiredStates,
+      totalCapturedStates,
+      totalMissingStates,
+      totalMissingP0States,
+      stateCoveragePct,
+      parityBreakdown,
     },
     modules: overviewModules,
   };
@@ -581,7 +751,7 @@ function main() {
   );
 }
 
-export { mergeModuleData, mergePlatforms, mergeSnapshots, reconcileArenaSnapshots };
+export { enrichPageStateInventory, mergeModuleData, mergePlatforms, mergeSnapshots, reconcileArenaSnapshots };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main();

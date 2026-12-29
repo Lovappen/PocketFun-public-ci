@@ -18,6 +18,21 @@ export const CATEGORY_META = {
   infra: { label: "底座与工程能力", order: 5 },
 };
 
+export const PARITY_META = {
+  aligned: { label: "已对齐", cls: "accepted" },
+  partial: { label: "部分对齐", cls: "warn" },
+  wireframe: { label: "线框", cls: "blocked" },
+};
+
+export const PAGE_KIND_META = {
+  root_tab: { label: "根 Tab" },
+  secondary_page: { label: "二级页面" },
+  sub_tab: { label: "子分段" },
+  modal_sheet: { label: "弹窗 / 抽屉" },
+  game_screen: { label: "游戏主界面" },
+  game_overlay: { label: "游戏浮层" },
+};
+
 export const METRIC_SPECS = [
   { key: "fps", label: "FPS", unit: "fps", decimals: 1, higherIsBetter: true, absFloor: 0.5, pctFloor: 5 },
   { key: "frameMsP50", label: "P50 帧耗时", unit: "ms", decimals: 1, higherIsBetter: false, absFloor: 0.5, pctFloor: 5 },
@@ -76,6 +91,11 @@ export function el(tag, attrs = {}, ...children) {
 export function statusBadge(status, customLabel) {
   const meta = STATUS_META[status] || { label: status || "未知", cls: "muted" };
   return el("span", { class: `badge ${meta.cls}` }, customLabel || meta.label);
+}
+
+export function parityBadge(status) {
+  const meta = PARITY_META[status] || { label: status || "未知", cls: "muted" };
+  return el("span", { class: `badge ${meta.cls}` }, meta.label);
 }
 
 export function isFiniteNum(v) {

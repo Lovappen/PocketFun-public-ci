@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeModuleData, reconcileArenaSnapshots } from "./assemble-site.mjs";
+import { enrichPageStateInventory, mergeModuleData, reconcileArenaSnapshots } from "./assemble-site.mjs";
 
 function snap(id, platform, capturedAt, extra = {}) {
   return {
@@ -128,4 +128,56 @@ test("reconcileArenaSnapshots breaks same-platform defaultLeft/defaultRight coll
   reconcileArenaSnapshots(mod);
   assert.equal(mod.defaultLeft, "ios-latest");
   assert.equal(mod.defaultRight, "macos-latest");
+});
+
+test("enrichPageStateInventory reconciles live frames, clamps pageAlignmentPct, and counts missing P0 states", () => {
+  const invMod = {
+    funappModule: "tryfun_mine",
+    funappPageCount: 3,
+    pocketfunPageCount: 5,
+    uiParityStatus: "aligned",
+    parityGaps: ["demo gap"],
+    pages: [
+      {
+        pageId: "page-a",
+        title: "页面 A",
+        kind: "secondary_page",
+        funappParityTarget: "PageA",
+        requiredStates: [
+          { stateKey: "state_home", label: "主页态", priority: "p0", currentlyCaptured: true },
+          { stateKey: "state_detail", label: "详情态", priority: "p0", currentlyCaptured: false },
+          { stateKey: "state_modal", label: "弹窗态", priority: "p1", currentlyCaptured: false },
+        ],
+      },
+    ],
+  };
+
+  const liveRes = enrichPageStateInventory(
+    invMod,
+    [
+      {
+        id: "web-latest",
+        platform: "web",
+        capturedAt: "2026-12-29T05:00:00Z",
+        commit: "abcdef12",
+        frames: { state_home: "media/demo/home.png", state_detail: "media/demo/detail.png" },
+      },
+    ],
+    { hasPagesData: true },
+  );
+
+  assert.equal(liveRes.pageAlignmentPct, 100);
+  assert.equal(liveRes.requiredStateCount, 3);
+  assert.equal(liveRes.capturedStateCount, 2);
+  assert.equal(liveRes.missingStateCount, 1);
+  assert.equal(liveRes.missingP0Count, 0);
+  assert.equal(liveRes.stateCoveragePct, 67);
+  assert.deepEqual(liveRes.liveCapturedStates, ["state_home", "state_detail"]);
+  assert.equal(liveRes.missingStates.length, 1);
+  assert.equal(liveRes.missingStates[0].stateKey, "state_modal");
+
+  const staticRes = enrichPageStateInventory(invMod, [], { hasPagesData: false });
+  assert.equal(staticRes.capturedStateCount, 1);
+  assert.equal(staticRes.missingP0Count, 1);
+  assert.equal(staticRes.liveCapturedStates.length, 0);
 });

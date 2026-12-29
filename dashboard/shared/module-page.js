@@ -12,6 +12,7 @@ import {
   statusBadge,
 } from "./nav.js";
 import { loadArenaGallery } from "./arena-gallery.js";
+import { mountPageStateMatrix } from "./page-state-matrix.js";
 import { mountVisualSection } from "./visual-compare.js";
 
 export const SAFE_MODULE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -186,6 +187,15 @@ export async function renderModuleView(rawId) {
     );
   }
 
+  let matrixCleanup = () => {};
+  if (mod.hasUi && mod.pageStateInventory) {
+    const matrix = mountPageStateMatrix(mod);
+    if (matrix) {
+      frag.append(matrix.section);
+      matrixCleanup = matrix.cleanup;
+    }
+  }
+
   if (mod.hasUi) {
     const visualHost = el("div", {});
     frag.append(
@@ -335,6 +345,6 @@ export async function renderModuleView(rawId) {
     title: `${mod.title} · PocketFun 项目验收 Dashboard`,
     shortTitle: mod.title,
     mount() { gallery?.mount(); },
-    cleanup() { gallery?.cleanup(); visualCleanup(); },
+    cleanup() { gallery?.cleanup(); matrixCleanup(); visualCleanup(); },
   };
 }
