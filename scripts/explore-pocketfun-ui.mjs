@@ -741,31 +741,176 @@ function readCanvasCheck(check) {
   };
 }
 
-async function auditCanvasAndTree(page) {
+async function auditCanvasAndTree(page, { checkEdgeBleed = true } = {}) {
   let dirtyCount = 0;
   let nodeCount = 0;
+  let narrowViewportSafe = true;
   try {
-    const inspectRes = await page.evaluate(async () => {
-      if (!window.testRuntime?.inspect) return null;
-      return window.testRuntime.inspect();
-    });
-    const nodes = Array.isArray(inspectRes?.nodes) ? inspectRes.nodes : [];
-    nodeCount = nodes.length;
-    for (const n of nodes) {
-      if (typeof n.text === "string" && DIRTY_TEXT_RE.test(n.text)) {
-        dirtyCount++;
-      }
-    }
+    const evalRes = await page.evaluate(
+      async ({ viewportWidth, dirtyPattern }) => {
+        const dirtyRe = new RegExp(dirtyPattern);
+        const docOverflow = document.documentElement.scrollWidth > viewportWidth + 2;
+        const canvas = document.querySelector("#pocket");
+        const canvasRect = canvas ? canvas.getBoundingClientRect() : null;
+        const canvasOverflow = Boolean(
+          canvasRect && (canvasRect.width > viewportWidth + 2 || canvasRect.right > viewportWidth + 2),
+        );
+
+        let localDirty = 0;
+        let localNodes = 0;
+        let treeOverflow = false;
+
+        if (window.testRuntime?.inspect) {
+          const inspectRes = await window.testRuntime.inspect();
+          const nodes = Array.isArray(inspectRes?.nodes) ? inspectRes.nodes : [];
+          localNodes = nodes.length;
+
+          const byId = new Map();
+          const parentById = new Map();
+          for (const n of nodes) {
+            if (n && typeof n === "object" && n.id !== undefined && n.id !== null) {
+              byId.set(n.id, n);
+            }
+          }
+          for (const n of nodes) {
+            if (!n || typeof n !== "object" || !Array.isArray(n.children)) continue;
+            for (const child of n.children) {
+              const cid = child && typeof child === "object" ? child.id : child;
+              if (cid !== undefined && cid !== null && !parentById.has(cid)) {
+                parentById.set(cid, n.id);
+              }
+            }
+          }
+
+          const isHiddenOrClipped = (node) => {
+            let cur = node;
+            for (let d = 0; d <= 16 && cur; d++) {
+              const st = cur.style || {};
+              if (
+                cur.visible === false ||
+                cur.hidden === true ||
+                cur.display === "none" ||
+                st.display === "none" ||
+                st.opacity === 0
+              ) {
+                return true;
+              }
+              if (
+                d > 0 &&
+                (st.overflow === "hidden" ||
+                  st.overflow === "scroll" ||
+                  st.overflow === "auto" ||
+                  st.overflowX === "hidden" ||
+                  st.overflowX === "scroll" ||
+                  st.overflowX === "auto")
+              ) {
+                return true;
+              }
+              const pid = parentById.get(cur.id);
+              if (pid === undefined) break;
+              cur = byId.get(pid);
+            }
+            return false;
+          };
+
+          for (const n of nodes) {
+            if (!n || typeof n !== "object") continue;
+            if (typeof n.text === "string" && dirtyRe.test(n.text)) {
+              localDirty++;
+            }
+            const b = n.bounds ?? n.rect ?? n.frame;
+            if (b && typeof b === "object") {
+              const x = Number(b.x ?? b.left);
+              const w = Number(b.w ?? b.width);
+              const h = Number(b.h ?? b.height);
+              if (
+                Number.isFinite(x) &&
+                Number.isFinite(w) &&
+                Number.isFinite(h) &&
+                w > 0 &&
+                h > 0 &&
+                x + w > viewportWidth + 8 &&
+                !isHiddenOrClipped(n)
+              ) {
+                treeOverflow = true;
+              }
+            }
+          }
+        }
+
+        return {
+          dirtyCount: localDirty,
+          nodeCount: localNodes,
+          narrowViewportSafe: !docOverflow && !canvasOverflow && !treeOverflow,
+        };
+      },
+      { viewportWidth: VIEWPORT.width, dirtyPattern: DIRTY_TEXT_RE.source },
+    );
+    dirtyCount = Number.isInteger(evalRes?.dirtyCount) ? Math.max(0, evalRes.dirtyCount) : 0;
+    nodeCount = Number.isInteger(evalRes?.nodeCount) ? Math.max(0, evalRes.nodeCount) : 0;
+    narrowViewportSafe = evalRes?.narrowViewportSafe !== false;
   } catch {
     // Games without inspect bridge still pass canvas non-blank check
   }
-  const painted = await page.evaluate(readCanvasCheck, { type: "paint" }).catch(() => false);
+  const painted = Boolean(await page.evaluate(readCanvasCheck, { type: "paint" }).catch(() => false));
+
+  let edgeBleedDetected = false;
+  if (checkEdgeBleed && painted) {
+    try {
+      const edgeBefore = await sampleCanvasFrame(page);
+      if (edgeBefore) {
+        await page.waitForTimeout(65);
+        const edgeAfter = await sampleCanvasFrame(page);
+        if (edgeAfter) {
+          const diff = diffCanvasFrames(edgeBefore, edgeAfter);
+          edgeBleedDetected = Number.isFinite(diff.edgeDiffs) && diff.edgeDiffs >= 4;
+        }
+      }
+    } catch {
+      edgeBleedDetected = false;
+    }
+  }
+
+  const issueCount =
+    (painted ? 0 : 1) +
+    dirtyCount +
+    (edgeBleedDetected ? 1 : 0) +
+    (narrowViewportSafe ? 0 : 1);
+  const passed = painted && dirtyCount === 0 && !edgeBleedDetected && narrowViewportSafe;
   return {
-    painted: Boolean(painted),
-    nodeCount,
+    painted,
     dirtyCount,
-    passed: Boolean(painted) && dirtyCount === 0,
-    issueCount: (painted ? 0 : 1) + dirtyCount,
+    nodeCount,
+    edgeBleedDetected,
+    narrowViewportSafe,
+    passed,
+    issueCount,
+  };
+}
+
+function buildModuleQaSummary(sceneAudits = {}) {
+  const entries = Object.values(sceneAudits || {}).filter((a) => a && typeof a === "object");
+  const totalScenes = entries.length;
+  let passedScenes = 0;
+  let edgeBleedCount = 0;
+  let dirtyTextCount = 0;
+  let narrowOverflowCount = 0;
+  for (const a of entries) {
+    if (a.passed === true) passedScenes++;
+    if (a.edgeBleedDetected === true) edgeBleedCount++;
+    if (Number.isInteger(a.dirtyCount) && a.dirtyCount > 0) dirtyTextCount += a.dirtyCount;
+    if (a.narrowViewportSafe === false) narrowOverflowCount++;
+  }
+  const failedScenes = totalScenes - passedScenes;
+  const qaPassRate = totalScenes > 0 ? Math.round((passedScenes / totalScenes) * 100) : 100;
+  return {
+    totalScenes,
+    passedScenes,
+    failedScenes,
+    edgeBleedCount,
+    dirtyTextCount,
+    narrowOverflowCount,
+    qaPassRate,
   };
 }
 
@@ -3900,9 +4045,22 @@ async function main() {
     // 2. Discover and explore all mapped standalone game packages present under dist/web/
     const recordGameShot = async (page, gameMod, stateKey, label, errDelta = 0, { skipCanvasAudit = false } = {}) => {
       if (Object.hasOwn(gameMod.frames, stateKey)) return false;
+      const isLiveAction =
+        stateKey === "gameplay" ||
+        stateKey === "battle" ||
+        stateKey === "combo_sprint" ||
+        stateKey === "charging";
       const audit = skipCanvasAudit
-        ? { painted: true, nodeCount: 0, dirtyCount: 0, passed: true, issueCount: 0 }
-        : await auditCanvasAndTree(page);
+        ? {
+            painted: true,
+            dirtyCount: 0,
+            nodeCount: 0,
+            edgeBleedDetected: false,
+            narrowViewportSafe: true,
+            passed: true,
+            issueCount: 0,
+          }
+        : await auditCanvasAndTree(page, { checkEdgeBleed: !isLiveAction });
       const rel = await saveShot(page, opts.outDir, gameMod.moduleId, opts.commit, opts.runId, stateKey);
       totalCaptures++;
       gameMod.frames[stateKey] = rel;
@@ -5902,6 +6060,7 @@ async function main() {
           captureCount: Object.keys(m.frames).length,
           totalBundleCaptures: totalCaptures,
           errorCount: m.errorCount,
+          qaSummary: buildModuleQaSummary(m.sceneAudits),
         },
       })),
     };

@@ -42,6 +42,17 @@ export function mountPageStateMatrix(mod) {
   const gate = resolveAnimationGate(mod);
   let activeFilter = "all";
 
+  // Pre-index per-state scene audits from snapshots for incremental in-place badge updates
+  const auditByStateKey = new Map();
+  for (const snap of mod.snapshots || []) {
+    if (!snap?.sceneAudits || typeof snap.sceneAudits !== "object") continue;
+    for (const [k, a] of Object.entries(snap.sceneAudits)) {
+      if (!auditByStateKey.has(k) && a && typeof a === "object") {
+        auditByStateKey.set(k, a);
+      }
+    }
+  }
+
   // Single lightweight native <dialog> lightbox scoped to this section
   const lbImg = el("img", { alt: "" });
   const lbTitle = el("strong", {});
@@ -130,6 +141,10 @@ export function mountPageStateMatrix(mod) {
     );
 
     const captionMeta = el("div", { class: "psm-preview-meta mono" }, "");
+    const auditBleedEl = el("span", { class: "badge muted" }, "");
+    const auditViewportEl = el("span", { class: "badge muted" }, "");
+    const auditDirtyEl = el("span", { class: "badge muted" }, "");
+    const auditStrip = el("div", { class: "psm-audit-row", hidden: "" }, auditBleedEl, auditViewportEl, auditDirtyEl);
     const previewPanel = el(
       "div",
       { class: "psm-preview-panel" },
@@ -141,6 +156,7 @@ export function mountPageStateMatrix(mod) {
       ),
       previewImgWrap,
       missingPlaceholder,
+      auditStrip,
       captionMeta,
     );
 
@@ -196,6 +212,36 @@ export function mountPageStateMatrix(mod) {
           missingDescEl.textContent = `该状态尚未纳入自动探索截图流，需在后续全状态探索中补齐「${st.label}」。`;
           captionMeta.textContent = `${st.stateKey} · 目标页面 ${page.funappParityTarget}`;
         }
+      }
+
+      const audit = auditByStateKey.get(st.stateKey);
+      if (audit) {
+        auditStrip.hidden = false;
+        if (audit.edgeBleedDetected === true) {
+          auditBleedEl.className = "badge blocked";
+          auditBleedEl.textContent = "左边缘残影";
+        } else if (audit.edgeBleedDetected === false) {
+          auditBleedEl.className = "badge accepted";
+          auditBleedEl.textContent = "转场平稳";
+        } else {
+          auditBleedEl.className = "badge muted";
+          auditBleedEl.textContent = "转场未测";
+        }
+        if (audit.narrowViewportSafe === false) {
+          auditViewportEl.className = "badge blocked";
+          auditViewportEl.textContent = "390px 溢出";
+        } else if (audit.narrowViewportSafe === true) {
+          auditViewportEl.className = "badge accepted";
+          auditViewportEl.textContent = "390px 安全";
+        } else {
+          auditViewportEl.className = "badge muted";
+          auditViewportEl.textContent = "视口未测";
+        }
+        const dirty = Number.isInteger(audit.dirtyCount) ? audit.dirtyCount : 0;
+        auditDirtyEl.className = `badge ${dirty > 0 ? "blocked" : "accepted"}`;
+        auditDirtyEl.textContent = dirty > 0 ? `脏文本 ${dirty}` : "零脏文本";
+      } else {
+        auditStrip.hidden = true;
       }
     }
 

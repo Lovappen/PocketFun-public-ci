@@ -6,6 +6,7 @@ import {
   fetchJson,
   fmtMetricVal,
   fmtTime,
+  gradeBadge,
   isFiniteNum,
   isMeasuredMetric,
   resolveSitePath,
@@ -96,6 +97,7 @@ export async function renderModuleView(rawId) {
             { class: "hero-title" },
             mod.title,
             statusBadge(mod.status),
+            mod.qaGate ? gradeBadge(mod.qaGate.readinessGrade, `QA ${mod.qaGate.readinessGrade}`) : null,
             mod.hasUi ? el("span", { class: `badge ${fresh.state === "fresh" ? "accepted" : (mod.status === "not_started" ? "muted" : "warn")}` }, mod.status === "not_started" && fresh.state !== "fresh" ? "待启动" : freshnessLabel) : el("span", { class: "badge purple" }, "非 UI 底座模块"),
           ),
           el("p", { class: "hero-desc" }, (arena ? mod.summary || mod.description : mod.description || mod.summary) || ""),
@@ -161,6 +163,67 @@ export async function renderModuleView(rawId) {
         ),
       );
     }
+  }
+
+  if (mod.qaGate) {
+    const qg = mod.qaGate;
+    const hasAudits = qg.auditedScenes > 0;
+    frag.append(
+      el(
+        "section",
+        { class: "section-card qa-gate-card", id: "sec-module-qa-gate" },
+        el(
+          "div",
+          { class: "section-head" },
+          el(
+            "div",
+            { class: "inline-row" },
+            el("h2", { class: "section-title" }, "模块 QA 门禁与视觉体检评分"),
+            gradeBadge(qg.readinessGrade),
+          ),
+          el(
+            "div",
+            { class: "qa-defect-strip" },
+            el("span", { class: `badge ${!hasAudits ? "muted" : (qg.edgeBleedCount === 0 ? "accepted" : "blocked")}` }, !hasAudits ? "转场未检" : (qg.edgeBleedCount === 0 ? "转场无残影" : `转场残影 ${qg.edgeBleedCount}`)),
+            el("span", { class: `badge ${!hasAudits ? "muted" : (qg.narrowOverflowCount === 0 ? "accepted" : "blocked")}` }, !hasAudits ? "窄屏未检" : (qg.narrowOverflowCount === 0 ? "390px 零溢出" : `窄屏溢出 ${qg.narrowOverflowCount}`)),
+            el("span", { class: `badge ${!hasAudits ? "muted" : (qg.dirtyTextCount === 0 ? "accepted" : "blocked")}` }, !hasAudits ? "脏文本未检" : (qg.dirtyTextCount === 0 ? "零脏文本" : `脏文本 ${qg.dirtyTextCount}`)),
+          ),
+        ),
+        el(
+          "div",
+          { class: "kpi-grid", style: { marginBottom: "0" } },
+          el(
+            "div",
+            { class: "kpi-card" },
+            el("span", { class: "kpi-label" }, "P0 核心状态覆盖"),
+            el("div", { class: "kpi-value" }, `${qg.p0CoveragePct}%`),
+            el("div", { class: "progress-track" }, el("div", { class: `progress-fill${qg.p0CoveragePct < 80 ? " warn" : ""}`, style: { width: `${qg.p0CoveragePct}%` } })),
+            el("span", { class: "kpi-sub" }, `已采 ${qg.p0CapturedCount} / ${qg.p0RequiredCount} · 缺 P0 ${qg.missingP0Count}`),
+          ),
+          el(
+            "div",
+            { class: "kpi-card" },
+            el("span", { class: "kpi-label" }, "全状态覆盖 / 页面对齐"),
+            el("div", { class: "kpi-value" }, `${qg.stateCoveragePct}% / ${qg.pageAlignmentPct}%`),
+            el("span", { class: "kpi-sub" }, "状态截图覆盖率 · FunApp 页面对齐率"),
+          ),
+          el(
+            "div",
+            { class: "kpi-card" },
+            el("span", { class: "kpi-label" }, "视觉 QA 通过率"),
+            el("div", { class: "kpi-value" }, qg.visualQaPassRate === null ? "待实图" : `${qg.visualQaPassRate}%`),
+            el("span", { class: "kpi-sub" }, hasAudits ? `通过 ${qg.passedScenes} / ${qg.auditedScenes} 态` : "首次自动探索后产出"),
+          ),
+          el(
+            "div",
+            { class: "kpi-card" },
+            el("span", { class: "kpi-label" }, "探索错误计数"),
+            el("div", { class: "kpi-value", style: { color: qg.errorCount === 0 ? "var(--green)" : "var(--red)" } }, String(qg.errorCount)),
+            el("span", { class: "kpi-sub" }, qg.errorCount === 0 ? "零报错门禁通过" : "请排查控制台/渲染异常"),
+          ),
+        ),
+      ),
+    );
   }
 
   if (mod.exploration) {

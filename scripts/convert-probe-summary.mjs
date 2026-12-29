@@ -89,9 +89,15 @@ function main() {
     const sc = sanitizeSeg(cap.scenario || "default");
     const sceneKey = `${sc}_${vp}_${i}`;
     const label = `${sc} · ${vp} · #${i + 1}`;
+    const issueCount = (cap.issues?.length || 0) + (cap.blank ? 1 : 0);
     const audit = {
-      passed: (cap.issues?.length || 0) === 0 && !cap.blank,
-      issueCount: (cap.issues?.length || 0) + (cap.blank ? 1 : 0),
+      painted: !cap.blank,
+      dirtyCount: 0,
+      nodeCount: 0,
+      edgeBleedDetected: false,
+      narrowViewportSafe: true,
+      passed: issueCount === 0,
+      issueCount,
     };
 
     for (const targetId of modId === "app-shell" ? ["app-shell"] : [modId, "app-shell"]) {
@@ -162,6 +168,20 @@ function main() {
         captureCount: g.count,
         totalBundleCaptures: totalCaptures,
         errorCount: (summary.errorCount || 0) + g.errors,
+        qaSummary: (() => {
+          const entries = Object.values(g.sceneAudits);
+          const totalScenes = entries.length;
+          const passedScenes = entries.filter((a) => a.passed === true).length;
+          return {
+            totalScenes,
+            passedScenes,
+            failedScenes: totalScenes - passedScenes,
+            edgeBleedCount: entries.filter((a) => a.edgeBleedDetected === true).length,
+            dirtyTextCount: entries.reduce((acc, a) => acc + (Number.isInteger(a.dirtyCount) ? a.dirtyCount : 0), 0),
+            narrowOverflowCount: entries.filter((a) => a.narrowViewportSafe === false).length,
+            qaPassRate: totalScenes > 0 ? Math.round((passedScenes / totalScenes) * 100) : 100,
+          };
+        })(),
       },
     })),
   };

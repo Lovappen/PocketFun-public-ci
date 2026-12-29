@@ -24,6 +24,13 @@ export const PARITY_META = {
   wireframe: { label: "线框", cls: "blocked" },
 };
 
+export const GRADE_META = {
+  A: { label: "A 级 · 可发布", cls: "grade-a" },
+  B: { label: "B 级 · 接近就绪", cls: "grade-b" },
+  C: { label: "C 级 · 持续补齐", cls: "grade-c" },
+  D: { label: "D 级 · 高缺口", cls: "grade-d" },
+};
+
 export const PAGE_KIND_META = {
   root_tab: { label: "根 Tab" },
   secondary_page: { label: "二级页面" },
@@ -96,6 +103,12 @@ export function statusBadge(status, customLabel) {
 export function parityBadge(status) {
   const meta = PARITY_META[status] || { label: status || "未知", cls: "muted" };
   return el("span", { class: `badge ${meta.cls}` }, meta.label);
+}
+
+export function gradeBadge(grade, customLabel) {
+  const key = typeof grade === "string" ? grade.toUpperCase() : "";
+  const meta = GRADE_META[key] || { label: grade || "—", cls: "muted" };
+  return el("span", { class: `badge qa-grade-badge ${meta.cls}` }, customLabel || meta.label);
 }
 
 export function isFiniteNum(v) {
