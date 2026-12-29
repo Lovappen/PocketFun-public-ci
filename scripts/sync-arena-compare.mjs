@@ -235,11 +235,11 @@ const HOST_PROFILES = {
   },
   "windows-d3d11": {
     platform: "windows",
-    renderer: "DX12 GPU",
+    renderer: "D3D11 GPU",
     gpuAccelerated: true,
-    environment: "GitHub windows-2022 · Windows Desktop (D3D11/DX12)",
-    hostDisplay: "Windows Desktop · D3D11/DX12 GPU",
-    labelPrefix: "Windows 桌面端 D3D GPU",
+    environment: "GitHub windows-2022 · Windows Desktop (D3D11)",
+    hostDisplay: "Windows Desktop · D3D11 GPU",
+    labelPrefix: "Windows 桌面端 D3D11 GPU",
   },
   "windows-opengl": {
     platform: "windows",
