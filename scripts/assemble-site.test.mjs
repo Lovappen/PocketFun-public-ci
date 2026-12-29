@@ -1,0 +1,131 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mergeModuleData, reconcileArenaSnapshots } from "./assemble-site.mjs";
+
+function snap(id, platform, capturedAt, extra = {}) {
+  return {
+    id,
+    platform,
+    capturedAt,
+    commit: extra.commit ?? "67573060d2ef",
+    runId: extra.runId ?? "52439841948",
+    renderer: extra.renderer ?? "Metal GPU",
+    gpuAccelerated: extra.gpuAccelerated ?? true,
+    environment: extra.environment ?? "GitHub macos-15",
+    frames: {
+      scene1: `media/arena-3d/${id}-1.png`,
+      scene2: `media/arena-3d/${id}-2.png`,
+    },
+    ...(extra.metrics ? { metrics: extra.metrics } : {}),
+  };
+}
+
+test("newer baseMod platforms and defaults are not rolled back by stale pages-data", () => {
+  const baseMod = {
+    id: "arena-3d",
+    updatedAt: "2026-12-29T03:30:00Z",
+    defaultLeft: "web-67573060",
+    defaultRight: "ios-67573060",
+    platforms: [
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-67573060" },
+      { platform: "ios", name: "iOS", status: "ready", latestSnapshotId: "ios-67573060" },
+      { platform: "windows", name: "Windows", status: "ready", latestSnapshotId: "windows-67573060" },
+      { platform: "macos", name: "macOS", status: "ready", latestSnapshotId: "macos-67573060" },
+    ],
+    snapshots: [
+      snap("web-67573060", "web", "2026-12-29T03:20:00Z", { renderer: "WebGL2", gpuAccelerated: false }),
+      snap("ios-67573060", "ios", "2026-12-29T03:20:00Z", { renderer: "Metal GPU", gpuAccelerated: true }),
+      snap("windows-67573060", "windows", "2026-12-29T01:56:45Z", { renderer: "D3D11 GPU", gpuAccelerated: true }),
+      snap("macos-67573060", "macos", "2026-12-29T02:39:54Z", { renderer: "Metal GPU", gpuAccelerated: true }),
+    ],
+  };
+
+  const staleDynMod = {
+    id: "arena-3d",
+    updatedAt: "2026-12-28T11:20:15Z",
+    defaultLeft: "ios-08c8ed39-old",
+    defaultRight: "ios-sim-09ffccba",
+    platforms: [
+      { platform: "ios", name: "iOS", status: "ready", latestSnapshotId: "ios-08c8ed39-old" },
+      { platform: "windows", name: "Windows", status: "ready", latestSnapshotId: "windows-aff60fc5-old" },
+      { platform: "macos", name: "macOS", status: "ready", latestSnapshotId: "macos-aff60fc5-old" },
+    ],
+    snapshots: [
+      snap("ios-08c8ed39-old", "ios", "2026-12-28T11:20:15Z", { commit: "08c8ed3998ce", renderer: "Metal GPU", gpuAccelerated: true }),
+      snap("ios-sim-09ffccba", "ios", "2026-12-25T14:35:06Z", { commit: "09ffccba9b22", renderer: "ThreeRT 软光栅", gpuAccelerated: false }),
+      snap("windows-aff60fc5-old", "windows", "2026-12-28T05:49:10Z", { commit: "aff60fc594be", renderer: "DX12 GPU", gpuAccelerated: true }),
+      snap("macos-aff60fc5-old", "macos", "2026-12-28T05:49:10Z", { commit: "aff60fc594be", renderer: "Metal GPU", gpuAccelerated: true }),
+    ],
+  };
+
+  const merged = mergeModuleData(baseMod, staleDynMod);
+  reconcileArenaSnapshots(merged);
+
+  const byPlat = Object.fromEntries(merged.platforms.map(p => [p.platform, p]));
+  assert.equal(byPlat.windows.latestSnapshotId, "windows-67573060");
+  assert.equal(byPlat.windows.renderer, "D3D11 GPU");
+  assert.equal(byPlat.macos.latestSnapshotId, "macos-67573060");
+  assert.equal(byPlat.ios.latestSnapshotId, "ios-67573060");
+  assert.equal(byPlat.web.latestSnapshotId, "web-67573060");
+  assert.equal(merged.defaultLeft, "web-67573060");
+  assert.equal(merged.defaultRight, "ios-67573060");
+});
+
+test("newer dynamic platform snapshot still upgrades older baseMod platform", () => {
+  const baseMod = {
+    id: "arena-3d",
+    updatedAt: "2026-12-28T10:00:00Z",
+    defaultLeft: "web-old",
+    defaultRight: "ios-old",
+    platforms: [
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-old" },
+      { platform: "ios", name: "iOS", status: "ready", latestSnapshotId: "ios-old" },
+    ],
+    snapshots: [
+      snap("web-old", "web", "2026-12-28T05:00:00Z", { renderer: "WebGL2", gpuAccelerated: false }),
+      snap("ios-old", "ios", "2026-12-28T08:00:00Z", { renderer: "ThreeRT 软光栅", gpuAccelerated: false }),
+    ],
+  };
+
+  const newerDynMod = {
+    id: "arena-3d",
+    updatedAt: "2026-12-28T12:00:00Z",
+    platforms: [
+      { platform: "ios", name: "iOS", status: "ready", latestSnapshotId: "ios-new-metal" },
+    ],
+    snapshots: [
+      snap("ios-new-metal", "ios", "2026-12-28T11:20:15Z", { renderer: "Metal GPU", gpuAccelerated: true }),
+    ],
+  };
+
+  const merged = mergeModuleData(baseMod, newerDynMod);
+  reconcileArenaSnapshots(merged);
+
+  const byPlat = Object.fromEntries(merged.platforms.map(p => [p.platform, p]));
+  assert.equal(byPlat.ios.latestSnapshotId, "ios-new-metal");
+  assert.equal(byPlat.ios.renderer, "Metal GPU");
+  assert.equal(byPlat.web.latestSnapshotId, "web-old");
+});
+
+test("reconcileArenaSnapshots breaks same-platform defaultLeft/defaultRight collision", () => {
+  const mod = {
+    id: "arena-3d",
+    defaultLeft: "ios-latest",
+    defaultRight: "ios-older",
+    platforms: [
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-latest" },
+      { platform: "ios", name: "iOS", status: "ready", latestSnapshotId: "ios-latest" },
+      { platform: "macos", name: "macOS", status: "ready", latestSnapshotId: "macos-latest" },
+    ],
+    snapshots: [
+      snap("ios-latest", "ios", "2026-12-29T03:00:00Z", { renderer: "Metal GPU", gpuAccelerated: true }),
+      snap("macos-latest", "macos", "2026-12-29T02:50:00Z", { renderer: "Metal GPU", gpuAccelerated: true }),
+      snap("web-latest", "web", "2026-12-29T02:40:00Z", { renderer: "WebGL2", gpuAccelerated: false }),
+      snap("ios-older", "ios", "2026-12-25T14:35:06Z", { renderer: "ThreeRT 软光栅", gpuAccelerated: false }),
+    ],
+  };
+
+  reconcileArenaSnapshots(mod);
+  assert.equal(mod.defaultLeft, "ios-latest");
+  assert.equal(mod.defaultRight, "macos-latest");
+});

@@ -883,7 +883,9 @@ function main() {
     .filter(s => !replacedIds.has(s.id) && !replacedKeys.has(`${inferSnapshotPlatform(s)}:${s.commit}`))
     .map(s => ({ ...inferStructuredFields(s), ...s }));
 
-  const mergedSnapshots = [...newSnapshots, ...remaining];
+  const mergedSnapshots = [...newSnapshots, ...remaining].sort((a, b) =>
+    String(b.capturedAt || "").localeCompare(String(a.capturedAt || "")),
+  );
   const platformsCatalog = buildPlatformsCatalog(mergedSnapshots);
   const sha8 = target.sha12.slice(0, 8);
   const allReadyPlatforms = platformsCatalog.filter(p => p.status === "ready");
@@ -893,14 +895,23 @@ function main() {
     ? `；待接入/待采集平台（${allPendingPlatforms.map(p => `${p.name}：${p.statusLabel}`).join("、")}）已标记占位`
     : "";
 
+  const latestSnaps = allReadyPlatforms
+    .map(p => mergedSnapshots.find(s => s.id === p.latestSnapshotId))
+    .filter(Boolean);
   const leftCandidate =
-    mergedSnapshots.find(s => inferSnapshotPlatform(s) === "web") ??
+    latestSnaps.find(s => inferSnapshotPlatform(s) === "web") ??
     newSnapshots[0] ??
+    latestSnaps[0] ??
     mergedSnapshots[0];
+  const leftPlatform = leftCandidate ? inferSnapshotPlatform(leftCandidate) : null;
+  const rightPool = latestSnaps.filter(
+    s => s.id !== leftCandidate?.id && inferSnapshotPlatform(s) !== leftPlatform,
+  );
   const rightCandidate =
-    mergedSnapshots.find(s => s.id !== leftCandidate?.id && inferSnapshotPlatform(s) === "ios" && inferStructuredFields(s).gpuAccelerated) ??
-    mergedSnapshots.find(s => s.id !== leftCandidate?.id && inferSnapshotPlatform(s) === "macos" && inferStructuredFields(s).gpuAccelerated) ??
-    mergedSnapshots.find(s => s.id !== leftCandidate?.id && inferStructuredFields(s).gpuAccelerated) ??
+    rightPool.find(s => inferSnapshotPlatform(s) === "ios" && inferStructuredFields(s).gpuAccelerated) ??
+    rightPool.find(s => inferSnapshotPlatform(s) === "macos" && inferStructuredFields(s).gpuAccelerated) ??
+    rightPool.find(s => inferStructuredFields(s).gpuAccelerated) ??
+    rightPool[0] ??
     newSnapshots.find(s => s.id !== leftCandidate?.id) ??
     mergedSnapshots.find(s => s.id !== leftCandidate?.id) ??
     leftCandidate;

@@ -15,7 +15,7 @@
 
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
@@ -61,13 +61,35 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-function mergePlatforms(basePlatforms = [], dynPlatforms = []) {
+function mergePlatforms(basePlatforms = [], dynPlatforms = [], snapById = new Map(), dynIsNewer = true) {
   if (!dynPlatforms.length) return basePlatforms;
   const map = new Map();
   for (const p of basePlatforms) map.set(p.platform, { ...p });
   for (const p of dynPlatforms) {
-    const prev = map.get(p.platform) || {};
-    map.set(p.platform, { ...prev, ...p });
+    const prev = map.get(p.platform);
+    if (!prev) {
+      map.set(p.platform, { ...p });
+      continue;
+    }
+    const prevSnap = prev.latestSnapshotId ? snapById.get(prev.latestSnapshotId) : null;
+    const nextSnap = p.latestSnapshotId ? snapById.get(p.latestSnapshotId) : null;
+    if (prevSnap && nextSnap) {
+      const prevTime = String(prevSnap.capturedAt || "");
+      const nextTime = String(nextSnap.capturedAt || "");
+      if (prevTime > nextTime) {
+        map.set(p.platform, { ...p, ...prev });
+      } else if (nextTime > prevTime) {
+        map.set(p.platform, { ...prev, ...p });
+      } else {
+        map.set(p.platform, dynIsNewer ? { ...prev, ...p } : { ...p, ...prev });
+      }
+    } else if (prevSnap && !nextSnap) {
+      map.set(p.platform, { ...p, ...prev });
+    } else if (!prevSnap && nextSnap) {
+      map.set(p.platform, { ...prev, ...p });
+    } else {
+      map.set(p.platform, dynIsNewer ? { ...prev, ...p } : { ...p, ...prev });
+    }
   }
   return [...map.values()];
 }
@@ -75,7 +97,7 @@ function mergePlatforms(basePlatforms = [], dynPlatforms = []) {
 function mergeSnapshots(baseSnaps = [], dynSnaps = []) {
   if (!dynSnaps.length) return baseSnaps;
   const byId = new Map();
-  // Dynamic (newer CI) snapshots take precedence
+  // Dynamic (newer CI) snapshots take precedence on identical IDs
   for (const s of dynSnaps) byId.set(s.id, s);
   for (const s of baseSnaps) {
     if (!byId.has(s.id)) byId.set(s.id, s);
@@ -88,17 +110,19 @@ function mergeModuleData(baseMod, dynMod) {
   if (baseMod.id === "arena-3d" && baseMod.description) merged.summary = baseMod.description;
   if (!dynMod) return merged;
 
-  // Merge snapshots & platforms dynamically produced by CI
+  const dynIsNewer = !baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt);
+
+  // Merge snapshots & platforms dynamically produced by CI, preferring newer capturedAt per platform
   merged.snapshots = mergeSnapshots(baseMod.snapshots || [], dynMod.snapshots || []);
-  merged.platforms = mergePlatforms(baseMod.platforms || [], dynMod.platforms || []);
+  const snapById = new Map(merged.snapshots.map(s => [s.id, s]));
+  merged.platforms = mergePlatforms(baseMod.platforms || [], dynMod.platforms || [], snapById, dynIsNewer);
 
   if (dynMod.sceneLabels && typeof dynMod.sceneLabels === "object") {
     merged.sceneLabels = { ...(baseMod.sceneLabels || {}), ...dynMod.sceneLabels };
   }
   if (dynMod.exploration) merged.exploration = dynMod.exploration;
-  if (dynMod.defaultLeft) merged.defaultLeft = dynMod.defaultLeft;
-  if (dynMod.defaultRight) merged.defaultRight = dynMod.defaultRight;
-  const dynIsNewer = !baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt);
+  if (dynMod.defaultLeft && (dynIsNewer || !baseMod.defaultLeft)) merged.defaultLeft = dynMod.defaultLeft;
+  if (dynMod.defaultRight && (dynIsNewer || !baseMod.defaultRight)) merged.defaultRight = dynMod.defaultRight;
   if (dynIsNewer) {
     for (const key of ["banner", "latestCommit", "latestRunId"]) {
       if (dynMod[key]) merged[key] = dynMod[key];
@@ -132,7 +156,12 @@ function reconcileArenaSnapshots(mod) {
   const snapshots = mod.snapshots;
   mod.platforms = (mod.platforms ?? []).map(platform => {
     const matches = snapshots.filter(snapshot => snapshot.platform === platform.platform);
-    const snapshot = matches.find(item => item.id === platform.latestSnapshotId) ?? matches[0];
+    const pinned = matches.find(item => item.id === platform.latestSnapshotId);
+    const newest = matches[0];
+    const snapshot =
+      pinned && newest && String(newest.capturedAt || "") > String(pinned.capturedAt || "")
+        ? newest
+        : (pinned ?? newest);
     if (snapshot) {
       return {
         ...platform,
@@ -161,12 +190,31 @@ function reconcileArenaSnapshots(mod) {
     };
   });
 
+  const readyLatest = (mod.platforms ?? [])
+    .filter(p => p.status === "ready" && p.latestSnapshotId)
+    .map(p => snapshots.find(s => s.id === p.latestSnapshotId))
+    .filter(Boolean);
+
   if (!snapshots.some(snapshot => snapshot.id === mod.defaultLeft)) {
-    mod.defaultLeft = (snapshots.find(snapshot => snapshot.platform === "web") ?? snapshots[0])?.id ?? null;
+    mod.defaultLeft = (readyLatest.find(s => s.platform === "web") ?? snapshots.find(s => s.platform === "web") ?? snapshots[0])?.id ?? null;
   }
-  if (!snapshots.some(snapshot => snapshot.id === mod.defaultRight && snapshot.id !== mod.defaultLeft)) {
-    const others = snapshots.filter(snapshot => snapshot.id !== mod.defaultLeft);
-    mod.defaultRight = (others.find(snapshot => snapshot.platform !== "web") ?? others[0])?.id ?? null;
+  const leftSnap = snapshots.find(snapshot => snapshot.id === mod.defaultLeft);
+  const rightSnap = snapshots.find(snapshot => snapshot.id === mod.defaultRight);
+  const samePlatformCollision = Boolean(
+    leftSnap && rightSnap && leftSnap.platform === rightSnap.platform &&
+    readyLatest.some(s => s.platform !== leftSnap.platform),
+  );
+  if (!rightSnap || rightSnap.id === mod.defaultLeft || samePlatformCollision) {
+    const others = readyLatest.filter(s => s.id !== mod.defaultLeft && s.platform !== leftSnap?.platform);
+    const fallbackOthers = snapshots.filter(s => s.id !== mod.defaultLeft);
+    mod.defaultRight = (
+      others.find(s => s.platform === "ios" && s.gpuAccelerated) ??
+      others.find(s => s.platform === "macos" && s.gpuAccelerated) ??
+      others.find(s => s.gpuAccelerated) ??
+      others[0] ??
+      fallbackOthers.find(s => s.platform !== leftSnap?.platform) ??
+      fallbackOthers[0]
+    )?.id ?? null;
   }
 }
 
@@ -528,4 +576,8 @@ function main() {
   );
 }
 
-main();
+export { mergeModuleData, mergePlatforms, mergeSnapshots, reconcileArenaSnapshots };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main();
+}
