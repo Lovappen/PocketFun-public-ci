@@ -84,7 +84,8 @@ const SECONDARY_SCENE_MATCHERS = [
     moduleId: "tab-profile",
     sceneKey: "profile_settings_view",
     label: "我的 · 通用与账号隐私设置",
-    anyText: ["账号与隐私设置", "查看《用户协议》"],
+    anyText: ["通用与隐私设置", "查看《用户协议》", "查看《隐私政策》", "退出登录后将安全清理当前作用域会话"],
+    noneText: ["元力 FUN 用户协议", "元力 FUN 隐私政策"],
   },
   {
     moduleId: "universal-controller",
@@ -347,6 +348,7 @@ const SECONDARY_SCENE_MATCHERS = [
     sceneKey: "profile_mine_ota",
     label: "我的 · 固件 OTA 升级页",
     anyText: ["固件 OTA · 单飞互斥锁与分包传输", "固件升级中心"],
+    noneText: ["我的设备槽位"],
   },
   {
     moduleId: "tab-profile",
@@ -439,6 +441,9 @@ const TAB_EXPECTED_SCENES = {
     "ai-chat:ai_chat_streaming_room",
     "ai-chat:ai_chat_memory_list",
     "ai-chat:ai_chat_memory_edit",
+    "scepter-garden:scepter_garden_home",
+    "cosmetic-mall:cosmetic_mall_catalog",
+    "message-center:message_center_inbox",
   ],
   tab_events: [
     "cosmetic-mall:cosmetic_mall_catalog",
@@ -480,6 +485,379 @@ const TAB_EXPECTED_SCENES = {
     "remote-interaction:remote_interaction_join_room",
     "intelligence-agency:intelligence_feed",
     "meta-fire-spark:meta_fire_spark_list",
+  ],
+};
+
+// Deterministic semantic targets per Root Tab queried via `window.testRuntime.inspect()`
+// (+ WASM `web_layout` when node bounds are omitted by `web_inspect`). Ordered by domain
+// priority; prepended ahead of `scanCanvasClickTargets` color-scan fallback.
+const TAB_SEMANTIC_TARGETS = {
+  tab_devices: [
+    {
+      id: "devices:power_rank",
+      debugName: "PowerRankBanner",
+      textExact: "元力榜",
+      skipIfAllCaptured: [
+        "power-rank:power_rank_list",
+        "power-rank:power_rank_privacy_settings",
+        "meta-archive:meta_archive_tsd_logs",
+      ],
+    },
+    {
+      id: "devices:universal_controller",
+      debugName: "PlayCard:万能遥控",
+      textExact: "万能遥控",
+      skipIfAllCaptured: [
+        "universal-controller:universal_controller_home",
+        "universal-controller:universal_controller_manual",
+        "universal-controller:universal_controller_preset_wave",
+        "universal-controller:universal_controller_audio_spectrum",
+      ],
+    },
+    {
+      id: "devices:scepter_garden",
+      debugName: "PlayCard:更多玩法",
+      textExact: "更多玩法",
+      skipIfAllCaptured: [
+        "scepter-garden:scepter_garden_home",
+        "scepter-garden:scepter_garden_bedroom",
+        "scepter-garden:scepter_garden_inflate_charge",
+        "scepter-garden:scepter_garden_device_modal",
+        "scepter-garden:scepter_garden_angel_catalog",
+        "character-summon:character_summon_catalog",
+        "character-summon:character_summon_angel_profile",
+      ],
+    },
+    {
+      id: "devices:remote_interaction",
+      debugName: "RemoteInteractionEntryBar",
+      textIncludes: "远程互动",
+      skipIfAllCaptured: [
+        "remote-interaction:remote_interaction_hub",
+        "remote-interaction:remote_interaction_create_room",
+        "remote-interaction:remote_interaction_join_room",
+      ],
+    },
+    {
+      id: "devices:syncdo",
+      debugName: "SyncDoWorkspaceEntryBar",
+      textIncludes: "SyncDo",
+      skipIfAllCaptured: [
+        "syncdo:syncdo_workspace_home",
+        "syncdo:syncdo_screen_capture",
+        "syncdo:syncdo_waveform_scripts",
+      ],
+    },
+    {
+      id: "devices:device_summary",
+      debugName: "DeviceSummaryBar",
+      textExact: "设备连接与管理",
+      skipIfAllCaptured: ["tab-devices:devices_device_sheet"],
+    },
+    {
+      id: "devices:connect_panel",
+      debugName: "UtilsConnectDevicePanel",
+      textExact: "连接设备",
+      skipIfAllCaptured: ["tab-devices:devices_device_sheet"],
+    },
+  ],
+  tab_square: [
+    {
+      id: "square:wave_square",
+      debugName: "WaveSquareEntryBar",
+      textIncludes: "波形广场",
+      skipIfAllCaptured: [
+        "wave-square:wave_square_feed",
+        "wave-square:wave_square_filter_panel",
+        "wave-square:wave_square_my_waves",
+        "wave-square:wave_square_detail",
+      ],
+    },
+    {
+      id: "square:content_domain",
+      debugName: "ContentDomainEntryBar",
+      textIncludes: "情报局",
+      skipIfAllCaptured: [
+        "intelligence-agency:intelligence_feed",
+        "intelligence-agency:intelligence_channel_tabs",
+        "intelligence-agency:intelligence_favorites",
+        "intelligence-agency:intelligence_article_webview",
+        "meta-fire-spark:meta_fire_spark_list",
+        "meta-fire-spark:meta_fire_spark_detail",
+        "meta-fire-spark:meta_fire_spark_restricted_gate",
+      ],
+    },
+    {
+      id: "square:featured_wave",
+      debugName: "SquareFeaturedWaveCard",
+      textIncludes: "霓虹节拍",
+      skipIfAllCaptured: [
+        "wave-square:wave_square_feed",
+        "wave-square:wave_square_my_waves",
+        "wave-square:wave_square_detail",
+      ],
+    },
+    {
+      id: "square:create_wave",
+      debugName: "SquareCreateWave",
+      textExact: "创作",
+      skipIfAllCaptured: ["universal-controller:universal_controller_home"],
+    },
+  ],
+  tab_universe: [
+    // Strictly safe business-domain entries (never click standalone game launchers on Tab 2)
+    {
+      id: "universe:ai_chat_cta",
+      textExact: "进入陪伴",
+      skipIfAllCaptured: [
+        "ai-chat:ai_chat_characters",
+        "ai-chat:ai_chat_streaming_room",
+        "ai-chat:ai_chat_memory_list",
+        "ai-chat:ai_chat_memory_edit",
+      ],
+    },
+    {
+      id: "universe:space_menu_chat",
+      debugName: "SpaceMenuChat",
+      textExact: "聊天",
+      skipIfAllCaptured: [
+        "ai-chat:ai_chat_characters",
+        "ai-chat:ai_chat_streaming_room",
+        "ai-chat:ai_chat_memory_list",
+        "ai-chat:ai_chat_memory_edit",
+      ],
+    },
+    {
+      id: "universe:about_her",
+      debugName: "SpaceAboutHer",
+      skipIfAllCaptured: [
+        "ai-chat:ai_chat_characters",
+        "ai-chat:ai_chat_streaming_room",
+      ],
+    },
+    {
+      id: "universe:summon_garden",
+      debugName: "SpaceSummonButton",
+      textIncludes: "进入秘密花园",
+      skipIfAllCaptured: [
+        "scepter-garden:scepter_garden_home",
+        "scepter-garden:scepter_garden_bedroom",
+        "character-summon:character_summon_catalog",
+      ],
+    },
+    {
+      id: "universe:bubble_mall",
+      debugName: "SpaceBubbleJump",
+      textExact: "装扮",
+      skipIfAllCaptured: [
+        "cosmetic-mall:cosmetic_mall_catalog",
+        "cosmetic-mall:cosmetic_mall_tab_mine",
+        "cosmetic-mall:cosmetic_mall_item_detail",
+      ],
+    },
+    {
+      id: "universe:messages",
+      debugName: "SpaceMessages",
+      skipIfAllCaptured: [
+        "message-center:message_center_inbox",
+        "message-center:message_center_system_list",
+      ],
+    },
+  ],
+  tab_events: [
+    {
+      id: "events:mall",
+      debugName: "EventsMallEntry",
+      textIncludes: "皮肤与场景装扮商城",
+      skipIfAllCaptured: [
+        "cosmetic-mall:cosmetic_mall_catalog",
+        "cosmetic-mall:cosmetic_mall_tab_mine",
+        "cosmetic-mall:cosmetic_mall_item_detail",
+      ],
+    },
+    {
+      id: "events:commerce",
+      debugName: "EventsCommerceEntry",
+      textIncludes: "会员与元力币钱包",
+      skipIfAllCaptured: [
+        "commerce-wallet:commerce_wallet_hub",
+        "commerce-wallet:commerce_membership_tiers",
+        "commerce-wallet:commerce_wallet_ledger",
+        "commerce-wallet:commerce_order_history",
+      ],
+    },
+    {
+      id: "events:banner_detail",
+      debugNamePrefix: "Event:",
+      textIncludes: "查看详情",
+      skipIfAllCaptured: ["tab-activity:events_banner_detail"],
+    },
+  ],
+  tab_profile: [
+    {
+      id: "profile:mine_tile",
+      debugName: "MineTile:硬件与OTA",
+      textExact: "硬件与OTA",
+      skipIfAllCaptured: [
+        "tab-profile:profile_mine_center",
+        "tab-profile:profile_edit_info",
+        "tab-profile:profile_device_slots",
+        "tab-profile:profile_mine_ota",
+        "tab-profile:profile_compliance_flow",
+      ],
+    },
+    {
+      id: "profile:messages_tile",
+      debugName: "MineTile:消息中心",
+      textExact: "消息中心",
+      skipIfAllCaptured: [
+        "message-center:message_center_inbox",
+        "message-center:message_center_system_list",
+      ],
+    },
+    {
+      id: "profile:achievements",
+      debugName: "MineAchievements",
+      textExact: "成就",
+      skipIfAllCaptured: [
+        "meta-archive:meta_archive_achievements",
+        "meta-archive:meta_archive_history",
+        "meta-archive:meta_archive_tsd_logs",
+      ],
+    },
+    {
+      id: "profile:archive_card",
+      debugName: "MineArchiveCard",
+      textExact: "元力存档",
+      skipIfAllCaptured: [
+        "meta-archive:meta_archive_achievements",
+        "meta-archive:meta_archive_history",
+        "meta-archive:meta_archive_tsd_logs",
+      ],
+    },
+    {
+      id: "profile:help_tile",
+      debugName: "MineTile:关于帮助",
+      textExact: "关于帮助",
+      skipIfAllCaptured: ["app-shell:help_guide_modal"],
+    },
+    {
+      id: "profile:account_tile",
+      debugName: "MineTile:账号设置",
+      textExact: "账号设置",
+      skipIfAllCaptured: ["tab-profile:profile_settings_view"],
+    },
+    {
+      id: "profile:account_header",
+      debugName: "MineProfileHeader",
+      skipIfAllCaptured: ["tab-profile:profile_settings_view"],
+    },
+    {
+      id: "profile:coins",
+      debugName: "MineCoins",
+      textExact: "元力币",
+      skipIfAllCaptured: [
+        "commerce-wallet:commerce_wallet_hub",
+        "commerce-wallet:commerce_wallet_ledger",
+        "commerce-wallet:commerce_order_history",
+      ],
+    },
+    {
+      id: "profile:vip_banner",
+      debugName: "MineVipBanner",
+      textIncludes: "元力 VIP 权益中心",
+      skipIfAllCaptured: [
+        "commerce-wallet:commerce_wallet_hub",
+        "commerce-wallet:commerce_membership_tiers",
+      ],
+    },
+    {
+      id: "profile:mall_tile",
+      debugName: "MineTile:装扮商城",
+      textExact: "装扮商城",
+      skipIfAllCaptured: [
+        "cosmetic-mall:cosmetic_mall_catalog",
+        "cosmetic-mall:cosmetic_mall_tab_mine",
+        "cosmetic-mall:cosmetic_mall_item_detail",
+      ],
+    },
+    {
+      id: "profile:commerce_tile",
+      debugName: "MineTile:会员钱包",
+      textExact: "会员钱包",
+      skipIfAllCaptured: ["commerce-wallet:commerce_wallet_hub"],
+    },
+    {
+      id: "profile:garden_tile",
+      debugName: "MineTile:秘密花园",
+      textExact: "秘密花园",
+      skipIfAllCaptured: [
+        "scepter-garden:scepter_garden_home",
+        "scepter-garden:scepter_garden_bedroom",
+        "scepter-garden:scepter_garden_inflate_charge",
+        "scepter-garden:scepter_garden_device_modal",
+        "scepter-garden:scepter_garden_angel_catalog",
+        "character-summon:character_summon_catalog",
+      ],
+    },
+    {
+      id: "profile:remote_tile",
+      debugName: "MineTile:远程互动",
+      textExact: "远程互动",
+      skipIfAllCaptured: [
+        "remote-interaction:remote_interaction_hub",
+        "remote-interaction:remote_interaction_create_room",
+        "remote-interaction:remote_interaction_join_room",
+      ],
+    },
+    {
+      id: "profile:aichat_tile",
+      debugName: "MineTile:AI 陪伴",
+      textExact: "AI 陪伴",
+      skipIfAllCaptured: [
+        "ai-chat:ai_chat_characters",
+        "ai-chat:ai_chat_streaming_room",
+        "ai-chat:ai_chat_memory_list",
+        "ai-chat:ai_chat_memory_edit",
+      ],
+    },
+    {
+      id: "profile:content_tile",
+      debugName: "MineTile:情报花火",
+      textExact: "情报花火",
+      skipIfAllCaptured: [
+        "intelligence-agency:intelligence_feed",
+        "meta-fire-spark:meta_fire_spark_list",
+      ],
+    },
+    {
+      id: "profile:devices_tile",
+      debugName: "MineTile:我的设备",
+      textExact: "我的设备",
+      skipIfAllCaptured: ["tab-devices:devices_device_sheet"],
+    },
+    {
+      id: "profile:setting_syncdo",
+      debugName: "MineSettingSyncDo",
+      textIncludes: "SyncDo 工作区",
+      skipIfAllCaptured: [
+        "syncdo:syncdo_workspace_home",
+        "syncdo:syncdo_screen_capture",
+        "syncdo:syncdo_waveform_scripts",
+      ],
+    },
+    {
+      id: "profile:setting_help",
+      debugName: "MineSettingHelp",
+      textExact: "使用指南与帮助",
+      skipIfAllCaptured: ["app-shell:help_guide_modal"],
+    },
+    {
+      id: "profile:setting_account",
+      debugName: "MineSettingAccount",
+      textExact: "账号与隐私设置",
+      skipIfAllCaptured: ["tab-profile:profile_settings_view"],
+    },
   ],
 };
 
@@ -790,7 +1168,10 @@ async function auditCanvasAndTree(page, { checkEdgeBleed = true } = {}) {
                 cur.visible === false ||
                 cur.hidden === true ||
                 cur.display === "none" ||
+                cur.display === 1 ||
+                cur.opacity === 0 ||
                 st.display === "none" ||
+                st.display === 1 ||
                 st.opacity === 0
               ) {
                 return true;
@@ -962,7 +1343,10 @@ async function readVisibleTextList(page) {
             cur.visible === false ||
             cur.hidden === true ||
             cur.display === "none" ||
+            cur.display === 1 ||
+            cur.opacity === 0 ||
             cur.style?.display === "none" ||
+            cur.style?.display === 1 ||
             cur.style?.opacity === 0
           ) {
             return true;
@@ -973,12 +1357,50 @@ async function readVisibleTextList(page) {
         }
         return false;
       };
+      // When PocketJS main-thread WASM host is available, filter out nodes inside
+      // inactive RouteView/FunTabStage subtrees (`display: 1` => 0x0 Taffy layout).
+      const hostObj = window.testRuntime?.host;
+      const ex = hostObj?.exports;
+      const hostHandle = hostObj?.host;
+      const canCheckLayout = Boolean(
+        ex &&
+          hostHandle &&
+          typeof ex.web_layout === "function" &&
+          typeof ex.web_alloc === "function" &&
+          typeof ex.web_free === "function" &&
+          ex.memory?.buffer,
+      );
+      let layoutPtr = 0;
+      if (canCheckLayout) {
+        try {
+          layoutPtr = ex.web_alloc(32);
+        } catch {
+          layoutPtr = 0;
+        }
+      }
       const out = [];
-      for (const n of nodes) {
-        if (!n || typeof n.text !== "string") continue;
-        const text = n.text.trim();
-        if (!text || isHidden(n)) continue;
-        out.push(text);
+      try {
+        for (const n of nodes) {
+          if (!n || typeof n.text !== "string") continue;
+          const text = n.text.trim();
+          if (!text || isHidden(n)) continue;
+          if (layoutPtr && typeof n.id === "number") {
+            try {
+              if (ex.web_layout(hostHandle, n.id, layoutPtr) !== 1) continue;
+              const box = new Float32Array(ex.memory.buffer, layoutPtr, 4);
+              if (!(box[2] > 0 && box[3] > 0)) continue;
+            } catch {
+              // Keep node if layout probe throws
+            }
+          }
+          out.push(text);
+        }
+      } finally {
+        if (layoutPtr) {
+          try {
+            ex.web_free(layoutPtr, 32);
+          } catch {}
+        }
       }
       return out;
     })
@@ -1010,24 +1432,307 @@ function listHasKeyword(list, kw, exact = false) {
 }
 
 function identifySecondaryScene(addedTexts, allTexts) {
-  const combined = addedTexts.length > 0 ? allTexts : [];
-  if (combined.length === 0) return null;
-  for (const matcher of SECONDARY_SCENE_MATCHERS) {
-    if (matcher.noneText && matcher.noneText.some((kw) => listHasKeyword(combined, kw))) {
-      continue;
+  if (!Array.isArray(addedTexts) || addedTexts.length === 0) return null;
+  const all = Array.isArray(allTexts) && allTexts.length > 0 ? allTexts : addedTexts;
+  const matches = (matcher, triggerPool) => {
+    if (matcher.noneText && matcher.noneText.some((kw) => listHasKeyword(all, kw))) {
+      return false;
     }
-    if (matcher.requireAll && !matcher.requireAll.every((kw) => listHasKeyword(combined, kw))) {
-      continue;
+    if (matcher.requireAll && !matcher.requireAll.every((kw) => listHasKeyword(all, kw))) {
+      return false;
     }
     const exactHit = matcher.exactAny
-      ? matcher.exactAny.some((kw) => listHasKeyword(combined, kw, true))
+      ? matcher.exactAny.some((kw) => listHasKeyword(triggerPool, kw, true))
       : false;
     const partialHit = matcher.anyText
-      ? matcher.anyText.some((kw) => listHasKeyword(combined, kw, false))
+      ? matcher.anyText.some((kw) => listHasKeyword(triggerPool, kw, false))
       : false;
-    if (exactHit || partialHit) return matcher;
+    return exactHit || partialHit;
+  };
+  // Pass 1: Require the identifying trigger text to appear in newly added texts so
+  // background root-tab nodes can never hijack secondary scene classification.
+  for (const matcher of SECONDARY_SCENE_MATCHERS) {
+    if (matches(matcher, addedTexts)) return matcher;
+  }
+  // Pass 2: Fallback across all visible texts (covers modal-dismissal refreshes where
+  // the underlying secondary page heading persisted while modal copy was removed).
+  for (const matcher of SECONDARY_SCENE_MATCHERS) {
+    if (matches(matcher, all)) return matcher;
   }
   return null;
+}
+
+/**
+ * Query `window.testRuntime.inspect()` for semantic UI click targets matching
+ * `debugName`, `debugNamePrefix`, `textExact`, or `textIncludes`.
+ *
+ * Resolves viewport coordinates from direct inspect bounds (`bounds`/`rect`/`frame`)
+ * when present, or falls back to the main-thread PocketJS WASM layout API
+ * (`window.testRuntime.host.exports.web_layout`) accumulating parent offsets and
+ * excluding hidden `display: 1` / `0x0` inactive RouteView subtrees.
+ */
+async function collectInspectClickTargets(page, matchers = [], opts = {}) {
+  const safeMatchers = (Array.isArray(matchers) ? matchers : [])
+    .filter((m) => m && typeof m === "object")
+    .map((m, idx) => ({
+      id: m.id ?? `m-${idx}`,
+      debugName: m.debugName ?? null,
+      debugNamePrefix: m.debugNamePrefix ?? null,
+      textExact: m.textExact ?? null,
+      textIncludes: m.textIncludes ?? null,
+    }));
+  if (safeMatchers.length === 0) return { visible: [], belowFold: [] };
+
+  const minX = opts.minX ?? 2;
+  const maxX = opts.maxX ?? VIEWPORT.width - 2;
+  const minY = opts.minY ?? 2;
+  const maxY = opts.maxY ?? VIEWPORT.height - 2;
+  const scrollOffsetHint = Math.max(0, Number(opts.scrollOffsetHint ?? 0) || 0);
+  const dedupeRadius = opts.dedupeRadius ?? 20;
+
+  return page
+    .evaluate(
+      async ({ matchers: specs, minX: xMin, maxX: xMax, minY: yMin, maxY: yMax, scrollOffsetHint: scrollHint, dedupeRadius: dedupePx }) => {
+        const canvas = document.querySelector("#pocket");
+        if (!canvas || !window.testRuntime?.inspect) return { visible: [], belowFold: [] };
+        const res = await window.testRuntime.inspect();
+        const nodes = Array.isArray(res?.nodes) ? res.nodes : [];
+        if (nodes.length === 0) return { visible: [], belowFold: [] };
+
+        const rect = canvas.getBoundingClientRect();
+        if (!(rect.width > 0 && rect.height > 0)) return { visible: [], belowFold: [] };
+
+        const byId = new Map();
+        const parentById = new Map();
+        for (const n of nodes) {
+          if (n && typeof n === "object" && n.id !== undefined && n.id !== null) {
+            byId.set(n.id, n);
+          }
+        }
+        for (const n of nodes) {
+          if (!n || typeof n !== "object" || !Array.isArray(n.children)) continue;
+          for (const c of n.children) {
+            const cid = c && typeof c === "object" ? c.id : c;
+            if (cid !== undefined && cid !== null && !parentById.has(cid)) {
+              parentById.set(cid, n.id);
+            }
+          }
+        }
+
+        const isHidden = (node) => {
+          let cur = node;
+          for (let d = 0; d <= 16 && cur; d++) {
+            if (
+              cur.visible === false ||
+              cur.hidden === true ||
+              cur.display === "none" ||
+              cur.display === 1 ||
+              cur.opacity === 0 ||
+              cur.style?.display === "none" ||
+              cur.style?.display === 1 ||
+              cur.style?.opacity === 0
+            ) {
+              return true;
+            }
+            const pid = parentById.get(cur.id);
+            if (pid === undefined) break;
+            cur = byId.get(pid);
+          }
+          return false;
+        };
+
+        const hostObj = window.testRuntime?.host;
+        const ex = hostObj?.exports;
+        const hostHandle = hostObj?.host;
+        const hasWasmLayout = Boolean(
+          ex &&
+            hostHandle &&
+            typeof ex.web_layout === "function" &&
+            typeof ex.web_alloc === "function" &&
+            typeof ex.web_free === "function" &&
+            ex.memory?.buffer,
+        );
+        let layoutPtr = 0;
+        if (hasWasmLayout) {
+          try {
+            layoutPtr = ex.web_alloc(32);
+          } catch {
+            layoutPtr = 0;
+          }
+        }
+
+        const clampBox = (x, y, w, h, scrollMaxH) => {
+          if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) {
+            return null;
+          }
+          if (w < 8 || h < 8 || (w > rect.width * 0.99 && h > rect.height * 0.9)) return null;
+          const cx = x + w / 2;
+          const cy = y + h / 2;
+          if (cx < xMin || cx > Math.min(xMax, rect.width - 2)) return null;
+          return {
+            x: Math.round((rect.left + cx) * 10) / 10,
+            y: Math.round((rect.top + cy) * 10) / 10,
+            relY: Math.round(cy * 10) / 10,
+            w: Math.round(w),
+            h: Math.round(h),
+            scrollMaxH: Math.round(scrollMaxH),
+          };
+        };
+
+        const readDirectBox = (node) => {
+          const b = node?.bounds ?? node?.rect ?? node?.frame ?? node;
+          const x = Number(b?.x ?? b?.left);
+          const y = Number(b?.y ?? b?.top);
+          const w = Number(b?.w ?? b?.width);
+          const h = Number(b?.h ?? b?.height);
+          return clampBox(x, y, w, h, 0);
+        };
+
+        const readWasmBox = (node) => {
+          if (!layoutPtr || typeof node?.id !== "number") return null;
+          try {
+            if (ex.web_layout(hostHandle, node.id, layoutPtr) !== 1) return null;
+            const own = Array.from(new Float32Array(ex.memory.buffer, layoutPtr, 4));
+            const w = own[2];
+            const h = own[3];
+            if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
+            let x = own[0];
+            let y = own[1];
+            let hasInspectTranslateY = false;
+            let detectedMaxScroll = 0;
+            let prevH = h;
+
+            const ownTx = Number(node.translateX ?? node.style?.translateX ?? 0);
+            const ownTy = Number(node.translateY ?? node.style?.translateY ?? 0);
+            if (Number.isFinite(ownTx)) x += ownTx;
+            if (Number.isFinite(ownTy) && ownTy !== 0) {
+              y += ownTy;
+              hasInspectTranslateY = true;
+            }
+
+            let curId = parentById.get(node.id);
+            for (let depth = 0; depth < 64 && curId !== undefined && curId !== 0; depth++) {
+              if (ex.web_layout(hostHandle, curId, layoutPtr) !== 1) break;
+              const pRect = new Float32Array(ex.memory.buffer, layoutPtr, 4);
+              // Inactive RouteView/FunTabStage (`display: 1`) collapses to 0x0 in Taffy.
+              if (pRect[2] <= 0 && pRect[3] <= 0) return null;
+              x += pRect[0];
+              y += pRect[1];
+              // Detect an overflowing scroll container: child content column taller than its viewport parent.
+              if (prevH > pRect[3] + 4 && pRect[3] >= 120) {
+                detectedMaxScroll = Math.max(detectedMaxScroll, prevH - pRect[3]);
+              }
+              prevH = pRect[3];
+              const pNode = byId.get(curId);
+              const pTx = Number(pNode?.translateX ?? pNode?.style?.translateX ?? 0);
+              const pTy = Number(pNode?.translateY ?? pNode?.style?.translateY ?? 0);
+              if (Number.isFinite(pTx)) x += pTx;
+              if (Number.isFinite(pTy) && pTy !== 0) {
+                y += pTy;
+                hasInspectTranslateY = true;
+              }
+              curId = parentById.get(curId);
+            }
+
+            // When ScrollablePage was scrolled and inspect() omitted translateY, apply
+            // the exact clamped scroll delta (`childH - parentH`) to scrolled descendants.
+            if (!hasInspectTranslateY && scrollHint > 0 && detectedMaxScroll > 0) {
+              y -= Math.min(scrollHint, detectedMaxScroll);
+            }
+            return clampBox(x, y, w, h, detectedMaxScroll);
+          } catch {
+            return null;
+          }
+        };
+
+        const resolveBox = (node) => {
+          let cur = node;
+          for (let up = 0; up <= 4 && cur; up++) {
+            const direct = readDirectBox(cur);
+            if (direct) return direct;
+            const wasm = readWasmBox(cur);
+            if (wasm) return wasm;
+            const pid = parentById.get(cur.id);
+            if (pid === undefined) break;
+            cur = byId.get(pid);
+          }
+          return null;
+        };
+
+        const visible = [];
+        const belowFold = [];
+        const maxAllowedY = Math.min(yMax, rect.height - 2);
+
+        try {
+          for (const spec of specs) {
+            let bestNode = null;
+            let bestScore = -1;
+            let bestBox = null;
+
+            for (const n of nodes) {
+              if (!n || typeof n !== "object" || isHidden(n)) continue;
+              const dbg = typeof n.debugName === "string" ? n.debugName : "";
+              const txt = typeof n.text === "string" ? n.text.trim() : "";
+
+              let score = -1;
+              if (spec.debugName && dbg === spec.debugName) score = 4;
+              else if (spec.debugNamePrefix && dbg.startsWith(spec.debugNamePrefix)) score = 3;
+              else if (spec.textExact && txt === spec.textExact) score = 2;
+              else if (spec.textIncludes && txt.includes(spec.textIncludes)) score = 1;
+              if (score < 0 || score * 10 + 5 <= bestScore) continue;
+
+              const box = resolveBox(n);
+              if (!box) continue;
+              // Prefer on-screen nodes when multiple matches exist for the same spec
+              const onScreen = box.relY >= yMin && box.relY <= maxAllowedY;
+              const adjustedScore = score * 10 + (onScreen ? 5 : 0);
+              if (adjustedScore > bestScore) {
+                bestScore = adjustedScore;
+                bestNode = n;
+                bestBox = box;
+              }
+            }
+
+            if (!bestNode || !bestBox) continue;
+            const candidate = {
+              x: bestBox.x,
+              y: bestBox.y,
+              relY: bestBox.relY,
+              w: bestBox.w,
+              h: bestBox.h,
+              tag: `inspect:${spec.id}`,
+              matcherId: spec.id,
+              source: "inspect",
+            };
+
+            if (bestBox.relY >= yMin && bestBox.relY <= maxAllowedY) {
+              const dup = visible.some(
+                (existing) => Math.hypot(existing.x - candidate.x, existing.y - candidate.y) < dedupePx,
+              );
+              if (!dup) visible.push(candidate);
+            } else if (bestBox.relY > maxAllowedY) {
+              belowFold.push(candidate);
+            }
+          }
+        } finally {
+          if (layoutPtr) {
+            try {
+              ex.web_free(layoutPtr, 32);
+            } catch {}
+          }
+        }
+
+        belowFold.sort((a, b) => a.relY - b.relY);
+        return { visible, belowFold };
+      },
+      { matchers: safeMatchers, minX, maxX, minY, maxY, scrollOffsetHint, dedupeRadius },
+    )
+    .catch(() => ({ visible: [], belowFold: [] }));
+}
+
+async function locateInspectNodePoint(page, matcher = {}, opts = {}) {
+  const res = await collectInspectClickTargets(page, [matcher], opts);
+  return res.visible[0] ?? null;
 }
 
 /**
@@ -3249,13 +3954,19 @@ async function main() {
           }
 
           if (parentMatcher.subExplorer === "mine-tabs") {
-            // 1. Trigger profile draft edit state ("年龄 +1" #351B6B button on mine.profile_edit)
+            // 1. Trigger profile draft edit state ("更换头像" in B-W3 or legacy "年龄 +1" #351B6B button)
             if (withinBudget() && !capturedSceneKeys.has("tab-profile:profile_edit_info")) {
-              const editBtns = await scanCanvasClickTargets(page, {
-                mode: "primary-soft-btn",
-                minY: 150,
-                maxY: 460,
+              const avatarBtn = await locateInspectNodePoint(page, {
+                debugName: "MineCycleAvatarTheme",
+                textExact: "更换头像",
               });
+              const editBtns = avatarBtn
+                ? [avatarBtn]
+                : await scanCanvasClickTargets(page, {
+                    mode: "primary-soft-btn",
+                    minY: 150,
+                    maxY: 460,
+                  });
               if (editBtns.length > 0) {
                 const beforeText = await readVisibleTextSet(page);
                 const beforeFrame = await sampleCanvasFrame(page);
@@ -3282,13 +3993,30 @@ async function main() {
               }
             }
 
-            // 2. Walk all 5 inactive sub-tabs (设备 / OTA / 合规 / 反馈 / 调试)
-            const pills = await scanCanvasClickTargets(page, {
+            // 2. Walk all 5 inactive sub-tabs (设备 / OTA / 合规 / 反馈 / 调试), preferring semantic inspect
+            const semanticMineTabs = await collectInspectClickTargets(
+              page,
+              [
+                { id: "mine:devices", debugName: "MineDomainTab:mine.device_slots", textExact: "设备" },
+                { id: "mine:ota", debugName: "MineDomainTab:mine.firmware_ota_upgrade", textExact: "OTA" },
+                { id: "mine:compliance", debugName: "MineDomainTab:mine.compliance_flow", textExact: "合规" },
+                { id: "mine:feedback", debugName: "MineDomainTab:mine.feedback_diagnostic_export", textExact: "反馈" },
+                { id: "mine:debug", debugName: "MineDomainTab:mine.debug_hardware_bench", textExact: "调试" },
+              ],
+              { minY: 48, maxY: 180, dedupeRadius: 16 },
+            );
+            const fallbackPills = await scanCanvasClickTargets(page, {
               mode: "sub-tabs",
               minY: 56,
               maxY: 140,
               minW: 30,
             });
+            const pills = [...semanticMineTabs.visible];
+            for (const fp of fallbackPills) {
+              if (!pills.some((sp) => Math.hypot(sp.x - fp.x, sp.y - fp.y) < 20)) {
+                pills.push(fp);
+              }
+            }
             for (const pill of pills.slice(0, 6)) {
               if (!withinBudget()) break;
               const allMineDone =
@@ -3633,18 +4361,36 @@ async function main() {
         try {
           if (tab.key === "tab_devices") {
             // 1. Switch to "训练" segment -> capture devices_segment_gym -> switch back to "遥控" -> capture devices_segment_control
-            for (const gymX of [96, 90, 104]) {
+            const gymInspect = await locateInspectNodePoint(
+              page,
+              { debugName: "Seg:gym", textExact: "训练" },
+              { minY: 4, maxY: 72 },
+            );
+            const gymClicks = [
+              ...(gymInspect ? [gymInspect] : []),
+              ...[96, 90, 104].map((x) => ({ x: bx + x, y: by + 30 })),
+            ];
+            for (const gymPt of gymClicks) {
               const errBefore = sysErrors;
-              await page.mouse.click(bx + gymX, by + 30, { delay: 80 });
+              await page.mouse.click(gymPt.x, gymPt.y, { delay: 80 });
               await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
               const cur = await readVisibleTextSet(page);
               if (listHasKeyword(cur.list, "元力训练营")) {
                 if (await recordSceneCapture("tab-devices", "devices_segment_gym", "设备 Tab · 训练分段选中态", sysErrors - errBefore)) {
                   rootExtras++;
                 }
-                for (const ctrlX of [38, 44, 30]) {
+                const ctrlInspect = await locateInspectNodePoint(
+                  page,
+                  { debugName: "Seg:control", textExact: "遥控" },
+                  { minY: 4, maxY: 72 },
+                );
+                const ctrlClicks = [
+                  ...(ctrlInspect ? [ctrlInspect] : []),
+                  ...[38, 44, 30].map((x) => ({ x: bx + x, y: by + 30 })),
+                ];
+                for (const ctrlPt of ctrlClicks) {
                   const ctrlErrBefore = sysErrors;
-                  await page.mouse.click(bx + ctrlX, by + 30, { delay: 80 });
+                  await page.mouse.click(ctrlPt.x, ctrlPt.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
                   const backCtrl = await readVisibleTextSet(page);
                   if (listHasKeyword(backCtrl.list, "元力榜")) {
@@ -3667,8 +4413,14 @@ async function main() {
 
             // 2. Click top-right SpaceConnector pill ("连接设备") -> capture devices_device_sheet -> return
             if (!capturedSceneKeys.has("tab-devices:devices_device_sheet")) {
+              const connInspect = await locateInspectNodePoint(
+                page,
+                { debugName: "SpaceConnector", textExact: "连接设备" },
+                { minY: 4, maxY: 72 },
+              );
+              const connPt = connInspect ?? { x: bx + bw - 52, y: by + 31 };
               const errBefore = sysErrors;
-              await page.mouse.click(bx + bw - 52, by + 31, { delay: 80 });
+              await page.mouse.click(connPt.x, connPt.y, { delay: 80 });
               await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
               const cur = await readVisibleTextSet(page);
               if (listHasKeyword(cur.list, "设备连接中心") || listHasKeyword(cur.list, "SPACE CONNECTOR")) {
@@ -3687,17 +4439,32 @@ async function main() {
 
             // 2. Click "类型 ▾" filter pill -> capture square_filter_expanded -> reset filters cleanly
             if (!capturedSceneKeys.has("tab-square:square_filter_expanded")) {
+              const filterInspect = await locateInspectNodePoint(
+                page,
+                { debugName: "SquareFilterCategory", textIncludes: "类型" },
+                { minY: 48, maxY: 140 },
+              );
+              const filterPt = filterInspect ?? { x: bx + 48, y: by + 80 };
               const errBefore = sysErrors;
-              await page.mouse.click(bx + 48, by + 80, { delay: 80 });
+              await page.mouse.click(filterPt.x, filterPt.y, { delay: 80 });
               await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
               const cur = await readVisibleTextSet(page);
               if (listHasKeyword(cur.list, "重置筛选")) {
                 if (await recordSceneCapture("tab-square", "square_filter_expanded", "广场 Tab · 筛选标签展开态", sysErrors - errBefore)) {
                   rootExtras++;
                 }
-                // Click "重置筛选" pill on right side of active filter strip (#3D1E7A)
-                for (const resetY of [128, 120, 136]) {
-                  await page.mouse.click(bx + bw - 54, by + resetY, { delay: 80 });
+                // Click "重置筛选" pill via semantic inspect first, then coordinate fallback
+                const resetInspect = await locateInspectNodePoint(
+                  page,
+                  { debugName: "SquareFilterReset", textExact: "重置筛选" },
+                  { minY: 80, maxY: 190 },
+                );
+                const resetClicks = [
+                  ...(resetInspect ? [resetInspect] : []),
+                  ...[128, 120, 136].map((y) => ({ x: bx + bw - 54, y: by + y })),
+                ];
+                for (const resetPt of resetClicks) {
+                  await page.mouse.click(resetPt.x, resetPt.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
                   const afterReset = await readVisibleTextSet(page);
                   if (!listHasKeyword(afterReset.list, "重置筛选")) {
@@ -3725,6 +4492,82 @@ async function main() {
                 }
                 await scrollCanvasVertical(page, bounds, -520, scrolled.method);
                 await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              }
+            }
+          } else if (tab.key === "tab_events") {
+            // B-W2 ActivityTab `活动` / `消息` segment: if message-center inbox not yet captured,
+            // switch to `消息` segment, enter `ActivityMessagesInbox`, then restore `活动` segment.
+            const needMsgInbox =
+              !capturedSceneKeys.has("message-center:message_center_inbox") ||
+              !capturedSceneKeys.has("message-center:message_center_system_list");
+            if (needMsgInbox) {
+              const msgSegInspect = await locateInspectNodePoint(
+                page,
+                { debugName: "Seg:messages", textExact: "消息" },
+                { minY: 4, maxY: 72 },
+              );
+              const msgSegClicks = [
+                ...(msgSegInspect ? [msgSegInspect] : []),
+                ...[96, 90, 104].map((x) => ({ x: bx + x, y: by + 30 })),
+              ];
+              let switchedToMessagesSeg = false;
+              for (const segPt of msgSegClicks) {
+                await page.mouse.click(segPt.x, segPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "系统与活动消息") || listHasKeyword(cur.list, "消息与通知中心")) {
+                  switchedToMessagesSeg = true;
+                  break;
+                }
+              }
+              if (switchedToMessagesSeg) {
+                const inboxPt = await locateInspectNodePoint(
+                  page,
+                  { debugName: "ActivityMessagesInbox", textExact: "系统与活动消息" },
+                  { minY: 64, maxY: 360 },
+                );
+                if (inboxPt) {
+                  const errBefore = sysErrors;
+                  await page.mouse.click(inboxPt.x, inboxPt.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
+                  const afterInbox = await readVisibleTextSet(page);
+                  const inboxDiff = diffTextSets(rootSnap.set, afterInbox.set);
+                  const inboxMatched = identifySecondaryScene(inboxDiff.added, afterInbox.list);
+                  if (inboxMatched) {
+                    if (await recordSecondaryCapture(inboxMatched, sysErrors - errBefore)) {
+                      rootExtras++;
+                    }
+                    if (inboxMatched.subExplorer) {
+                      rootExtras += await exploreNestedSubScene(inboxMatched);
+                    }
+                  }
+                  let backFromInbox = false;
+                  for (let popTry = 0; popTry < 2 && !backFromInbox; popTry++) {
+                    backFromInbox = await popOneLevel("系统与活动消息");
+                  }
+                  if (!backFromInbox) {
+                    const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                    if (!returned) needsSystemUiReload = true;
+                  }
+                }
+                // Restore `活动` segment so the main secondary loop sees Mall / Commerce / Campaign cards
+                const actSegInspect = await locateInspectNodePoint(
+                  page,
+                  { debugName: "Seg:activity", textExact: "活动" },
+                  { minY: 4, maxY: 72 },
+                );
+                const actSegClicks = [
+                  ...(actSegInspect ? [actSegInspect] : []),
+                  ...[38, 44, 30].map((x) => ({ x: bx + x, y: by + 30 })),
+                ];
+                for (const actPt of actSegClicks) {
+                  await page.mouse.click(actPt.x, actPt.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (listHasKeyword(cur.list, "皮肤与场景装扮商城") || listHasKeyword(cur.list, "会员与元力币钱包")) {
+                    break;
+                  }
+                }
               }
             }
           }
@@ -3852,11 +4695,14 @@ async function main() {
           if (reloadedMidTab) needsSystemUiReload = false;
         }
         const tabStartMs = Date.now();
-        let scannedTotal = 0;
+        let scannedSemanticTotal = 0;
+        let scannedColorTotal = 0;
         let attempts = 0;
         let scrollDelta = 0;
         let scrollMethod = "auto";
         let tabAborted = false;
+        let nextScrollStep = 260;
+        const triedSemanticIds = new Set();
 
         try {
           for (let scrollPass = 0; scrollPass < 3 && !tabAborted; scrollPass++) {
@@ -3866,31 +4712,79 @@ async function main() {
 
             if (scrollPass > 0) {
               try {
-                const stepY = 260;
+                const stepY = nextScrollStep;
                 const scrolled = await scrollCanvasVertical(page, bounds, stepY, scrollMethod);
                 if (!scrolled.moved) break;
                 scrollMethod = scrolled.method;
                 scrollDelta += stepY;
+                await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
               } catch {
                 break;
               }
             }
 
-            const targets = await scanCanvasClickTargets(page, {
+            // 1. Semantic inspect() discovery (primary) — deterministic debugName / exact text matching
+            const activeSemanticSpecs = (TAB_SEMANTIC_TARGETS[tab.key] || []).filter((spec) => {
+              if (triedSemanticIds.has(spec.id)) return false;
+              if (
+                Array.isArray(spec.skipIfAllCaptured) &&
+                spec.skipIfAllCaptured.length > 0 &&
+                spec.skipIfAllCaptured.every((k) => capturedSceneKeys.has(k))
+              ) {
+                return false;
+              }
+              return true;
+            });
+            const semanticRes = await collectInspectClickTargets(page, activeSemanticSpecs, {
+              minY: 8,
+              maxY: (bounds?.height ?? VIEWPORT.height) - 60,
+              scrollOffsetHint: scrollDelta,
+              dedupeRadius: 20,
+            });
+            const semanticTargets = semanticRes.visible;
+            scannedSemanticTotal += semanticTargets.length;
+
+            // Compute targeted scroll delta if desired semantic entries sit below the fold
+            if (semanticRes.belowFold.length > 0) {
+              const targetRelY = semanticRes.belowFold[0].relY;
+              const midY = ((bounds?.height ?? VIEWPORT.height) - 60) * 0.5;
+              nextScrollStep = Math.max(220, Math.min(380, Math.round(targetRelY - midY)));
+            } else {
+              nextScrollStep = 260;
+            }
+
+            // 2. Canvas color-scan fallback (secondary, deduplicated against semantic hits)
+            const colorTargets = await scanCanvasClickTargets(page, {
               tabKey: tab.key,
               mode: "tab",
               minY: 52,
               maxY: (bounds?.height ?? VIEWPORT.height) - 64,
             });
-            scannedTotal += targets.length;
-            if (targets.length === 0) continue;
+            scannedColorTotal += colorTargets.length;
 
-            // On tab_universe, only click the first #3B1F6E button ("进入陪伴") to avoid standalone game launches
-            const candidates = tab.key === "tab_universe" ? targets.slice(0, 1) : targets;
+            // On tab_universe, keep all allowlisted semantic business-domain entries and cap
+            // color-scan fallback to at most 1 button ("进入陪伴") to avoid standalone game launches.
+            const filteredColorTargets = (tab.key === "tab_universe" ? colorTargets.slice(0, 1) : colorTargets).filter(
+              (ct) => !semanticTargets.some((st) => Math.hypot(st.x - ct.x, st.y - ct.y) < 28),
+            );
+            const candidates = [...semanticTargets, ...filteredColorTargets];
+            if (candidates.length === 0) continue;
+
             for (const pt of candidates) {
               if (allExpectedDone()) break;
               if (attempts >= SECONDARY_MAX_CANDIDATES_PER_TAB) break;
               if (Date.now() - tabStartMs >= SECONDARY_TAB_BUDGET_MS) break;
+              if (pt.matcherId) {
+                const spec = (TAB_SEMANTIC_TARGETS[tab.key] || []).find((s) => s.id === pt.matcherId);
+                if (
+                  spec?.skipIfAllCaptured?.length > 0 &&
+                  spec.skipIfAllCaptured.every((k) => capturedSceneKeys.has(k))
+                ) {
+                  triedSemanticIds.add(pt.matcherId);
+                  continue;
+                }
+                triedSemanticIds.add(pt.matcherId);
+              }
 
               attempts++;
               const secErrorsBefore = sysErrors;
@@ -3992,9 +4886,18 @@ async function main() {
             try {
               const bx = bounds?.x ?? 0;
               const by = bounds?.y ?? 0;
-              for (const waveX of [96, 90, 104]) {
+              const waveSegInspect = await locateInspectNodePoint(
+                page,
+                { debugName: "Seg:wave", textExact: "波形" },
+                { minY: 4, maxY: 72 },
+              );
+              const waveSegClicks = [
+                ...(waveSegInspect ? [waveSegInspect] : []),
+                ...[96, 90, 104].map((x) => ({ x: bx + x, y: by + 30 })),
+              ];
+              for (const wavePt of waveSegClicks) {
                 const errBefore = sysErrors;
-                await page.mouse.click(bx + waveX, by + 30, { delay: 80 });
+                await page.mouse.click(wavePt.x, wavePt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
                 if (
@@ -4038,7 +4941,7 @@ async function main() {
             }
           }
           console.log(
-            `secondary explorer [${tab.key}]: scanned ${scannedTotal} targets, tried ${attempts}, captured ${capturedOnTab} secondary scenes`,
+            `secondary explorer [${tab.key}]: scanned ${scannedSemanticTotal} semantic + ${scannedColorTotal} color targets, tried ${attempts}, captured ${capturedOnTab} secondary scenes`,
           );
         }
       }
@@ -4070,81 +4973,6 @@ async function main() {
       gameMod.statesVisited++;
       gameMod.errorCount += Math.max(0, errDelta) + (audit.passed ? 0 : audit.issueCount);
       return true;
-    };
-
-    const locateInspectNodePoint = async (page, { debugName, textIncludes, textExact } = {}) => {
-      return page
-        .evaluate(
-          ({ dbg, inc, exact }) => {
-            const canvas = document.querySelector("#pocket");
-            if (!canvas || !window.testRuntime?.inspect) return null;
-            return Promise.resolve(window.testRuntime.inspect()).then((res) => {
-              const nodes = Array.isArray(res?.nodes) ? res.nodes : [];
-              const rect = canvas.getBoundingClientRect();
-              const byId = new Map();
-              const parentById = new Map();
-              for (const n of nodes) {
-                if (n && typeof n === "object" && n.id !== undefined && n.id !== null) {
-                  byId.set(n.id, n);
-                }
-              }
-              for (const n of nodes) {
-                if (!n || typeof n !== "object" || !Array.isArray(n.children)) continue;
-                for (const c of n.children) {
-                  const cid = c && typeof c === "object" ? c.id : c;
-                  if (cid !== undefined && cid !== null && !parentById.has(cid)) {
-                    parentById.set(cid, n.id);
-                  }
-                }
-              }
-              const readBox = (node) => {
-                const b = node?.bounds ?? node?.rect ?? node?.frame ?? node;
-                const x = Number(b?.x ?? b?.left);
-                const y = Number(b?.y ?? b?.top);
-                const w = Number(b?.w ?? b?.width);
-                const h = Number(b?.h ?? b?.height);
-                if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) return null;
-                if (w < 8 || h < 8 || (w > rect.width * 0.99 && h > rect.height * 0.9)) return null;
-                const cx = x + w / 2;
-                const cy = y + h / 2;
-                if (cx < 2 || cx > rect.width - 2 || cy < 2 || cy > rect.height - 2) return null;
-                return { x: rect.left + cx, y: rect.top + cy, w, h };
-              };
-              const isHidden = (node) => {
-                let cur = node;
-                for (let d = 0; d <= 16 && cur; d++) {
-                  if (cur.visible === false || cur.hidden === true || cur.display === "none" ||
-                      cur.style?.display === "none" || cur.style?.opacity === 0) {
-                    return true;
-                  }
-                  const pid = parentById.get(cur.id);
-                  if (pid === undefined) break;
-                  cur = byId.get(pid);
-                }
-                return false;
-              };
-              for (const n of nodes) {
-                if (!n || typeof n !== "object" || isHidden(n)) continue;
-                const hit =
-                  (dbg && n.debugName === dbg) ||
-                  (exact && typeof n.text === "string" && n.text.trim() === exact) ||
-                  (inc && typeof n.text === "string" && n.text.includes(inc));
-                if (!hit) continue;
-                let cur = n;
-                for (let up = 0; up <= 4 && cur; up++) {
-                  const box = readBox(cur);
-                  if (box) return box;
-                  const pid = parentById.get(cur.id);
-                  if (pid === undefined) break;
-                  cur = byId.get(pid);
-                }
-              }
-              return null;
-            });
-          },
-          { dbg: debugName ?? null, inc: textIncludes ?? null, exact: textExact ?? null },
-        )
-        .catch(() => null);
     };
 
     const dismissGameSheet = async (page, openKeyword, bounds) => {
