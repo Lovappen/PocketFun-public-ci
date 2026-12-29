@@ -292,12 +292,12 @@ function stageThree(outDir) {
   }
   const target = join(outDir, "shared/three-r180");
   mkdirSync(target, { recursive: true });
-  execFileSync("tar", ["-xzf", "-", "-C", target, "--strip-components=1",
+  execFileSync("tar", ["-xzf", "-", "--strip-components=1",
     "--no-same-owner", "--no-same-permissions",
     "package/LICENSE", "package/build/three.core.js", "package/build/three.module.js",
     "package/examples/jsm/loaders/GLTFLoader.js", "package/examples/jsm/utils/BufferGeometryUtils.js",
     "package/examples/jsm/controls/OrbitControls.js", "package/examples/jsm/environments/RoomEnvironment.js",
-  ], { input: archive, timeout: 20000 });
+  ], { cwd: target, input: archive, timeout: 20000 });
 }
 
 function enrichPageStateInventory(invMod, snapshots = [], { hasPagesData = false } = {}) {
