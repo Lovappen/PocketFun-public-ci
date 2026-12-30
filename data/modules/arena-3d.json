@@ -8,28 +8,28 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 94,
-  "summary": "Web WebGL2、iOS Simulator 原生 Metal GPU、macOS 原生 Metal GPU、Android Emulator ThreeRT、Windows D3D11 GPU 与 Linux OpenGL GPU 六大 GitHub-hosted 平台双帧实图与白名单性能指标已全部同步上线（最新矩阵提交 67573060d2ef，叠加 iOS Metal 08c8ed3998ce 与全量 180 动作图集 0acc69e25e5b / Run 52439386380）；已进入多端 QA 验收阶段；OHOS 待接入真机 GPU 流水线。",
+  "summary": "Web WebGL2、iOS Simulator Native ThreeRT、macOS 原生 Metal GPU、Android Emulator ThreeRT、Windows D3D11 GPU 与 Linux OpenGL GPU 六大 GitHub-hosted 平台同提交 6f08c2760030 双帧实图与白名单性能指标已全部同步上线（Run 52539619624 / 52655469002 / 52660958651，保留历史 iOS Metal GPU 基准 08c8ed3998ce 与全量 180 动作图集 0acc69e25e5b / Run 52439386380）；已进入多端 QA 验收阶段；OHOS 待接入真机 GPU 流水线。",
   "description": "AngelPlayground / 3D 互动场独立 Pocket 包。共用状态机、GLB 资产、输入语义与波形面板；Web 使用 Three.js，所有非 Web 宿主使用 Pocket ThreeRT。",
-  "latestCommit": "67573060d2ef",
-  "latestRunId": "52439841948",
-  "updatedAt": "2026-12-29T03:47:45Z",
-  "banner": "已同步 Web / iOS / macOS / Android / Windows / Linux 实图与白名单指标（最新提交 67573060 · Run 52439841948，iOS Metal GPU 08c8ed39 · Run 52281729595）；待接入/待采集平台（OHOS：待接入）已标记占位。",
+  "latestCommit": "6f08c2760030",
+  "latestRunId": "52660958651",
+  "updatedAt": "2026-12-30T02:17:50Z",
+  "banner": "已同步 Web / iOS / macOS / Android / Windows / Linux 实图与白名单指标（最新提交 6f08c276 · Run 52660958651）；待接入/待采集平台（OHOS：待接入）已标记占位。",
   "notes": "所有截图均来自合成测试角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验跨平台光照、材质、HUD、特效与渲染后端性能表现。",
   "sceneLabels": {
     "scene1": "初始画面 Scene 1",
     "scene2": "交互后画面 Scene 2"
   },
-  "defaultLeft": "web-67573060",
-  "defaultRight": "ios-08c8ed3998ce-52281729595-1",
+  "defaultLeft": "web-6f08c276",
+  "defaultRight": "macos-6f08c276",
   "platforms": [
     {
       "platform": "web",
       "name": "Web",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "web-67573060",
-      "commit": "67573060d2ef",
-      "runId": "52439841948",
+      "latestSnapshotId": "web-6f08c276",
+      "commit": "6f08c2760030",
+      "runId": "52660958651",
       "renderer": "WebGL2",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader"
@@ -39,21 +39,21 @@
       "name": "iOS",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "ios-08c8ed3998ce-52281729595-1",
-      "commit": "08c8ed3998ce2a1d9ea2cf158754aa6cfb226cd4",
-      "runId": "52281729595",
-      "renderer": "Metal GPU",
-      "gpuAccelerated": true,
-      "environment": "GitHub Actions · macOS 15 · iOS 模拟器"
+      "latestSnapshotId": "ios-sim-6f08c276",
+      "commit": "6f08c2760030",
+      "runId": "52655469002",
+      "renderer": "ThreeRT 软光栅",
+      "gpuAccelerated": false,
+      "environment": "GitHub macos-15 · iOS Simulator"
     },
     {
       "platform": "macos",
       "name": "macOS",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "macos-67573060",
-      "commit": "67573060d2ef",
-      "runId": "52433680157",
+      "latestSnapshotId": "macos-6f08c276",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
       "environment": "GitHub macos-15 · AppleParavirtGPU"
@@ -63,9 +63,9 @@
       "name": "Android",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "android-67573060",
-      "commit": "67573060d2ef",
-      "runId": "52427324892",
+      "latestSnapshotId": "android-6f08c276",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
       "renderer": "ThreeRT 软光栅",
       "gpuAccelerated": false,
       "environment": "GitHub Actions · Android Emulator"
@@ -75,9 +75,9 @@
       "name": "Windows",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "windows-67573060",
-      "commit": "67573060d2ef",
-      "runId": "52427324892",
+      "latestSnapshotId": "windows-6f08c276",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
       "renderer": "D3D11 GPU",
       "gpuAccelerated": true,
       "environment": "GitHub windows-2022 · Windows Desktop (D3D11)"
@@ -87,9 +87,9 @@
       "name": "Linux",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "linux-67573060",
-      "commit": "67573060d2ef",
-      "runId": "52429771496",
+      "latestSnapshotId": "linux-6f08c276",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
       "renderer": "OpenGL GPU",
       "gpuAccelerated": true,
       "environment": "GitHub ubuntu-24.04 · Linux Desktop (OpenGL)"
@@ -130,7 +130,7 @@
       "title": "全平台 GPU 矩阵（Web / iOS Metal / macOS Metal / Android / Windows D3D11 / Linux OpenGL）",
       "status": "passed",
       "scope": "Web / iOS / macOS / Android / Windows / Linux (6/6)",
-      "evidence": "六大 GitHub-hosted 平台已全部同步双帧实图与白名单指标：Web (52439841948, 390×447, 11.81 FPS)、iOS Metal GPU (52281729595, 780×1166, rasterMs=0, 8.6 FPS)、macOS Metal GPU (52433680157, 780×896, gpuFrameMs=42.72ms, 0.24 FPS)、Android Emulator ThreeRT (52427324892, 86×128, 0.13 FPS)、Windows D3D11 GPU (52427324892, 780×972, gpuFrameMs=67.66ms) 与 Linux OpenGL GPU (52429771496, 380×512, gpuFrameMs=63.86ms)。"
+      "evidence": "六大 GitHub-hosted 平台已全部同步同提交 6f08c2760030 双帧实图与白名单指标：Web (52660958651, 390×447, 4.72 FPS, P50 199ms)、iOS Simulator Native ThreeRT (52655469002, 390×780 双帧实图；保留历史 iOS Metal GPU 基准 52281729595, 8.6 FPS)、macOS Metal GPU (52539619624, 780×912, gpuFrameMs=45.44ms, 0.32 FPS)、Android Emulator ThreeRT (52539619624, 86×128, 0.2 FPS)、Windows D3D11 GPU (52539619624, 780×972, gpuFrameMs=31.64ms, 0.29 FPS) 与 Linux OpenGL GPU (52539619624, 380×512, gpuFrameMs=86.4ms, 0.33 FPS)。"
     }
   ],
   "blockers": [
@@ -140,11 +140,217 @@
   ],
   "snapshots": [
     {
-      "id": "web-67573060",
+      "id": "web-6f08c276",
       "platform": "web",
       "renderer": "WebGL2",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web Chromium SwiftShader（6f08c276 · Run 52660958651）",
+      "commit": "6f08c2760030",
+      "runId": "52660958651",
+      "host": "Web · Chromium SwiftShader (390×447)",
+      "capturedAt": "2026-12-30T02:15:57Z",
+      "summary": "同提交（6f08c276）Web 端（WebGL2 软件光栅）3D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "web-chromium-swiftshader",
+        "drawCalls": 19,
+        "firstFrameMs": 9343.7,
+        "fps": 4.72,
+        "frameMsP50": 199,
+        "frameMsP95": 500,
+        "peakMemoryMb": 17.58,
+        "rasterMs": 0.8,
+        "renderHeight": 447,
+        "renderWidth": 390,
+        "samples": 36,
+        "skinMs": 0.2,
+        "triangles": 71694,
+        "uploadMs": 0
+      },
+      "frames": {
+        "scene1": "media/arena-3d/6f08c2760030-52660958651-1-web-1.png",
+        "scene2": "media/arena-3d/6f08c2760030-52660958651-1-web-2.png"
+      }
+    },
+    {
+      "platform": "ios",
+      "renderer": "ThreeRT 软光栅",
+      "gpuAccelerated": false,
+      "environment": "GitHub macos-15 · iOS Simulator",
+      "id": "ios-sim-6f08c276",
+      "label": "iOS 模拟器（6f08c276 · Run 52655469002）",
+      "commit": "6f08c2760030",
+      "runId": "52655469002",
+      "host": "iOS Simulator · Native ThreeRT (390×780)",
+      "capturedAt": "2026-12-30T01:54:26Z",
+      "summary": "同提交（6f08c276）iOS 端（ThreeRT 软光栅 软件光栅）3D 互动场双帧实图。",
+      "frames": {
+        "scene1": "media/arena-3d/6f08c2760030-52655469002-1-ios-1.png",
+        "scene2": "media/arena-3d/6f08c2760030-52655469002-1-ios-2.png"
+      }
+    },
+    {
+      "platform": "macos",
+      "renderer": "Metal GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub macos-15 · AppleParavirtGPU",
+      "id": "macos-6f08c276",
+      "label": "macOS 桌面端 Metal GPU（6f08c276 · Run 52539619624）",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
+      "host": "macOS Desktop · Metal GPU (780×912)",
+      "capturedAt": "2026-12-29T14:31:25Z",
+      "summary": "同提交（6f08c276）macOS 端（Metal GPU 硬件加速）3D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "macos-metal",
+        "drawCalls": 17,
+        "firstFrameMs": 9910.3,
+        "fps": 0.32,
+        "frameMsP50": 2031.34,
+        "frameMsP95": 2105.45,
+        "gpuFrameMs": 45.44,
+        "peakMemoryMb": 520.98,
+        "rasterMs": 0,
+        "renderHeight": 912,
+        "renderWidth": 780,
+        "samples": 4,
+        "skinMs": 1.13,
+        "stageMs": {
+          "raster": 0,
+          "skinning": 1.13,
+          "upload": 30.05
+        },
+        "triangles": 46414,
+        "uploadMs": 30.05
+      },
+      "frames": {
+        "scene1": "media/arena-3d/6f08c2760030-52539619624-1-macos-1.png",
+        "scene2": "media/arena-3d/6f08c2760030-52539619624-1-macos-2.png"
+      }
+    },
+    {
+      "platform": "android",
+      "renderer": "ThreeRT 软光栅",
+      "gpuAccelerated": false,
+      "environment": "GitHub Actions · Android Emulator",
+      "id": "android-6f08c276",
+      "label": "Android 模拟器 ThreeRT（6f08c276 · Run 52539619624）",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
+      "host": "Android Emulator · ThreeRT (86×128)",
+      "capturedAt": "2026-12-29T14:31:25Z",
+      "summary": "同提交（6f08c276）Android 端（ThreeRT 软光栅 软件光栅）3D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "android-emulator-threert",
+        "drawCalls": 18,
+        "firstFrameMs": 4663.84,
+        "fps": 0.2,
+        "frameMsP50": 2079.02,
+        "frameMsP95": 5631.09,
+        "gpuFrameMs": 0,
+        "peakMemoryMb": 603.5,
+        "rasterMs": 2129.84,
+        "renderHeight": 128,
+        "renderWidth": 86,
+        "samples": 8,
+        "skinMs": 799.86,
+        "stageMs": {
+          "raster": 2129.84,
+          "skinning": 799.86,
+          "upload": 1.74
+        },
+        "triangles": 12408,
+        "uploadMs": 1.74
+      },
+      "frames": {
+        "scene1": "media/arena-3d/6f08c2760030-52539619624-1-android-1.png",
+        "scene2": "media/arena-3d/6f08c2760030-52539619624-1-android-2.png"
+      }
+    },
+    {
+      "platform": "windows",
+      "renderer": "D3D11 GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub windows-2022 · Windows Desktop (D3D11)",
+      "id": "windows-6f08c276",
+      "label": "Windows 桌面端 D3D11 GPU（6f08c276 · Run 52539619624）",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
+      "host": "Windows Desktop · D3D11 GPU (780×972)",
+      "capturedAt": "2026-12-29T14:31:25Z",
+      "summary": "同提交（6f08c276）Windows 端（D3D11 GPU 硬件加速）3D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "windows-d3d11",
+        "drawCalls": 17,
+        "firstFrameMs": 12606.42,
+        "fps": 0.29,
+        "frameMsP50": 2025.57,
+        "frameMsP95": 2050.68,
+        "gpuFrameMs": 31.64,
+        "peakMemoryMb": 526.77,
+        "rasterMs": 0,
+        "renderHeight": 972,
+        "renderWidth": 780,
+        "samples": 4,
+        "skinMs": 1.51,
+        "stageMs": {
+          "raster": 0,
+          "skinning": 1.51,
+          "upload": 27.27
+        },
+        "triangles": 46414,
+        "uploadMs": 27.27
+      },
+      "frames": {
+        "scene1": "media/arena-3d/6f08c2760030-52539619624-1-windows-1.png",
+        "scene2": "media/arena-3d/6f08c2760030-52539619624-1-windows-2.png"
+      }
+    },
+    {
+      "platform": "linux",
+      "renderer": "OpenGL GPU",
+      "gpuAccelerated": true,
+      "environment": "GitHub ubuntu-24.04 · Linux Desktop (OpenGL)",
+      "id": "linux-6f08c276",
+      "label": "Linux 桌面端 OpenGL GPU（6f08c276 · Run 52539619624）",
+      "commit": "6f08c2760030",
+      "runId": "52539619624",
+      "host": "Linux Desktop · OpenGL GPU (380×512)",
+      "capturedAt": "2026-12-29T14:31:25Z",
+      "summary": "同提交（6f08c276）Linux 端（OpenGL GPU 硬件加速）3D 互动场双帧实图与白名单性能指标。",
+      "metrics": {
+        "host": "linux-opengl",
+        "drawCalls": 17,
+        "firstFrameMs": 24375.18,
+        "fps": 0.33,
+        "frameMsP50": 2568.29,
+        "frameMsP95": 2608.21,
+        "gpuFrameMs": 86.4,
+        "peakMemoryMb": 861.67,
+        "rasterMs": 0,
+        "renderHeight": 512,
+        "renderWidth": 380,
+        "samples": 3,
+        "skinMs": 1.67,
+        "stageMs": {
+          "raster": 0,
+          "skinning": 1.67,
+          "upload": 46.06
+        },
+        "triangles": 46414,
+        "uploadMs": 46.06
+      },
+      "frames": {
+        "scene1": "media/arena-3d/6f08c2760030-52539619624-1-linux-1.png",
+        "scene2": "media/arena-3d/6f08c2760030-52539619624-1-linux-2.png"
+      }
+    },
+    {
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "id": "web-67573060",
       "label": "Web Chromium SwiftShader（67573060 · Run 52439841948）",
       "commit": "67573060d2ef",
       "runId": "52439841948",
@@ -329,13 +535,13 @@
       }
     },
     {
-      "id": "ios-08c8ed3998ce-52281729595-1",
       "platform": "ios",
-      "commit": "08c8ed3998ce2a1d9ea2cf158754aa6cfb226cd4",
-      "runId": "52281729595",
-      "environment": "GitHub Actions · macOS 15 · iOS 模拟器",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
+      "environment": "GitHub Actions · macOS 15 · iOS 模拟器",
+      "id": "ios-08c8ed3998ce-52281729595-1",
+      "commit": "08c8ed3998ce2a1d9ea2cf158754aa6cfb226cd4",
+      "runId": "52281729595",
       "metrics": {
         "host": "ios-simulator-metal",
         "drawCalls": 19,
