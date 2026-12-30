@@ -3224,27 +3224,27 @@ async function main() {
         // 1a-iii-b. Trigger SMS verification code countdown banner (`login_sms_code_sent`).
         try {
           const smsErrBefore = sysErrors;
-          let phoneInputPt =
-            (await locateInspectNodePoint(page, { debugName: "login-account-input" })) ||
-            (await locateInspectNodePoint(page, { textIncludes: "请输入手机号码" }));
-          if (!phoneInputPt) {
-            // InputField placeholder is a native prop rather than a child Text node; anchor right of LoginRegionCycle (+86 ▾).
-            const regionPt = await locateInspectNodePoint(page, {
-              debugName: "LoginRegionCycle",
-              textIncludes: "+86",
+          const bx = bounds?.x ?? 0;
+          const by = bounds?.y ?? 0;
+          const regionPt = await locateInspectNodePoint(page, {
+            debugName: "LoginRegionCycle",
+            textIncludes: "+86",
+          });
+          const phoneCandidates = [];
+          if (regionPt) {
+            phoneCandidates.push({
+              x: Math.round(regionPt.x + (regionPt.w || 68) / 2 + 100),
+              y: Math.round(regionPt.y),
             });
-            if (regionPt) {
-              phoneInputPt = {
-                x: Math.round(regionPt.x + (regionPt.w || 68) / 2 + 86),
-                y: Math.round(regionPt.y),
-              };
-            }
           }
+          const textInputPt = await locateInspectNodePoint(page, { textIncludes: "请输入手机号码" });
+          if (textInputPt) phoneCandidates.push(textInputPt);
+          phoneCandidates.push({ x: Math.round(bx + 225), y: Math.round(by + 268) });
           const getCodePt = await locateInspectNodePoint(page, {
             debugName: "LoginGetCode",
             textIncludes: "获取验证码",
           });
-          if (phoneInputPt && getCodePt) {
+          if (phoneCandidates.length > 0 && getCodePt) {
             const phoneNumber = "13800138000";
             const hasEnteredPhone = async () => {
               const clearBtn = await locateInspectNodePoint(page, { debugName: "LoginClearAccount" });
@@ -3252,43 +3252,32 @@ async function main() {
               const txt = await readVisibleTextSet(page);
               return listHasKeyword(txt.list, phoneNumber);
             };
-            await page.mouse.click(phoneInputPt.x, phoneInputPt.y, { delay: 60 });
-            await page.waitForTimeout(200);
-            // Pocket Web WASM creates/focuses a DOM <input> overlay (`ensureInputElement`) wired to `host.imeEdit`.
-            const filledDom = await page
-              .evaluate((val) => {
-                const inputs = Array.from(document.querySelectorAll("input, textarea"));
-                const active = inputs.find((el) => getComputedStyle(el).display !== "none") || inputs[0];
-                if (!active) return false;
-                active.focus({ preventScroll: true });
-                active.value = val;
-                active.setSelectionRange?.(val.length, val.length);
-                active.dispatchEvent(new Event("input", { bubbles: true }));
-                return true;
-              }, phoneNumber)
-              .catch(() => false);
-            if (!filledDom) {
-              await page.keyboard.insertText(phoneNumber).catch(() => {});
+            for (const cand of phoneCandidates) {
+              await page.mouse.click(cand.x, cand.y, { delay: 60 });
+              await page.waitForTimeout(240);
+              const inputCount = await page.locator("input, textarea").count().catch(() => 0);
+              if (inputCount > 0) {
+                await page.locator("input, textarea").first().fill(phoneNumber).catch(() => {});
+                await page.waitForTimeout(200);
+              }
+              if (!(await hasEnteredPhone())) {
+                await page
+                  .evaluate((val) => {
+                    const host = window.testRuntime?.host;
+                    if (typeof host?.imeEdit === "function" && host?.input) {
+                      host.imeEdit({ value: val, cursor: val.length });
+                    }
+                  }, phoneNumber)
+                  .catch(() => {});
+                await page.waitForTimeout(180);
+              }
+              if (!(await hasEnteredPhone())) {
+                await page.keyboard.insertText(phoneNumber).catch(() => {});
+                await page.waitForTimeout(180);
+              }
+              if (await hasEnteredPhone()) break;
             }
-            await page.waitForTimeout(220);
-            if (!(await hasEnteredPhone())) {
-              // Fallback: call host.imeEdit directly after focusing the InputField, or type via keyboard.
-              await page
-                .evaluate((val) => {
-                  const host = window.testRuntime?.host;
-                  if (typeof host?.imeEdit === "function") {
-                    host.imeEdit({ value: val, cursor: val.length });
-                  }
-                }, phoneNumber)
-                .catch(() => {});
-              await page.waitForTimeout(180);
-            }
-            if (!(await hasEnteredPhone())) {
-              await page.mouse.click(phoneInputPt.x + 18, phoneInputPt.y, { delay: 60 });
-              await page.waitForTimeout(150);
-              await page.keyboard.type(phoneNumber, { delay: 25 });
-              await page.waitForTimeout(180);
-            }
+            const enteredOk = await hasEnteredPhone();
             // Dismiss any active DOM <input> overlay cleanly before clicking LoginGetCode.
             await page
               .evaluate(() => {
@@ -3298,7 +3287,7 @@ async function main() {
                 }
               })
               .catch(() => {});
-            await page.waitForTimeout(120);
+            await page.waitForTimeout(150);
             const liveGetCodePt =
               (await locateInspectNodePoint(page, {
                 debugName: "LoginGetCode",
@@ -3312,15 +3301,17 @@ async function main() {
               !listHasKeyword(afterSms.list, "验证码已发送") &&
               !listHasKeyword(afterSms.list, "重新获取")
             ) {
-              // Second click in case the first click only dismissed IME focus.
               await page.mouse.click(liveGetCodePt.x, liveGetCodePt.y, { delay: 80 });
               await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
               afterSms = await readVisibleTextSet(page);
             }
-            if (
+            const smsCaptured =
               listHasKeyword(afterSms.list, "验证码已发送") ||
-              listHasKeyword(afterSms.list, "重新获取")
-            ) {
+              listHasKeyword(afterSms.list, "重新获取");
+            console.log(
+              `login sms flow: enteredOk=${enteredOk}, smsCaptured=${smsCaptured}, regionPt=${JSON.stringify(regionPt)}, getCodePt=${JSON.stringify(liveGetCodePt)}`,
+            );
+            if (smsCaptured) {
               await recordSceneCapture(
                 "login",
                 "login_sms_code_sent",
@@ -3329,8 +3320,8 @@ async function main() {
               );
             }
           }
-        } catch {
-          // Non-fatal
+        } catch (err) {
+          console.log(`login sms flow error: ${err?.message || err}`);
         }
 
         // 1a-iv. Enter 5-Tab offline preview shell.
@@ -3713,10 +3704,20 @@ async function main() {
               listHasKeyword(list, "进入流式对话") ||
               (listHasKeyword(list, "开放剧情") && listHasKeyword(list, "角色档案"));
 
+            const resetScrollToTop = async () => {
+              // BusinessDomainsHost shares one ScrollablePage across ai-chat subpages;
+              // reset scrollTop to 0 after every subpage transition so readWasmBox coordinates align 1:1.
+              await scrollCanvasVertical(page, bounds, -1200, "auto").catch(() => {});
+              await waitForCanvasSettled(page, { minWaitMs: 240, maxWaitMs: 650, pollMs: 80, stableChecks: 2 });
+            };
+
             const popBackToAiCharacterList = async (maxPops = 2) => {
               for (let i = 0; i < maxPops; i++) {
                 const cur = await readVisibleTextSet(page);
-                if (isOnAiCharacterList(cur.list)) return true;
+                if (isOnAiCharacterList(cur.list)) {
+                  await resetScrollToTop();
+                  return true;
+                }
                 const inPageBack = await locateInspectNodePoint(page, {
                   textIncludes: "返回我的 AI 列表",
                 });
@@ -3724,12 +3725,18 @@ async function main() {
                   await page.mouse.click(inPageBack.x, inPageBack.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
                   const after = await readVisibleTextSet(page);
-                  if (isOnAiCharacterList(after.list)) return true;
+                  if (isOnAiCharacterList(after.list)) {
+                    await resetScrollToTop();
+                    return true;
+                  }
                   continue;
                 }
                 await popOneLevel("我的 AI 伴侣");
                 const afterPop = await readVisibleTextSet(page);
-                if (isOnAiCharacterList(afterPop.list)) return true;
+                if (isOnAiCharacterList(afterPop.list)) {
+                  await resetScrollToTop();
+                  return true;
+                }
               }
               return false;
             };
@@ -3763,6 +3770,7 @@ async function main() {
                   listHasKeyword(cur.list, "返回我的 AI 列表")
                 ) {
                   inChat = true;
+                  await resetScrollToTop();
                   if (await recordSceneCapture("ai-chat", "ai_chat_streaming_room", "AI 陪伴 · 流式对话主界面", sysErrors - errBefore)) {
                     subCaptured++;
                   }
@@ -3772,10 +3780,13 @@ async function main() {
 
             // Step 1b: Open Model Select Dialog from `AiChatModelSelectorPill` inside Streaming Chat
             if (withinBudget() && inChat && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
-              const modelHit = await locateWithScroll({ debugName: "AiChatModelSelectorPill" }, 2, 220);
-              if (modelHit.pt) {
+              const modelPt =
+                (await locateInspectNodePoint(page, { debugName: "AiChatModelSelectorPill" })) ||
+                (await locateInspectNodePoint(page, { textIncludes: "温柔陪伴" }));
+              console.log(`ai-chat-flow modelPt=${JSON.stringify(modelPt)}`);
+              if (modelPt) {
                 const errBefore = sysErrors;
-                await page.mouse.click(modelHit.pt.x, modelHit.pt.y, { delay: 80 });
+                await page.mouse.click(modelPt.x, modelPt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
                 if (
@@ -3826,6 +3837,7 @@ async function main() {
                 const cur = await readVisibleTextSet(page);
                 if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
                   inMemoryList = true;
+                  await resetScrollToTop();
                   if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
                     subCaptured++;
                   }
@@ -3840,6 +3852,7 @@ async function main() {
                 const cur = await readVisibleTextSet(page);
                 if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
                   inMemoryList = true;
+                  await resetScrollToTop();
                   if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
                     subCaptured++;
                   }
@@ -3847,10 +3860,9 @@ async function main() {
               }
             }
 
-            // Step 3 (P0): Enter Memory Edit via semantic "新增角色记忆"
+            // Step 3 (P0): Enter Memory Edit via semantic "新增角色记忆" (after resetScrollToTop)
             if (withinBudget() && inMemoryList && !capturedSceneKeys.has("ai-chat:ai_chat_memory_edit")) {
-              let addHit = await locateWithScroll({ textExact: "新增角色记忆" }, 2, 260);
-              let addPt = addHit.pt;
+              let addPt = await locateInspectNodePoint(page, { textExact: "新增角色记忆" });
               if (!addPt) {
                 const addBtns = await scanCanvasClickTargets(page, {
                   mode: "primary-btn",
@@ -3859,6 +3871,7 @@ async function main() {
                 });
                 addPt = addBtns[0] ?? null;
               }
+              console.log(`ai-chat-flow addMemPt=${JSON.stringify(addPt)}`);
               if (addPt) {
                 const errBefore = sysErrors;
                 await page.mouse.click(addPt.x, addPt.y, { delay: 80 });
