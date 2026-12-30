@@ -472,7 +472,7 @@ test("repository page-state-inventory and arena-2d module stay consistent across
     }
   }
 
-  // All P0 states across T1 6 modules and the 5 newly captured T1 target states must be currentlyCaptured=true
+  // All P0 states across T1 6 modules and the 6 newly captured T1 target states must be currentlyCaptured=true
   const t1ModuleIds = ["ai-chat", "tab-profile", "commerce-wallet", "login", "wave-square", "arena-2d"];
   for (const mid of t1ModuleIds) {
     const mod = inventory.modules[mid];
@@ -491,6 +491,7 @@ test("repository page-state-inventory and arena-2d module stay consistent across
     ["ai-chat", "ai_chat_wallpaper_preview"],
     ["commerce-wallet", "commerce_coupon_manager"],
     ["tab-profile", "profile_about_us"],
+    ["login", "login_sms_code_sent"],
   ];
   for (const [mid, sk] of requiredNewCaptures) {
     const st = (inventory.modules[mid]?.pages || [])
