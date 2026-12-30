@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   buildModuleQaGate,
   buildOverviewQaGate,
@@ -325,20 +328,40 @@ test("mergeModuleData preserves arena-2d curated compare defaults alongside web-
 
   const dynMod = {
     id: "arena-2d",
-    updatedAt: "2026-12-29T09:30:00Z",
+    updatedAt: "2026-12-29T11:53:50Z",
     platforms: [
-      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-explore-aabbccdd-100" },
+      { platform: "web", name: "Web", status: "ready", latestSnapshotId: "web-explore-abed2b7e-52514249814" },
     ],
+    exploration: {
+      engine: "pocketfun-web-explorer",
+      commit: "abed2b7eb713",
+      runId: "52514249814",
+      statesVisited: 6,
+      captureCount: 6,
+      errorCount: 0,
+      qaSummary: {
+        totalScenes: 6,
+        passedScenes: 6,
+        failedScenes: 0,
+        edgeBleedCount: 0,
+        dirtyTextCount: 0,
+        narrowOverflowCount: 0,
+        qaPassRate: 100,
+      },
+    },
     snapshots: [
       {
-        id: "web-explore-aabbccdd-100",
+        id: "web-explore-abed2b7e-52514249814",
         platform: "web",
-        capturedAt: "2026-12-29T09:30:00Z",
-        commit: "aabbccdd1234",
+        capturedAt: "2026-12-29T11:53:50Z",
+        commit: "abed2b7eb713",
         frames: {
-          scene1: "media/arena-2d/aabbccdd1234-100-web-scene1.png",
-          scene2: "media/arena-2d/aabbccdd1234-100-web-scene2.png",
-          arena2d_wave_panel: "media/arena-2d/aabbccdd1234-100-web-arena2d_wave_panel.png",
+          scene1: "media/arena-2d/abed2b7eb713-52514249814-web-scene1.png",
+          scene2: "media/arena-2d/abed2b7eb713-52514249814-web-scene2.png",
+          arena2d_control_panel: "media/arena-2d/abed2b7eb713-52514249814-web-arena2d_control_panel.png",
+          arena2d_wave_panel: "media/arena-2d/abed2b7eb713-52514249814-web-arena2d_wave_panel.png",
+          arena2d_double_click_guide: "media/arena-2d/abed2b7eb713-52514249814-web-arena2d_double_click_guide.png",
+          arena2d_exit_overlay: "media/arena-2d/abed2b7eb713-52514249814-web-arena2d_exit_overlay.png",
         },
       },
     ],
@@ -350,28 +373,93 @@ test("mergeModuleData preserves arena-2d curated compare defaults alongside web-
   assert.equal(byPlat.ios.latestSnapshotId, "ios-d71ac3ee");
   assert.equal(merged.defaultLeft, "web-637f49cd");
   assert.equal(merged.defaultRight, "ios-d71ac3ee");
+  assert.equal(merged.snapshots.some((s) => s.id === "web-explore-abed2b7e-52514249814"), true);
 
   const invArena2d = {
-    moduleId: "arena-2d",
-    funAppPageCount: 2,
-    pocketFunPageCount: 2,
-    parityStatus: "aligned",
+    funappModule: "standalone-game",
+    funappPageCount: 4,
+    pocketfunPageCount: 4,
+    uiParityStatus: "aligned",
+    parityGaps: [],
     pages: [
       {
-        pageId: "stage",
-        name: "2D Stage",
-        parityStatus: "aligned",
+        pageId: "arena2d-stage",
+        title: "2D Spine 互动场主舞台",
+        kind: "game_screen",
+        funappParityTarget: "Arena2DMainStage",
         requiredStates: [
-          { stateKey: "scene1", priority: "P0", currentlyCaptured: true },
-          { stateKey: "arena2d_wave_panel", priority: "P0", currentlyCaptured: false },
+          { stateKey: "scene1", label: "2D 场景 1（待机姿态）", priority: "p0", currentlyCaptured: true },
+          { stateKey: "scene2", label: "2D 场景 2（互动触发态）", priority: "p0", currentlyCaptured: true },
+        ],
+      },
+      {
+        pageId: "arena2d-overlays",
+        title: "2D 互动场控制与引导浮层",
+        kind: "game_overlay",
+        funappParityTarget: "Arena2DOverlays",
+        requiredStates: [
+          { stateKey: "arena2d_control_panel", label: "底部手动/自动/随机控制面板", priority: "p0", currentlyCaptured: true },
+          { stateKey: "arena2d_wave_panel", label: "波形曲线与轴向滑杆面板", priority: "p0", currentlyCaptured: true },
+          { stateKey: "arena2d_double_click_guide", label: "首次双击互动新手引导层", priority: "p1", currentlyCaptured: true },
+          { stateKey: "arena2d_exit_overlay", label: "退出确认遮罩层", priority: "p1", currentlyCaptured: true },
         ],
       },
     ],
   };
   const enriched = enrichPageStateInventory(invArena2d, merged.snapshots, { hasPagesData: true });
-  const statesByKey = Object.fromEntries(enriched.pages[0].states.map((s) => [s.stateKey, s]));
+  const statesByKey = Object.fromEntries(
+    enriched.pages.flatMap((p) => p.states).map((s) => [s.stateKey, s]),
+  );
   assert.equal(statesByKey.scene1.snapshotId, "web-637f49cd");
-  assert.equal(statesByKey.arena2d_wave_panel.snapshotId, "web-explore-aabbccdd-100");
+  assert.equal(statesByKey.scene2.snapshotId, "web-637f49cd");
+  assert.equal(statesByKey.arena2d_control_panel.snapshotId, "web-explore-abed2b7e-52514249814");
+  assert.equal(statesByKey.arena2d_wave_panel.snapshotId, "web-explore-abed2b7e-52514249814");
+  assert.equal(statesByKey.arena2d_double_click_guide.snapshotId, "web-explore-abed2b7e-52514249814");
+  assert.equal(statesByKey.arena2d_exit_overlay.snapshotId, "web-explore-abed2b7e-52514249814");
+  assert.equal(enriched.requiredStateCount, 6);
+  assert.equal(enriched.capturedStateCount, 6);
+  assert.equal(enriched.missingP0Count, 0);
+  assert.equal(enriched.stateCoveragePct, 100);
+
+  const qaGate = buildModuleQaGate(merged, enriched, { moduleName: "2D 互动场" });
+  assert.equal(qaGate.p0CoveragePct, 100);
+  assert.equal(qaGate.stateCoveragePct, 100);
+  assert.equal(qaGate.missingP0Count, 0);
+  assert.equal(qaGate.visualQaPassRate, 100);
+  assert.equal(qaGate.readinessGrade, "A");
+});
+
+test("repository page-state-inventory and arena-2d module stay consistent across all 6 required states", () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const inventory = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/page-state-inventory.json"), "utf8"));
+  const arena2dMod = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/modules/arena-2d.json"), "utf8"));
+
+  // Summary count must match actual currentlyCaptured states across all modules
+  const actualCaptured = Object.values(inventory.modules)
+    .flatMap((m) => m.pages || [])
+    .flatMap((p) => p.requiredStates || [])
+    .filter((s) => s.currentlyCaptured === true).length;
+  assert.equal(inventory.summary.totalCurrentlyCapturedStates, actualCaptured);
+
+  const arena2dInv = inventory.modules["arena-2d"];
+  assert.ok(arena2dInv, "arena-2d must exist in page-state-inventory.json");
+  assert.equal(arena2dInv.uiParityStatus, "aligned");
+  assert.deepEqual(arena2dInv.parityGaps, []);
+
+  const expectedStates = [
+    "scene1",
+    "scene2",
+    "arena2d_control_panel",
+    "arena2d_wave_panel",
+    "arena2d_double_click_guide",
+    "arena2d_exit_overlay",
+  ];
+  const states = arena2dInv.pages.flatMap((p) => p.requiredStates || []);
+  assert.deepEqual(states.map((s) => s.stateKey), expectedStates);
+  for (const st of states) {
+    assert.equal(st.currentlyCaptured, true, `arena-2d state ${st.stateKey} should be currentlyCaptured=true`);
+    assert.ok(arena2dMod.sceneLabels?.[st.stateKey], `arena-2d.json sceneLabels must include ${st.stateKey}`);
+  }
 });
 
 test("computeReadinessGrade enforces deterministic A/B/C/D thresholds across coverage, parity, and visual QA", () => {

@@ -57,7 +57,7 @@ const TAB_ROUTES = [
 // Ordered most-specific first so sub-pages win over parent domain headers.
 const SECONDARY_TAB_BUDGET_MS = 95_000;
 const SECONDARY_MAX_CANDIDATES_PER_TAB = 20;
-const SUB_EXPLORER_BUDGET_MS = 26_000;
+const SUB_EXPLORER_BUDGET_MS = 38_000;
 
 const SECONDARY_SCENE_MATCHERS = [
   {
@@ -79,6 +79,14 @@ const SECONDARY_SCENE_MATCHERS = [
     exactAny: ["活动详情"],
     anyText: ["元力 FUN 内容详情"],
     requireAll: ["返回列表"],
+  },
+  {
+    moduleId: "tab-profile",
+    sceneKey: "profile_about_us",
+    label: "我的 · 关于我们与版本信息页",
+    anyText: ["平台服务条款与成年人使用规范"],
+    requireAll: ["关于我们"],
+    noneText: ["通用与隐私设置", "元力 FUN 用户协议", "元力 FUN 隐私政策"],
   },
   {
     moduleId: "tab-profile",
@@ -428,6 +436,7 @@ const TAB_EXPECTED_SCENES = {
     "wave-square:wave_square_filter_panel",
     "wave-square:wave_square_my_waves",
     "wave-square:wave_square_detail",
+    "wave-square:wave_square_report_drawer",
     "intelligence-agency:intelligence_feed",
     "intelligence-agency:intelligence_channel_tabs",
     "intelligence-agency:intelligence_favorites",
@@ -438,6 +447,10 @@ const TAB_EXPECTED_SCENES = {
   ],
   tab_universe: [
     "ai-chat:ai_chat_characters",
+    "ai-chat:ai_chat_model_select_dialog",
+    "ai-chat:ai_chat_story_list",
+    "ai-chat:ai_chat_intimacy_profile",
+    "ai-chat:ai_chat_wallpaper_preview",
     "ai-chat:ai_chat_streaming_room",
     "ai-chat:ai_chat_memory_list",
     "ai-chat:ai_chat_memory_edit",
@@ -453,6 +466,7 @@ const TAB_EXPECTED_SCENES = {
     "commerce-wallet:commerce_membership_tiers",
     "commerce-wallet:commerce_wallet_ledger",
     "commerce-wallet:commerce_order_history",
+    "commerce-wallet:commerce_coupon_manager",
     "tab-activity:events_banner_detail",
   ],
   tab_profile: [
@@ -465,15 +479,21 @@ const TAB_EXPECTED_SCENES = {
     "tab-profile:profile_mine_ota",
     "tab-profile:profile_compliance_flow",
     "tab-profile:profile_settings_view",
+    "tab-profile:profile_about_us",
     "app-shell:help_guide_modal",
     "message-center:message_center_inbox",
     "message-center:message_center_system_list",
     "ai-chat:ai_chat_characters",
+    "ai-chat:ai_chat_model_select_dialog",
+    "ai-chat:ai_chat_story_list",
+    "ai-chat:ai_chat_intimacy_profile",
+    "ai-chat:ai_chat_wallpaper_preview",
     "ai-chat:ai_chat_streaming_room",
     "ai-chat:ai_chat_memory_list",
     "ai-chat:ai_chat_memory_edit",
     "cosmetic-mall:cosmetic_mall_catalog",
     "commerce-wallet:commerce_wallet_hub",
+    "commerce-wallet:commerce_coupon_manager",
     "scepter-garden:scepter_garden_home",
     "scepter-garden:scepter_garden_bedroom",
     "scepter-garden:scepter_garden_inflate_charge",
@@ -571,6 +591,7 @@ const TAB_SEMANTIC_TARGETS = {
         "wave-square:wave_square_filter_panel",
         "wave-square:wave_square_my_waves",
         "wave-square:wave_square_detail",
+        "wave-square:wave_square_report_drawer",
       ],
     },
     {
@@ -611,6 +632,10 @@ const TAB_SEMANTIC_TARGETS = {
       textExact: "进入陪伴",
       skipIfAllCaptured: [
         "ai-chat:ai_chat_characters",
+        "ai-chat:ai_chat_model_select_dialog",
+        "ai-chat:ai_chat_story_list",
+        "ai-chat:ai_chat_intimacy_profile",
+        "ai-chat:ai_chat_wallpaper_preview",
         "ai-chat:ai_chat_streaming_room",
         "ai-chat:ai_chat_memory_list",
         "ai-chat:ai_chat_memory_edit",
@@ -684,6 +709,7 @@ const TAB_SEMANTIC_TARGETS = {
         "commerce-wallet:commerce_membership_tiers",
         "commerce-wallet:commerce_wallet_ledger",
         "commerce-wallet:commerce_order_history",
+        "commerce-wallet:commerce_coupon_manager",
       ],
     },
     {
@@ -816,6 +842,10 @@ const TAB_SEMANTIC_TARGETS = {
       textExact: "AI 陪伴",
       skipIfAllCaptured: [
         "ai-chat:ai_chat_characters",
+        "ai-chat:ai_chat_model_select_dialog",
+        "ai-chat:ai_chat_story_list",
+        "ai-chat:ai_chat_intimacy_profile",
+        "ai-chat:ai_chat_wallpaper_preview",
         "ai-chat:ai_chat_streaming_room",
         "ai-chat:ai_chat_memory_list",
         "ai-chat:ai_chat_memory_edit",
@@ -845,6 +875,12 @@ const TAB_SEMANTIC_TARGETS = {
         "syncdo:syncdo_screen_capture",
         "syncdo:syncdo_waveform_scripts",
       ],
+    },
+    {
+      id: "profile:setting_about_us",
+      debugName: "MineSettingAboutUs",
+      textExact: "关于我们",
+      skipIfAllCaptured: ["tab-profile:profile_about_us"],
     },
     {
       id: "profile:setting_help",
@@ -2761,6 +2797,8 @@ async function returnToRootTab(page, bounds, tab, rootTextSet) {
     listHasKeyword(cur0.list, "用户生成内容使用条款") ||
     listHasKeyword(cur0.list, "筛选条件") ||
     listHasKeyword(cur0.list, "反馈与屏蔽") ||
+    listHasKeyword(cur0.list, "优惠券与兑换码管理") ||
+    listHasKeyword(cur0.list, "选择对话人设与模型") ||
     listHasKeyword(cur0.list, "花园设备管理")
   ) {
     if (bounds) {
@@ -3170,6 +3208,39 @@ async function main() {
           );
         }
 
+        // 1a-iii-b. Trigger SMS verification code countdown banner (`login_sms_code_sent`).
+        try {
+          const smsErrBefore = sysErrors;
+          const phoneInputPt = await locateInspectNodePoint(page, { textIncludes: "请输入手机号码" });
+          const getCodePt = await locateInspectNodePoint(page, {
+            debugName: "LoginGetCode",
+            textIncludes: "获取验证码",
+          });
+          if (phoneInputPt && getCodePt) {
+            await page.mouse.click(phoneInputPt.x, phoneInputPt.y, { delay: 60 });
+            await page.waitForTimeout(120);
+            await page.keyboard.type("13800138000", { delay: 20 });
+            await page.waitForTimeout(150);
+            await page.mouse.click(getCodePt.x, getCodePt.y, { delay: 80 });
+            loginMod.actionsExecuted++;
+            await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+            const afterSms = await readVisibleTextSet(page);
+            if (
+              listHasKeyword(afterSms.list, "验证码已发送") ||
+              listHasKeyword(afterSms.list, "重新获取")
+            ) {
+              await recordSceneCapture(
+                "login",
+                "login_sms_code_sent",
+                "登录准入页 · 验证码发送倒计时态",
+                sysErrors - smsErrBefore,
+              );
+            }
+          }
+        } catch {
+          // Non-fatal
+        }
+
         // 1a-iv. Enter 5-Tab offline preview shell.
         await closeOpenLegalModalIfAny().catch(() => {});
         const liveEnterPt = await locateWideRgb(
@@ -3384,10 +3455,60 @@ async function main() {
                   if (await recordSceneCapture("wave-square", "wave_square_detail", "波形广场 · 波形详情与试玩", sysErrors - errBefore)) {
                     subCaptured++;
                   }
+                  if (withinBudget() && !capturedSceneKeys.has("wave-square:wave_square_report_drawer")) {
+                    const reportPt = await locateInspectNodePoint(page, { textExact: "举报/屏蔽" });
+                    if (reportPt) {
+                      const repErrBefore = sysErrors;
+                      await page.mouse.click(reportPt.x, reportPt.y, { delay: 80 });
+                      await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                      const repCur = await readVisibleTextSet(page);
+                      if (listHasKeyword(repCur.list, "反馈与屏蔽") || listHasKeyword(repCur.list, "波形广场社区治理")) {
+                        if (
+                          await recordSceneCapture(
+                            "wave-square",
+                            "wave_square_report_drawer",
+                            "波形广场 · 波形内容举报底部抽屉",
+                            sysErrors - repErrBefore,
+                          )
+                        ) {
+                          subCaptured++;
+                        }
+                        await dismissModalViaScrim("反馈与屏蔽");
+                      }
+                    }
+                  }
                   await popOneLevel("PUBLIC WAVES");
                   break;
                 } else if (!listHasKeyword(cur.list, "PUBLIC WAVES")) {
                   if (!(await popOneLevel("PUBLIC WAVES"))) return subCaptured;
+                }
+              }
+            }
+
+            // 4. Fallback: trigger report drawer directly from feed card if detail didn't capture it
+            if (
+              withinBudget() &&
+              !capturedSceneKeys.has("wave-square:wave_square_report_drawer") &&
+              listHasKeyword((await readVisibleTextSet(page)).list, "PUBLIC WAVES")
+            ) {
+              const reportPt = await locateInspectNodePoint(page, { textExact: "举报/屏蔽" });
+              if (reportPt) {
+                const repErrBefore = sysErrors;
+                await page.mouse.click(reportPt.x, reportPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const repCur = await readVisibleTextSet(page);
+                if (listHasKeyword(repCur.list, "反馈与屏蔽") || listHasKeyword(repCur.list, "波形广场社区治理")) {
+                  if (
+                    await recordSceneCapture(
+                      "wave-square",
+                      "wave_square_report_drawer",
+                      "波形广场 · 波形内容举报底部抽屉",
+                      sysErrors - repErrBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  await dismissModalViaScrim("反馈与屏蔽");
                 }
               }
             }
@@ -3464,10 +3585,79 @@ async function main() {
 
           if (parentMatcher.subExplorer === "ai-chat-flow") {
             const allDone =
+              capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog") &&
+              capturedSceneKeys.has("ai-chat:ai_chat_story_list") &&
+              capturedSceneKeys.has("ai-chat:ai_chat_intimacy_profile") &&
+              capturedSceneKeys.has("ai-chat:ai_chat_wallpaper_preview") &&
               capturedSceneKeys.has("ai-chat:ai_chat_streaming_room") &&
               capturedSceneKeys.has("ai-chat:ai_chat_memory_list") &&
               capturedSceneKeys.has("ai-chat:ai_chat_memory_edit");
             if (allDone) return 0;
+
+            // Step 0a: Open Model Select Dialog (`ai_chat_model_select_dialog`)
+            if (withinBudget() && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
+              const modelPt = await locateInspectNodePoint(page, {
+                debugName: "AiListModelSheetTrigger",
+                textIncludes: "人设与模型",
+              });
+              if (modelPt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(modelPt.x, modelPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "选择对话人设与模型")) {
+                  if (
+                    await recordSceneCapture(
+                      "ai-chat",
+                      "ai_chat_model_select_dialog",
+                      "AI 陪伴 · 模型与人设切换弹窗",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  await dismissModalViaScrim("选择对话人设与模型");
+                }
+              }
+            }
+
+            // Step 0b..0d: Open Story List, Intimacy Profile, and Wallpaper Preview via Hero quick actions
+            const quickCompanionFlows = [
+              {
+                stateKey: "ai_chat_story_list",
+                label: "AI 陪伴 · 开放剧情列表与详情页",
+                matcher: { debugName: "AiHeroQuickStory", textIncludes: "开放剧情" },
+                expectAny: ["开放剧情", "剧情已解锁", "亲密 Lv.6 解锁"],
+              },
+              {
+                stateKey: "ai_chat_intimacy_profile",
+                label: "AI 陪伴 · 亲密度等级与角色档案页",
+                matcher: { debugName: "AiHeroQuickProfile", textIncludes: "角色档案" },
+                expectAny: ["亲密度等级", "回忆相册 · 甜蜜时光"],
+              },
+              {
+                stateKey: "ai_chat_wallpaper_preview",
+                label: "AI 陪伴 · 聊天壁纸预览与切换页",
+                matcher: { debugName: "AiHeroQuickWallpaper", textIncludes: "聊天壁纸" },
+                expectAny: ["图片壁纸", "动态壁纸", "静态壁纸预览"],
+              },
+            ];
+            for (const flow of quickCompanionFlows) {
+              if (!withinBudget()) break;
+              if (capturedSceneKeys.has(`ai-chat:${flow.stateKey}`)) continue;
+              const pt = await locateInspectNodePoint(page, flow.matcher);
+              if (!pt) continue;
+              const errBefore = sysErrors;
+              await page.mouse.click(pt.x, pt.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (flow.expectAny.some((kw) => listHasKeyword(cur.list, kw))) {
+                if (await recordSceneCapture("ai-chat", flow.stateKey, flow.label, sysErrors - errBefore)) {
+                  subCaptured++;
+                }
+              }
+              await popOneLevel("AI 陪伴与记忆库");
+            }
 
             // Step 1: Enter Streaming Chat Room ("进入流式对话" is the first #7E36FF button)
             let inChat = false;
@@ -3702,6 +3892,51 @@ async function main() {
               if (subMatch?.moduleId === "commerce-wallet" && subMatch.sceneKey !== "commerce_wallet_hub") {
                 if (await recordSecondaryCapture(subMatch, sysErrors - errBefore)) {
                   subCaptured++;
+                }
+                if (
+                  subMatch.sceneKey === "commerce_wallet_ledger" &&
+                  withinBudget() &&
+                  !capturedSceneKeys.has("commerce-wallet:commerce_coupon_manager")
+                ) {
+                  let couponPt = await locateInspectNodePoint(page, {
+                    debugName: "CommerceOpenCouponManager",
+                    textIncludes: "我的优惠券与兑换码",
+                  });
+                  let couponScrolled = false;
+                  if (!couponPt) {
+                    const sc = await scrollCanvasVertical(page, bounds, 320, "auto");
+                    if (sc.moved) {
+                      couponScrolled = true;
+                      await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                      couponPt = await locateInspectNodePoint(page, {
+                        debugName: "CommerceOpenCouponManager",
+                        textIncludes: "我的优惠券与兑换码",
+                      });
+                    }
+                  }
+                  if (couponPt) {
+                    const cpnErrBefore = sysErrors;
+                    await page.mouse.click(couponPt.x, couponPt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                    const cpnCur = await readVisibleTextSet(page);
+                    if (listHasKeyword(cpnCur.list, "优惠券与兑换码管理")) {
+                      if (
+                        await recordSceneCapture(
+                          "commerce-wallet",
+                          "commerce_coupon_manager",
+                          "会员钱包 · 优惠券与兑换码管理",
+                          sysErrors - cpnErrBefore,
+                        )
+                      ) {
+                        subCaptured++;
+                      }
+                      await dismissModalViaScrim("优惠券与兑换码管理");
+                    }
+                  }
+                  if (couponScrolled) {
+                    await scrollCanvasVertical(page, bounds, -320, "auto");
+                    await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+                  }
                 }
               }
             }
