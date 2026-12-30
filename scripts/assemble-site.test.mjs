@@ -434,12 +434,71 @@ test("repository page-state-inventory and arena-2d module stay consistent across
   const inventory = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/page-state-inventory.json"), "utf8"));
   const arena2dMod = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/modules/arena-2d.json"), "utf8"));
 
-  // Summary count must match actual currentlyCaptured states across all modules
-  const actualCaptured = Object.values(inventory.modules)
+  // All 4 top-level summary totals must strictly equal actual sums across all modules
+  const allModules = Object.values(inventory.modules);
+  const actualFunAppPages = allModules.reduce((acc, m) => acc + Number(m.funappPageCount || 0), 0);
+  const actualPocketFunPages = allModules.reduce((acc, m) => acc + Number(m.pocketfunPageCount || 0), 0);
+  const actualRequiredStates = allModules
+    .flatMap((m) => m.pages || [])
+    .flatMap((p) => p.requiredStates || []).length;
+  const actualCaptured = allModules
     .flatMap((m) => m.pages || [])
     .flatMap((p) => p.requiredStates || [])
     .filter((s) => s.currentlyCaptured === true).length;
+  assert.equal(inventory.summary.totalFunAppPages, actualFunAppPages);
+  assert.equal(inventory.summary.totalPocketFunPages, actualPocketFunPages);
+  assert.equal(inventory.summary.totalRequiredStates, actualRequiredStates);
   assert.equal(inventory.summary.totalCurrentlyCapturedStates, actualCaptured);
+
+  // Any module with 100% page alignment & 100% captured states must be aligned with zero contradictory parityGaps
+  const staleGapRe = /尚未采集|尚未截图|待探索脚本补充/;
+  for (const [mid, mod] of Object.entries(inventory.modules)) {
+    const modStates = (mod.pages || []).flatMap((p) => p.requiredStates || []);
+    const allStatesCaptured = modStates.length > 0 && modStates.every((s) => s.currentlyCaptured === true);
+    if (Number(mod.pocketfunPageCount || 0) >= Number(mod.funappPageCount || 0) && allStatesCaptured) {
+      assert.equal(mod.uiParityStatus, "aligned", `${mid} has full pages & states and must be aligned`);
+      for (const gap of mod.parityGaps || []) {
+        assert.doesNotMatch(gap, staleGapRe, `${mid} must not contain stale uncaptured wording in parityGaps`);
+      }
+    }
+    // No module may claim a stateKey is uncaptured in parityGaps when that stateKey is already currentlyCaptured=true
+    const capturedKeys = modStates.filter((s) => s.currentlyCaptured === true).map((s) => s.stateKey);
+    for (const gap of mod.parityGaps || []) {
+      if (staleGapRe.test(gap) || /待探索脚本补采/.test(gap)) {
+        for (const ck of capturedKeys) {
+          assert.equal(gap.includes(ck), false, `${mid} parityGaps contradicts captured state ${ck}`);
+        }
+      }
+    }
+  }
+
+  // All P0 states across T1 6 modules and the 5 newly captured T1 target states must be currentlyCaptured=true
+  const t1ModuleIds = ["ai-chat", "tab-profile", "commerce-wallet", "login", "wave-square", "arena-2d"];
+  for (const mid of t1ModuleIds) {
+    const mod = inventory.modules[mid];
+    assert.ok(mod, `T1 module ${mid} must exist in page-state-inventory.json`);
+    const p0States = (mod.pages || [])
+      .flatMap((p) => p.requiredStates || [])
+      .filter((s) => String(s.priority || "").toLowerCase() === "p0");
+    assert.ok(p0States.length > 0, `T1 module ${mid} must define P0 states`);
+    for (const st of p0States) {
+      assert.equal(st.currentlyCaptured, true, `T1 P0 state ${mid}:${st.stateKey} must be currentlyCaptured=true`);
+    }
+  }
+  const requiredNewCaptures = [
+    ["ai-chat", "ai_chat_memory_edit"],
+    ["ai-chat", "ai_chat_model_select_dialog"],
+    ["ai-chat", "ai_chat_wallpaper_preview"],
+    ["commerce-wallet", "commerce_coupon_manager"],
+    ["tab-profile", "profile_about_us"],
+  ];
+  for (const [mid, sk] of requiredNewCaptures) {
+    const st = (inventory.modules[mid]?.pages || [])
+      .flatMap((p) => p.requiredStates || [])
+      .find((s) => s.stateKey === sk);
+    assert.ok(st, `Expected state ${mid}:${sk} in inventory`);
+    assert.equal(st.currentlyCaptured, true, `State ${mid}:${sk} must be currentlyCaptured=true`);
+  }
 
   const arena2dInv = inventory.modules["arena-2d"];
   assert.ok(arena2dInv, "arena-2d must exist in page-state-inventory.json");
