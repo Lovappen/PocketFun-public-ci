@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertPngStageNotBlank } from "./png-stage-check.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_TARGET_ROOT = resolve(SCRIPT_DIR, "..");
@@ -445,6 +446,16 @@ function ghApiJson(endpoint) {
   return JSON.parse(out);
 }
 
+function ghApiPaginatedArray(endpoint) {
+  const out = execFileSync(resolveGhBin(), ["api", "--paginate", "--slurp", endpoint], {
+    env: ghEnv(),
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  const pages = JSON.parse(out);
+  return Array.isArray(pages) ? pages.flat() : [];
+}
+
 function ghDownloadAsset(sourceRepo, assetId) {
   return execFileSync(
     resolveGhBin(),
@@ -460,7 +471,7 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function validatePngBuffer(buf, label) {
+export function validatePngBuffer(buf, label) {
   if (!Buffer.isBuffer(buf) || buf.byteLength < 64 || buf.byteLength >= MAX_PNG_BYTES) {
     throw new Error(`Invalid PNG byte length for ${label}`);
   }
@@ -475,7 +486,67 @@ function validatePngBuffer(buf, label) {
   if (width < 1 || width > 8192 || height < 1 || height > 8192) {
     throw new Error(`Out-of-bounds PNG dimensions (${width}x${height}) for ${label}`);
   }
+  assertPngStageNotBlank(buf, label);
   return { width, height };
+}
+
+export function assertWorkflowRunSuccess(runInfo, runId) {
+  if (!runInfo || typeof runInfo !== "object") {
+    throw new Error(`Unable to inspect workflow run ${runId}`);
+  }
+  if (runInfo.status !== "completed" || runInfo.conclusion !== "success") {
+    throw new Error(
+      `Refusing to sync workflow run ${runId}: status=${runInfo.status ?? "unknown"}, conclusion=${runInfo.conclusion ?? "unknown"} (expected completed/success)`,
+    );
+  }
+  return runInfo;
+}
+
+export function assertPlatformMetricsPresent(metricsAsset, platform, runId) {
+  if (!metricsAsset) {
+    throw new Error(
+      `Missing whitelisted metrics JSON (${platform}-metrics.json) for platform "${platform}" in run ${runId}; refusing incomplete arena-3d artifact`,
+    );
+  }
+  return metricsAsset;
+}
+
+export function resolveRunnerLabelFromJobs(jobs, platform) {
+  if (!Array.isArray(jobs) || !platform) return null;
+  const targetPlat = String(platform).toLowerCase();
+  const matrixRe = /^arena\s*\(\s*([a-z0-9-]+)\s*,\s*([^)]+?)\s*\)$/i;
+  for (const job of jobs) {
+    const name = String(job?.name ?? "");
+    const m = matrixRe.exec(name);
+    if (m && m[1].toLowerCase() === targetPlat) {
+      return m[2].trim();
+    }
+  }
+  const runnerLabelRe = /^(macos|ubuntu|windows)-[a-z0-9._-]+$/i;
+  for (const job of jobs) {
+    const name = String(job?.name ?? "").toLowerCase();
+    const labels = Array.isArray(job?.labels) ? job.labels : [];
+    const matchesPlatform = name.includes(targetPlat) || (targetPlat === "web" && name === "check");
+    if (!matchesPlatform) continue;
+    const found = labels.find(l => runnerLabelRe.test(String(l)));
+    if (found) return String(found);
+  }
+  return null;
+}
+
+export function resolveEnvironmentForPlatform(platform, baseEnvironment, runnerLabel) {
+  const base = String(baseEnvironment ?? PLATFORM_SPECS[platform]?.defaultEnvironment ?? "");
+  if (!runnerLabel || typeof runnerLabel !== "string" || !runnerLabel.trim()) {
+    return base;
+  }
+  const cleanRunner = runnerLabel.trim();
+  if (/^GitHub\s+(?:Actions|(?:ubuntu|macos|windows)-[a-z0-9._-]+)/i.test(base)) {
+    return base.replace(
+      /^GitHub\s+(?:Actions|(?:ubuntu|macos|windows)-[a-z0-9._-]+)/i,
+      `GitHub ${cleanRunner}`,
+    );
+  }
+  return base;
 }
 
 function validateNumericMetrics(rawBuffer, platform) {
@@ -532,22 +603,25 @@ function validateNumericMetrics(rawBuffer, platform) {
 }
 
 function findDraftRelease(sourceRepo, draftId) {
+  let draft = null;
   if (draftId) {
     const release = ghApiJson(`repos/${sourceRepo}/releases/${draftId}`);
     if (!release?.draft) {
       throw new Error(`Release ${draftId} in ${sourceRepo} is not a draft release`);
     }
-    return release;
+    draft = release;
+  } else {
+    const releases = ghApiJson(`repos/${sourceRepo}/releases?per_page=30`);
+    const exact = releases.find(r => r.draft && r.tag_name === "arena-visual-review-20261223");
+    draft =
+      exact ??
+      releases.find(r => r.draft && String(r.tag_name ?? "").includes("arena-visual-review")) ??
+      releases.find(r => r.draft);
+    if (!draft) {
+      throw new Error(`No private draft release found in ${sourceRepo}`);
+    }
   }
-  const releases = ghApiJson(`repos/${sourceRepo}/releases?per_page=30`);
-  const exact = releases.find(r => r.draft && r.tag_name === "arena-visual-review-20261223");
-  const draft =
-    exact ??
-    releases.find(r => r.draft && String(r.tag_name ?? "").includes("arena-visual-review")) ??
-    releases.find(r => r.draft);
-  if (!draft) {
-    throw new Error(`No private draft release found in ${sourceRepo}`);
-  }
+  draft.assets = ghApiPaginatedArray(`repos/${sourceRepo}/releases/${draft.id}/assets?per_page=100`);
   return draft;
 }
 
@@ -623,13 +697,24 @@ function listCandidateGreenRuns(ciRepo, workflowOpt) {
   return runs;
 }
 
+function fetchWorkflowRunJobs(ciRepo, runId) {
+  try {
+    const payload = ghApiJson(`repos/${ciRepo}/actions/runs/${runId}/jobs?per_page=100`);
+    return Array.isArray(payload?.jobs) ? payload.jobs : [];
+  } catch {
+    return [];
+  }
+}
+
 function findTargetGroup(groups, opts) {
   if (opts.runId) {
+    const runInfo = ghApiJson(`repos/${opts.ciRepo}/actions/runs/${opts.runId}`);
+    assertWorkflowRunSuccess(runInfo, opts.runId);
     const group = groups.get(String(opts.runId));
     if (!group) {
       throw new Error(`No draft release assets found for run ID ${opts.runId}`);
     }
-    return { group, workflow: opts.workflow };
+    return { group, workflow: runInfo.path?.split("/").pop() || opts.workflow };
   }
 
   if (opts.commit) {
@@ -640,7 +725,9 @@ function findTargetGroup(groups, opts) {
     if (!matches.length) {
       throw new Error(`No draft release assets found matching commit ${opts.commit}`);
     }
-    return { group: matches[0], workflow: opts.workflow };
+    const runInfo = ghApiJson(`repos/${opts.ciRepo}/actions/runs/${matches[0].runId}`);
+    assertWorkflowRunSuccess(runInfo, matches[0].runId);
+    return { group: matches[0], workflow: runInfo.path?.split("/").pop() || opts.workflow };
   }
 
   const greenRuns = listCandidateGreenRuns(opts.ciRepo, opts.workflow);
@@ -717,7 +804,7 @@ function inferStructuredFields(snap) {
   };
 }
 
-function buildSnapshotForPlatform({ platform, target, metrics, dims, png1Asset, png2Asset }) {
+export function buildSnapshotForPlatform({ platform, target, metrics, dims, png1Asset, png2Asset, runnerLabel = null }) {
   const sha8 = target.sha12.slice(0, 8);
   const spec = PLATFORM_SPECS[platform];
   const profile = (metrics?.host && HOST_PROFILES[metrics.host]) || {
@@ -728,6 +815,7 @@ function buildSnapshotForPlatform({ platform, target, metrics, dims, png1Asset, 
     hostDisplay: platform === "ios" ? "iOS Simulator · Native ThreeRT" : spec.defaultHostDisplay,
     labelPrefix: platform === "ios" ? "iOS 模拟器" : `${spec.name}`,
   };
+  const environment = resolveEnvironmentForPlatform(platform, profile.environment, runnerLabel);
 
   const resWidth = metrics?.renderWidth ?? dims?.width;
   const resHeight = metrics?.renderHeight ?? dims?.height;
@@ -740,7 +828,7 @@ function buildSnapshotForPlatform({ platform, target, metrics, dims, png1Asset, 
     platform,
     renderer: profile.renderer,
     gpuAccelerated: profile.gpuAccelerated,
-    environment: profile.environment,
+    environment,
     label: `${profile.labelPrefix}（${sha8} · Run ${target.runId}）`,
     commit: target.sha12,
     runId: target.runId,
@@ -807,6 +895,7 @@ function main() {
   const imagesDir = join(opts.targetRoot, "arena-compare", "images");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
+  const runJobs = fetchWorkflowRunJobs(opts.ciRepo, target.runId);
   const stagedDownloads = [];
   const newSnapshots = [];
 
@@ -818,14 +907,15 @@ function main() {
     const dims = validatePngBuffer(png1Buf, png1Asset.name);
     validatePngBuffer(png2Buf, png2Asset.name);
 
-    let metrics = null;
-    const metricsAsset =
+    const metricsAsset = assertPlatformMetricsPresent(
       target.files.get(`${platform}-metrics.json`) ??
-      (platform === "ios" ? target.files.get("native-metrics.json") : null);
-    if (metricsAsset) {
-      const mBuf = ghDownloadAsset(opts.sourceRepo, metricsAsset.id);
-      metrics = validateNumericMetrics(mBuf, platform);
-    }
+        (platform === "ios" ? target.files.get("native-metrics.json") : null),
+      platform,
+      target.runId,
+    );
+    const mBuf = ghDownloadAsset(opts.sourceRepo, metricsAsset.id);
+    const metrics = validateNumericMetrics(mBuf, platform);
+    const runnerLabel = resolveRunnerLabelFromJobs(runJobs, platform);
 
     const snapshot = buildSnapshotForPlatform({
       platform,
@@ -834,6 +924,7 @@ function main() {
       dims,
       png1Asset,
       png2Asset,
+      runnerLabel,
     });
     newSnapshots.push(snapshot);
     stagedDownloads.push(
@@ -931,4 +1022,7 @@ function main() {
   );
 }
 
-main();
+const isDirectRun = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  main();
+}

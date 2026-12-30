@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { deflateSync } from "node:zlib";
 import {
   buildModuleQaGate,
   buildOverviewQaGate,
@@ -10,6 +11,15 @@ import {
   reconcileArenaSnapshots,
 } from "./assemble-site.mjs";
 import { formatQaStepSummary } from "./write-qa-summary.mjs";
+import { assertPngStageNotBlank, inspectPngStageDetail } from "./png-stage-check.mjs";
+import {
+  assertPlatformMetricsPresent,
+  assertWorkflowRunSuccess,
+  buildSnapshotForPlatform,
+  resolveEnvironmentForPlatform,
+  resolveRunnerLabelFromJobs,
+  validatePngBuffer,
+} from "./sync-arena-compare.mjs";
 
 function snap(id, platform, capturedAt, extra = {}) {
   return {
@@ -612,4 +622,112 @@ test("computeQaSummaryFromAudits counts dirty text, edge bleed, and narrow viewp
     narrowOverflowCount: 1,
     qaPassRate: 50,
   });
+});
+
+function makeSyntheticRgbaPng(width, height, pixelFn) {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const crc = Buffer.alloc(4);
+    return Buffer.concat([len, Buffer.from(type, "ascii"), data, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const stride = 1 + width * 4;
+  const raw = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * stride;
+    raw[rowStart] = 0;
+    for (let x = 0; x < width; x++) {
+      const [r, g, b, a] = pixelFn(x, y);
+      const p = rowStart + 1 + x * 4;
+      raw[p] = r;
+      raw[p + 1] = g;
+      raw[p + 2] = b;
+      raw[p + 3] = a;
+    }
+  }
+  const idat = deflateSync(raw);
+  return Buffer.concat([sig, chunk("IHDR", ihdr), chunk("IDAT", idat), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("sync-arena-compare rejects failed or incomplete workflow runs and missing metrics", () => {
+  assert.throws(
+    () => assertWorkflowRunSuccess({ status: "completed", conclusion: "failure" }, "52655469002"),
+    /Refusing to sync workflow run 52655469002/,
+  );
+  assert.throws(
+    () => assertWorkflowRunSuccess({ status: "in_progress", conclusion: null }, "52667171532"),
+    /expected completed\/success/,
+  );
+  assert.doesNotThrow(() =>
+    assertWorkflowRunSuccess({ status: "completed", conclusion: "success" }, "52667171532"),
+  );
+
+  assert.throws(
+    () => assertPlatformMetricsPresent(null, "ios", "52655469002"),
+    /Missing whitelisted metrics JSON/,
+  );
+  assert.doesNotThrow(() =>
+    assertPlatformMetricsPresent({ id: 1, name: "ios-metrics.json" }, "ios", "52667171532"),
+  );
+});
+
+test("PNG stage check rejects solid-color blank 3D viewport and accepts rendered 3D scene", () => {
+  const blankStagePng = makeSyntheticRgbaPng(120, 240, (x, y) => {
+    if (y >= 48 && y < 144) return [63, 46, 70, 255];
+    return [(x * 7) & 0xff, (y * 5) & 0xff, 200, 255];
+  });
+  const blankDetail = inspectPngStageDetail(blankStagePng, "blank-ios.png");
+  assert.equal(blankDetail.uniqueColors, 1);
+  assert.throws(() => assertPngStageNotBlank(blankStagePng, "blank-ios.png"), /Blank or solid-color 3D stage/);
+  assert.throws(() => validatePngBuffer(blankStagePng, "blank-ios.png"), /Blank or solid-color 3D stage/);
+
+  const renderedStagePng = makeSyntheticRgbaPng(120, 240, (x, y) => [
+    (x * 2) & 0xff,
+    (y * 3) & 0xff,
+    ((x + y) * 5) & 0xff,
+    255,
+  ]);
+  const renderedDetail = validatePngBuffer(renderedStagePng, "rendered-ios.png");
+  assert.deepEqual(renderedDetail, { width: 120, height: 240 });
+});
+
+test("sync-arena-compare dynamically resolves Web runner environment from workflow jobs", () => {
+  const jobsMac26 = [
+    { name: "prepare", labels: ["ubuntu-24.04"] },
+    { name: "arena (web, macos-26)", labels: ["macos-26"] },
+    { name: "arena (ios, macos-15)", labels: ["macos-15"] },
+  ];
+  assert.equal(resolveRunnerLabelFromJobs(jobsMac26, "web"), "macos-26");
+  assert.equal(
+    resolveEnvironmentForPlatform("web", "GitHub ubuntu-24.04 · Chromium SwiftShader", "macos-26"),
+    "GitHub macos-26 · Chromium SwiftShader",
+  );
+  assert.equal(
+    resolveEnvironmentForPlatform("web", "GitHub ubuntu-24.04 · Chromium SwiftShader", "ubuntu-24.04"),
+    "GitHub ubuntu-24.04 · Chromium SwiftShader",
+  );
+
+  const jobsGuestCheck = [{ name: "check", labels: ["macos-15"] }];
+  assert.equal(resolveRunnerLabelFromJobs(jobsGuestCheck, "web"), "macos-15");
+
+  const snapMac26 = buildSnapshotForPlatform({
+    platform: "web",
+    target: { sha12: "815f1d98683b", runId: "52667171532", createdAt: "2026-12-30T03:00:00Z" },
+    metrics: { host: "web-chromium-swiftshader", fps: 12.5, renderWidth: 390, renderHeight: 780 },
+    dims: { width: 390, height: 780 },
+    png1Asset: { name: "815f1d98683b-52667171532-1-web-1.png" },
+    png2Asset: { name: "815f1d98683b-52667171532-1-web-2.png" },
+    runnerLabel: resolveRunnerLabelFromJobs(jobsMac26, "web"),
+  });
+  assert.equal(snapMac26.environment, "GitHub macos-26 · Chromium SwiftShader");
 });

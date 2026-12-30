@@ -16,6 +16,7 @@
 import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, arenaActions, arenaSceneComparison } from "../dashboard/shared/arena-actions.js";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { assertPngStageNotBlank } from "./png-stage-check.mjs";
 
 const ALLOWED_STATUSES = new Set([
   "accepted", "ready_for_qa", "in_progress", "blocked", "not_started",
@@ -634,8 +635,14 @@ function main() {
         assert(snap && typeof snap === "object", `Invalid snapshot in ${entry.id}`);
         assert(typeof snap.id === "string" && snap.id.length > 0, `Missing snapshot id in ${entry.id}`);
         assert(snap.frames && typeof snap.frames === "object", `Missing snapshot frames in ${entry.id}/${snap.id}`);
-        for (const rel of Object.values(snap.frames)) {
+        for (const [frameKey, rel] of Object.entries(snap.frames)) {
           validateImageFile(siteRoot, rel);
+          if (entry.id === "arena-3d" && (frameKey === "scene1" || frameKey === "scene2") && rel.endsWith(".png")) {
+            assertPngStageNotBlank(
+              readFileSync(resolve(siteRoot, rel)),
+              `${entry.id}/${snap.id}:${frameKey} (${rel})`,
+            );
+          }
           checkedImages.add(rel);
         }
         if (snap.metrics) {
