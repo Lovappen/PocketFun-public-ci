@@ -9,7 +9,7 @@
     "totalFunAppPages": 195,
     "totalPocketFunPages": 163,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 139
+    "totalCurrentlyCapturedStates": 143
   },
   "modules": {
     "app-shell": {
@@ -19,8 +19,7 @@
       "pocketfunPageCount": 6,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "底部导航角标、VIP 图标切换态与顶部透明渐变栏需对齐 FunApp 视觉规范",
-        "缺少帮助引导弹窗与设备已连接状态栏实拍"
+        "P1 状态待探索脚本补采：device_status_bar_connected（顶部设备已连接状态胶囊）。"
       ],
       "pages": [
         {
@@ -104,8 +103,8 @@
       "pocketfunPageCount": 4,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "顶部「遥控 / 训练」双分段切换与设备连接弹窗尚未采集截图",
-        "BLE 扫描中与设备已连接控制面板视觉密度待与 FunApp 对齐"
+        "页面对齐进度 4/5，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：devices_ble_scanning（蓝牙扫描中状态）, devices_connected_panel（设备已连接电量与模式面板）。"
       ],
       "pages": [
         {
@@ -169,8 +168,8 @@
       "pocketfunPageCount": 3,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "「视频 / 波形」顶部分段切换、筛选展开态与空态尚未采集",
-        "瀑布流卡片封面比例与标签徽章需进一步对齐 FunApp"
+        "页面对齐进度 3/4，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：square_empty_state（无匹配内容空态）。"
       ],
       "pages": [
         {
@@ -228,8 +227,8 @@
       "pocketfunPageCount": 3,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "宇宙空间全屏手势沉浸态与分类筛选态尚未采集",
-        "游戏目录卡片滚动态与 AI 伴侣入口卡片对齐待补全"
+        "页面对齐进度 3/4，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：universe_category_filter（游戏类型筛选选中态）, universe_fullscreen_gesture（沉浸式手势交互态）, universe_ai_entry_card（AI 陪伴入口卡片聚焦态）。"
       ],
       "pages": [
         {
@@ -287,8 +286,9 @@
       "pocketfunPageCount": 3,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "诺亚纪年频道页、活动 Banner 详情与 H5 桥接加载态尚未采集",
-        "缺少活动列表空态与过期活动提示态"
+        "页面对齐进度 3/4，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P0 状态待探索脚本补采：events_noah_channel（诺亚纪年专题页）。",
+        "P1 状态待探索脚本补采：events_empty_state（暂无进行中活动空态）, events_h5_bridge_loading（活动 H5 桥接加载态）。"
       ],
       "pages": [
         {
@@ -345,9 +345,7 @@
       "funappPageCount": 12,
       "pocketfunPageCount": 12,
       "uiParityStatus": "aligned",
-      "parityGaps": [
-        "12 个页面与 6 项 P0 状态已全部对齐并实拍；仅 P1 关于我们页（profile_about_us）待探索脚本补充截图"
-      ],
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "profile-root",
@@ -431,7 +429,7 @@
               "stateKey": "profile_about_us",
               "label": "关于我们与版本信息页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "profile_debug_bench",
@@ -448,9 +446,9 @@
       "funappModule": "tryfun_app_container",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "aligned",
+      "uiParityStatus": "partial",
       "parityGaps": [
-        "4 个登录页面与 5 项 P0 状态（手机/邮箱切换、协议勾选与条款/隐私弹窗）已全部对齐并实拍；仅 P1 短信倒计时态（login_sms_code_sent）待探索脚本补充截图"
+        "P1 状态待探索脚本补采：login_sms_code_sent（验证码发送倒计时态）。"
       ],
       "pages": [
         {
@@ -514,8 +512,8 @@
       "pocketfunPageCount": 6,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "预设波形、声波频谱、视频时间轴联动与摇一摇体感子页尚未采集截图",
-        "FunApp 多机型专属面板映射与指尖滑控交互需继续细化对齐"
+        "页面对齐进度 6/10，仍需按 FunApp 补齐剩余 4 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：universal_controller_device_disconnected（未连接设备引导空态）, universal_controller_motion_shake（摇一摇体感控频页）。"
       ],
       "pages": [
         {
@@ -663,8 +661,9 @@
       "pocketfunPageCount": 3,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "花火视频详情播放页、受限视频年龄/权限门禁页与快速排序面板尚未采集",
-        "视频波形底部联动控制面板需补全高保真 UI"
+        "页面对齐进度 3/5，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
+        "P0 状态待探索脚本补采：meta_fire_spark_detail（视频播放与波形同步详情页）。",
+        "P1 状态待探索脚本补采：meta_fire_spark_quick_sort（快速排序筛选面板）, meta_fire_spark_bottom_panel（底部设备联动控频面板）。"
       ],
       "pages": [
         {
@@ -722,8 +721,9 @@
       "pocketfunPageCount": 5,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "FunApp 含联系人列表、添加好友、多机型远程面板及邀请弹窗，当前仅采集口令主页",
-        "建房口令页、加入房间页、实时联机会话与结算页尚未截图"
+        "页面对齐进度 5/12，仍需按 FunApp 补齐剩余 7 个子页面/弹窗。",
+        "P0 状态待探索脚本补采：remote_interaction_join_room（输入口令加入房间页）, remote_interaction_active_session（实时双向控制会话页）。",
+        "P1 状态待探索脚本补采：remote_interaction_invite_dialog（远程邀请到达确认弹窗）, remote_interaction_summary（联机互动结束结算页）。"
       ],
       "pages": [
         {
@@ -793,10 +793,8 @@
       "funappModule": "ai_chat",
       "funappPageCount": 18,
       "pocketfunPageCount": 18,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "T1-1 已补齐 18 个 FunApp ai_chat 页面/弹窗并实拍角色列表、流式对话室、记忆列表、开放剧情与亲密度页；记忆编辑页、模型选择弹窗与壁纸预览页待后续探索脚本补充采集"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "ai-character-list",
@@ -828,7 +826,7 @@
               "stateKey": "ai_chat_model_select_dialog",
               "label": "模型与人设切换弹窗",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -848,7 +846,7 @@
               "stateKey": "ai_chat_memory_edit",
               "label": "新增与编辑记忆页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -874,7 +872,7 @@
               "stateKey": "ai_chat_wallpaper_preview",
               "label": "聊天壁纸预览与切换页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -887,8 +885,8 @@
       "pocketfunPageCount": 5,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "「全部 / 我的」分段切换、装扮详情、场景预览舞台、徽章列表与解锁弹窗尚未采集",
-        "视频/动态皮肤预览画廊与 FunApp 视觉层次存在差距"
+        "页面对齐进度 5/6，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：cosmetic_mall_scene_preview（3D/动态场景预览舞台）, cosmetic_mall_unlock_popup（装扮解锁成功弹窗）。"
       ],
       "pages": [
         {
@@ -960,8 +958,8 @@
       "pocketfunPageCount": 2,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "天使角色档案面板、激活召唤确认弹窗与已拥有筛选态尚未采集",
-        "角色立绘切换动效与召唤仪式反馈待与 FunApp 对齐"
+        "页面对齐进度 2/4，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：character_summon_owned_filter（已解锁角色筛选态）, character_summon_activation_modal（角色激活召唤确认弹窗）。"
       ],
       "pages": [
         {
@@ -1013,8 +1011,8 @@
       "pocketfunPageCount": 4,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "TSD 设备日志明细页、记忆碎片详情与无历史记录空态尚未采集",
-        "成就徽章墙视觉质感与时间轴图表需进一步对齐 FunApp"
+        "页面对齐进度 4/5，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：meta_archive_memory_detail（单条记忆碎片详情弹层）, meta_archive_empty_history（无连接记录空态）。"
       ],
       "pages": [
         {
@@ -1072,8 +1070,8 @@
       "pocketfunPageCount": 2,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "排行榜隐私设置页、周榜历史记录页与排行榜分享卡尚未采集",
-        "前三名领奖台视觉动效与个人排名吸底条需对齐 FunApp"
+        "页面对齐进度 2/4，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：power_rank_weekly_history（历史周榜列表页）, power_rank_share_card（排行榜海报分享卡）。"
       ],
       "pages": [
         {
@@ -1112,7 +1110,7 @@
               "stateKey": "power_rank_share_card",
               "label": "排行榜海报分享卡",
               "priority": "p1",
-              "currentlyCaptured": true
+              "currentlyCaptured": false
             }
           ]
         }
@@ -1125,8 +1123,8 @@
       "pocketfunPageCount": 4,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "频道标签切换、我的收藏夹、文章 WebView 详情与视频播放页尚未采集",
-        "订阅频道管理页在 PocketFun 尚未独立拆出"
+        "页面对齐进度 4/6，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：intelligence_video_player（频道攻略视频播放页）。"
       ],
       "pages": [
         {
@@ -1184,8 +1182,9 @@
       "pocketfunPageCount": 2,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "系统通知分类页、单条消息详情页与空收件箱态尚未采集",
-        "未读角标一键已读反馈与推送跳转路由待补测"
+        "页面对齐进度 2/3，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P0 状态待探索脚本补采：message_center_system_list（系统公告通知列表）, message_center_detail（单条系统消息详情页）。",
+        "P1 状态待探索脚本补采：message_center_empty_inbox（无未读消息空态）。"
       ],
       "pages": [
         {
@@ -1236,9 +1235,7 @@
       "funappPageCount": 7,
       "pocketfunPageCount": 7,
       "uiParityStatus": "aligned",
-      "parityGaps": [
-        "7 个商业化页面与 5 项 P0 状态已全部对齐并实拍；仅 P1 优惠券管理页（commerce_coupon_manager）待探索脚本补充截图"
-      ],
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "commerce-hub",
@@ -1282,7 +1279,7 @@
               "stateKey": "commerce_coupon_manager",
               "label": "优惠券管理页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1307,9 +1304,9 @@
       "funappModule": "tryfun_mine",
       "funappPageCount": 3,
       "pocketfunPageCount": 5,
-      "uiParityStatus": "aligned",
+      "uiParityStatus": "partial",
       "parityGaps": [
-        "三大主工作区子页均已采集，但运动追踪叠加层、安全护栏弹窗与遥测已连接态尚未截图"
+        "P1 状态待探索脚本补采：syncdo_telemetry_deck_connected（设备遥测仪表盘联动态）, syncdo_motion_overlay_active（运动追踪热区叠加运行态）, syncdo_safety_guard_modal（安全限幅与急停护栏日志弹窗）。"
       ],
       "pages": [
         {
@@ -1379,9 +1376,10 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "aligned",
+      "uiParityStatus": "partial",
       "parityGaps": [
-        "六端双场景与 180 动作画廊已就绪，但波形面板、动作选择器、设置与退出确认浮层尚未纳入独立状态图"
+        "P0 状态待探索脚本补采：arena3d_wave_panel（底部波形与频率调节面板）。",
+        "P1 状态待探索脚本补采：arena3d_action_selector（动作技能切换浮层）, arena3d_settings_overlay（画质与安全设置浮层）, arena3d_exit_confirm（退出互动场确认弹层）。"
       ],
       "pages": [
         {
@@ -1505,9 +1503,9 @@
       "funappModule": "war_of_cyberspace",
       "funappPageCount": 5,
       "pocketfunPageCount": 5,
-      "uiParityStatus": "aligned",
+      "uiParityStatus": "partial",
       "parityGaps": [
-        "战前简报页、副驾指令面板与战役结算页尚未采集独立状态图"
+        "P0 状态待探索脚本补采：result（通关 / 失败战绩结算页）。"
       ],
       "pages": [
         {
@@ -1569,9 +1567,9 @@
       "funappModule": "standalone-game",
       "funappPageCount": 5,
       "pocketfunPageCount": 5,
-      "uiParityStatus": "aligned",
+      "uiParityStatus": "partial",
       "parityGaps": [
-        "电台剧情界面、机师切换、战斗暂停与关卡结算画面尚未采集截图"
+        "P0 状态待探索脚本补采：result（关卡评分与结算界面）。"
       ],
       "pages": [
         {
@@ -1635,8 +1633,8 @@
       "pocketfunPageCount": 5,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "FunApp 含序章、主页、记忆图库、设备选择、亲密度管理、体力弹窗与分享页等 9 个界面",
-        "当前仅采序章入口与推进态，缺少调校控制面板、记忆图库与分享卡截图"
+        "页面对齐进度 5/9，仍需按 FunApp 补齐剩余 4 个子页面/弹窗。",
+        "P1 状态待探索脚本补采：device_selection（硬件设备选择与体力提示）。"
       ],
       "pages": [
         {
@@ -1700,8 +1698,9 @@
       "pocketfunPageCount": 5,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "FunApp 含房间列表、卧室互动、充能膨胀、花园地图与双硬件面板，当前仅采房间列表",
-        "卧室互动页、充能页、设备管理弹窗与地图页均尚未采集"
+        "页面对齐进度 5/8，仍需按 FunApp 补齐剩余 3 个子页面/弹窗。",
+        "P0 状态待探索脚本补采：scepter_garden_bedroom（角色专属卧室互动场景）。",
+        "P1 状态待探索脚本补采：scepter_garden_map（花园全景地图页）。"
       ],
       "pages": [
         {
@@ -1763,10 +1762,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "课程详情简报、训练暂停安全锁与结课统计页尚未采集截图"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "supply-catalog",
@@ -1823,7 +1820,8 @@
       "pocketfunPageCount": 4,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "蓄力按压态、暂停弹窗与掉落结算页尚未采集截图"
+        "P0 状态待探索脚本补采：gameover（得分纪录与重开结算页）。",
+        "P1 状态待探索脚本补采：charging（蓄力压缩能量条态）。"
       ],
       "pages": [
         {
@@ -1881,7 +1879,8 @@
       "pocketfunPageCount": 4,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "连击冲刺态、暂停遮罩与碰撞结算页尚未采集截图"
+        "P0 状态待探索脚本补采：pause（奔跑暂停浮层）。",
+        "P1 状态待探索脚本补采：combo_sprint（高连击冲刺加速态）。"
       ],
       "pages": [
         {
@@ -1937,10 +1936,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "曲目切换选择态、演奏暂停与准确率结算页尚未采集截图"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "toyc-stage",
@@ -1995,10 +1992,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "单人模式切换、已收集姿势图鉴与安全强度设置弹窗尚未采集截图"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "gacha-machine",
@@ -2053,10 +2048,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "自定义题库档位、回合结果任务弹窗与安全设置浮层尚未采集截图"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "wheel-stage",
@@ -2113,7 +2106,7 @@
       "pocketfunPageCount": 4,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "NCJ2 双通道切换态、同步/交替联动模式与安全锁屏态尚未采集截图"
+        "P1 状态待探索脚本补采：channel_sync_mode（同步 / 交替双通道联动态）。"
       ],
       "pages": [
         {
@@ -2171,7 +2164,8 @@
       "pocketfunPageCount": 4,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "剧情分支选项弹出态、章节回溯目录与多结局结算页尚未采集截图"
+        "页面对齐进度 4/5，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
+        "P0 状态待探索脚本补采：ending（故事结局与解锁成就页）。"
       ],
       "pages": [
         {
@@ -2222,5 +2216,6 @@
         }
       ]
     }
-  }
+  },
+  "updatedAt": "2026-12-30T11:45:00Z"
 }
