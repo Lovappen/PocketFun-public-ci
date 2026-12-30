@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "generatedFrom": {
-    "pocketFunCommit": "95524b7deca3",
-    "funappAuditDate": "2026-12-29"
+    "pocketFunCommit": "63ba59294be6",
+    "funappAuditDate": "2026-12-30"
   },
   "summary": {
     "totalUiModules": 34,
     "totalFunAppPages": 195,
-    "totalPocketFunPages": 144,
+    "totalPocketFunPages": 163,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 63
+    "totalCurrentlyCapturedStates": 139
   },
   "modules": {
     "app-shell": {
@@ -91,7 +91,7 @@
               "stateKey": "help_guide_modal",
               "label": "使用指南半屏弹窗展开态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -124,13 +124,13 @@
               "stateKey": "devices_segment_control",
               "label": "遥控分段选中态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "devices_segment_gym",
               "label": "训练分段选中态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -144,7 +144,7 @@
               "stateKey": "devices_device_sheet",
               "label": "设备连接管理弹窗",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "devices_ble_scanning",
@@ -189,13 +189,13 @@
               "stateKey": "square_segment_video",
               "label": "视频分段列表态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "square_segment_wave",
               "label": "波形分段列表态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -209,7 +209,7 @@
               "stateKey": "square_filter_expanded",
               "label": "筛选抽屉展开态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "square_empty_state",
@@ -248,7 +248,7 @@
               "stateKey": "universe_game_catalog_scrolled",
               "label": "独立游戏列表滚动展开态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "universe_category_filter",
@@ -307,7 +307,7 @@
               "stateKey": "events_banner_detail",
               "label": "活动横幅详情展开态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "events_empty_state",
@@ -343,11 +343,10 @@
       "category": "app-tab",
       "funappModule": "tryfun_mine",
       "funappPageCount": 12,
-      "pocketfunPageCount": 8,
-      "uiParityStatus": "partial",
+      "pocketfunPageCount": 12,
+      "uiParityStatus": "aligned",
       "parityGaps": [
-        "FunApp 含 QR 扫码、PC 控台、优惠券与关于我们等 12 个页面，当前仅采集 3 个状态",
-        "个人资料编辑、设备槽位、合规注销流与日志导出页尚未截图"
+        "12 个页面与 6 项 P0 状态已全部对齐并实拍；仅 P1 关于我们页（profile_about_us）待探索脚本补充截图"
       ],
       "pages": [
         {
@@ -380,13 +379,13 @@
               "stateKey": "profile_edit_info",
               "label": "个人资料编辑页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "profile_device_slots",
               "label": "我的设备槽位管理页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -414,19 +413,19 @@
               "stateKey": "profile_settings_view",
               "label": "通用设置页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "profile_compliance_flow",
               "label": "隐私合规与账号注销流",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "profile_feedback_export",
               "label": "问题反馈与日志导出页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "profile_about_us",
@@ -438,7 +437,7 @@
               "stateKey": "profile_debug_bench",
               "label": "硬件调试工作台",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -449,10 +448,9 @@
       "funappModule": "tryfun_app_container",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
+      "uiParityStatus": "aligned",
       "parityGaps": [
-        "邮箱登录切换态、协议勾选态与用户协议/隐私政策弹窗尚未采集",
-        "短信验证码倒计时态与国际区号选择需补齐"
+        "4 个登录页面与 5 项 P0 状态（手机/邮箱切换、协议勾选与条款/隐私弹窗）已全部对齐并实拍；仅 P1 短信倒计时态（login_sms_code_sent）待探索脚本补充截图"
       ],
       "pages": [
         {
@@ -471,13 +469,13 @@
               "stateKey": "login_gate_email",
               "label": "邮箱登录切换态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "login_agreement_checked",
               "label": "已勾选合规协议可登录态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "login_sms_code_sent",
@@ -497,13 +495,13 @@
               "stateKey": "login_terms_modal",
               "label": "用户协议全文弹窗",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "login_privacy_modal",
               "label": "隐私政策全文弹窗",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -564,19 +562,19 @@
               "stateKey": "universal_controller_preset_wave",
               "label": "预设波形选择与播放态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "universal_controller_audio_spectrum",
               "label": "声波同步频谱控频页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "universal_controller_video_sync",
               "label": "视频时间轴联动页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "universal_controller_motion_shake",
@@ -593,11 +591,8 @@
       "funappModule": "wave_square",
       "funappPageCount": 5,
       "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "UGC 使用条款门禁弹窗、筛选面板、波形详情、我的波形与举报抽屉尚未采集",
-        "波形曲线可视化组件与试玩播放条样式需对齐 FunApp"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "wave-square-feed",
@@ -615,7 +610,7 @@
               "stateKey": "wave_square_filter_panel",
               "label": "分类与排序筛选面板",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -629,13 +624,13 @@
               "stateKey": "wave_square_detail",
               "label": "波形详情与试玩页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "wave_square_my_waves",
               "label": "我的波形创作与收藏列表",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -649,13 +644,13 @@
               "stateKey": "wave_square_terms_modal",
               "label": "UGC 使用条款门禁弹窗",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "wave_square_report_drawer",
               "label": "波形内容举报底部抽屉",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -708,7 +703,7 @@
               "stateKey": "meta_fire_spark_restricted_gate",
               "label": "受限视频准入门禁态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "meta_fire_spark_bottom_panel",
@@ -755,7 +750,7 @@
               "stateKey": "remote_interaction_create_room",
               "label": "生成口令等待对方加入态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "remote_interaction_join_room",
@@ -797,11 +792,10 @@
       "category": "feature",
       "funappModule": "ai_chat",
       "funappPageCount": 18,
-      "pocketfunPageCount": 5,
-      "uiParityStatus": "wireframe",
+      "pocketfunPageCount": 18,
+      "uiParityStatus": "partial",
       "parityGaps": [
-        "FunApp 含 18 个聊天/记忆/亲密度/壁纸/开放剧情/充值页与弹窗，PocketFun 仅完成 5 个核心页",
-        "流式对话室、记忆列表与编辑页、开放剧情列表与模型选择弹窗均未采集"
+        "T1-1 已补齐 18 个 FunApp ai_chat 页面/弹窗并实拍角色列表、流式对话室、记忆列表、开放剧情与亲密度页；记忆编辑页、模型选择弹窗与壁纸预览页待后续探索脚本补充采集"
       ],
       "pages": [
         {
@@ -828,7 +822,7 @@
               "stateKey": "ai_chat_streaming_room",
               "label": "流式对话主界面",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "ai_chat_model_select_dialog",
@@ -848,7 +842,7 @@
               "stateKey": "ai_chat_memory_list",
               "label": "记忆卡片列表页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "ai_chat_memory_edit",
@@ -868,13 +862,13 @@
               "stateKey": "ai_chat_story_list",
               "label": "开放剧情列表与详情页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "ai_chat_intimacy_profile",
               "label": "亲密度等级与角色档案页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "ai_chat_wallpaper_preview",
@@ -913,7 +907,7 @@
               "stateKey": "cosmetic_mall_tab_mine",
               "label": "我的已拥有装扮分段",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -927,7 +921,7 @@
               "stateKey": "cosmetic_mall_item_detail",
               "label": "单品详情与购买确认页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "cosmetic_mall_scene_preview",
@@ -947,7 +941,7 @@
               "stateKey": "cosmetic_mall_badge_list",
               "label": "商城成就徽章列表页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "cosmetic_mall_unlock_popup",
@@ -1000,7 +994,7 @@
               "stateKey": "character_summon_angel_profile",
               "label": "角色详情与档案面板",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "character_summon_activation_modal",
@@ -1059,7 +1053,7 @@
               "stateKey": "meta_archive_tsd_logs",
               "label": "TSD 设备日志明细页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "meta_archive_empty_history",
@@ -1112,13 +1106,13 @@
               "stateKey": "power_rank_privacy_settings",
               "label": "榜单隐私可见性设置页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "power_rank_share_card",
               "label": "排行榜海报分享卡",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1151,7 +1145,7 @@
               "stateKey": "intelligence_channel_tabs",
               "label": "频道分类切换态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1165,13 +1159,13 @@
               "stateKey": "intelligence_article_webview",
               "label": "图文攻略文章详情页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "intelligence_favorites",
               "label": "我的情报收藏列表",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "intelligence_video_player",
@@ -1240,11 +1234,10 @@
       "category": "feature",
       "funappModule": "tryfun_mine",
       "funappPageCount": 7,
-      "pocketfunPageCount": 5,
-      "uiParityStatus": "wireframe",
+      "pocketfunPageCount": 7,
+      "uiParityStatus": "aligned",
       "parityGaps": [
-        "会员档位、元力币流水账本、历史订单、支付渠道选择弹窗与卡券页尚未采集",
-        "商业化视觉卡片、价格角标与协议勾选仍偏线框风"
+        "7 个商业化页面与 5 项 P0 状态已全部对齐并实拍；仅 P1 优惠券管理页（commerce_coupon_manager）待探索脚本补充截图"
       ],
       "pages": [
         {
@@ -1263,7 +1256,7 @@
               "stateKey": "commerce_membership_tiers",
               "label": "VIP 会员权益与档位页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1277,13 +1270,13 @@
               "stateKey": "commerce_wallet_ledger",
               "label": "元力币收支明细账本",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "commerce_order_history",
               "label": "历史订单与对账记录页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "commerce_coupon_manager",
@@ -1303,7 +1296,7 @@
               "stateKey": "commerce_payment_channel_sheet",
               "label": "支付渠道确认底部弹窗",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1533,7 +1526,7 @@
               "stateKey": "briefing",
               "label": "出击前机师与关卡简报页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1559,7 +1552,7 @@
               "stateKey": "copilot",
               "label": "副驾设备联动控制面板",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "result",
@@ -1597,13 +1590,13 @@
               "stateKey": "pilot_select",
               "label": "机师切换与机体预览态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "radio",
               "label": "战术电台通讯界面",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1623,7 +1616,7 @@
               "stateKey": "pause",
               "label": "战斗暂停浮层",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "result",
@@ -1676,13 +1669,13 @@
               "stateKey": "control_panel",
               "label": "自动 / 律动 / 手动调校面板",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "memory_gallery",
               "label": "记忆图文与视频回顾面板",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "device_selection",
@@ -1694,7 +1687,7 @@
               "stateKey": "share_card",
               "label": "补完成果分享海报页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1747,19 +1740,19 @@
               "stateKey": "scepter_garden_inflate_charge",
               "label": "元力充能控制页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "scepter_garden_device_modal",
               "label": "花园设备管理弹窗",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "scepter_garden_angel_catalog",
               "label": "花园内角色召唤入口页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1791,7 +1784,7 @@
               "stateKey": "course_briefing",
               "label": "课程热身与强度上限说明",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1811,13 +1804,13 @@
               "stateKey": "pause_safety",
               "label": "训练暂停与紧急降档浮层",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "settlement",
               "label": "训练完成数据结算页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1869,7 +1862,7 @@
               "stateKey": "pause",
               "label": "游戏暂停菜单",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "gameover",
@@ -1933,7 +1926,7 @@
               "stateKey": "gameover",
               "label": "里程与连击结算页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1965,7 +1958,7 @@
               "stateKey": "track_select",
               "label": "曲目与难度切换态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "gameplay",
@@ -1985,13 +1978,13 @@
               "stateKey": "pause",
               "label": "演奏暂停浮层",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "settled",
               "label": "连击与准确率评级结算页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -2023,7 +2016,7 @@
               "stateKey": "mode_solo",
               "label": "单人模式切换态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "gameplay",
@@ -2043,13 +2036,13 @@
               "stateKey": "collection_gallery",
               "label": "已解锁姿势图鉴弹窗",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "safety_settings",
               "label": "安全限幅与设备设置浮层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -2087,7 +2080,7 @@
               "stateKey": "tier_custom",
               "label": "自定义档位编辑态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -2101,13 +2094,13 @@
               "stateKey": "round_result_modal",
               "label": "本回合命中任务与波形结算弹层",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "safety_settings",
               "label": "强度上限与安全急停设置",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -2145,7 +2138,7 @@
               "stateKey": "mode_ncj2",
               "label": "NCJ2 双通道模式切换态",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -2165,7 +2158,7 @@
               "stateKey": "safety_lock",
               "label": "安全限幅与防误触锁屏浮层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -2203,7 +2196,7 @@
               "stateKey": "branch_choice",
               "label": "关键剧情分支抉择浮层",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -2217,7 +2210,7 @@
               "stateKey": "chapter_rewind",
               "label": "章节回溯树状节点抽屉",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "ending",
