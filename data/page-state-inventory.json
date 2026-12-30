@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedFrom": {
-    "pocketFunCommit": "63ba59294be6",
+    "pocketFunCommit": "8ffeee1649fa",
     "funappAuditDate": "2026-12-30"
   },
   "summary": {
@@ -9,7 +9,7 @@
     "totalFunAppPages": 195,
     "totalPocketFunPages": 163,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 143
+    "totalCurrentlyCapturedStates": 144
   },
   "modules": {
     "app-shell": {
@@ -446,10 +446,8 @@
       "funappModule": "tryfun_app_container",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P1 状态待探索脚本补采：login_sms_code_sent（验证码发送倒计时态）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "login-main",
@@ -479,7 +477,7 @@
               "stateKey": "login_sms_code_sent",
               "label": "验证码发送倒计时态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -2217,5 +2215,5 @@
       ]
     }
   },
-  "updatedAt": "2026-12-30T11:45:00Z"
+  "updatedAt": "2026-12-30T15:50:00Z"
 }
