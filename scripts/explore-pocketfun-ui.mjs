@@ -3349,10 +3349,7 @@ async function main() {
               afterSms = await readVisibleTextSet(page);
             }
             const smsCaptured = hasSmsBanner(afterSms.list);
-            const sampleTexts = afterSms.list.slice(0, 12).join(" | ");
-            console.log(
-              `login sms flow: enteredOk=${enteredOk}, smsCaptured=${smsCaptured}, diag=[${diag.join("; ")}], texts=[${sampleTexts}]`,
-            );
+            console.log(`login sms flow: enteredOk=${enteredOk}, smsCaptured=${smsCaptured}`);
             if (smsCaptured) {
               await recordSceneCapture(
                 "login",
@@ -3750,7 +3747,7 @@ async function main() {
               // BusinessDomainsHost shares one ScrollablePage across ai-chat subpages;
               // reset scrollTop to 0 after every subpage transition so readWasmBox coordinates align 1:1.
               await scrollCanvasVertical(page, bounds, -1200, "auto").catch(() => {});
-              await waitForCanvasSettled(page, { minWaitMs: 240, maxWaitMs: 650, pollMs: 80, stableChecks: 2 });
+              await waitForCanvasSettled(page, { minWaitMs: 380, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
             };
 
             const popBackToAiCharacterList = async (maxPops = 2) => {
@@ -3825,7 +3822,6 @@ async function main() {
               const modelPt =
                 (await locateInspectNodePoint(page, { debugName: "AiChatModelSelectorPill" })) ||
                 (await locateInspectNodePoint(page, { textIncludes: "温柔陪伴" }));
-              console.log(`ai-chat-flow modelPt=${JSON.stringify(modelPt)}`);
               if (modelPt) {
                 const errBefore = sysErrors;
                 await page.mouse.click(modelPt.x, modelPt.y, { delay: 80 });
@@ -3913,7 +3909,6 @@ async function main() {
                 });
                 addPt = addBtns[0] ?? null;
               }
-              console.log(`ai-chat-flow addMemPt=${JSON.stringify(addPt)}`);
               if (addPt) {
                 const errBefore = sysErrors;
                 await page.mouse.click(addPt.x, addPt.y, { delay: 80 });
