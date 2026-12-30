@@ -305,7 +305,11 @@
   "notes": "所有截图均来自合成测试骨骼/角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验 2D 互动场 Spine 4.2 视口裁剪、HUD 避让与交互反馈表现。",
   "sceneLabels": {
     "scene1": "初始画面 Scene 1",
-    "scene2": "交互后画面 Scene 2"
+    "scene2": "交互后画面 Scene 2",
+    "arena2d_control_panel": "2D 互动场 · 底部手动/自动/随机控制面板",
+    "arena2d_wave_panel": "2D 互动场 · 波形曲线与轴向滑杆面板",
+    "arena2d_double_click_guide": "2D 互动场 · 首次双击互动新手引导层",
+    "arena2d_exit_overlay": "2D 互动场 · 退出确认遮罩层"
   },
   "defaultLeft": "web-637f49cd",
   "defaultRight": "ios-d71ac3ee"
