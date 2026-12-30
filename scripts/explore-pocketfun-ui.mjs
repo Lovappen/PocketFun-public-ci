@@ -3224,7 +3224,22 @@ async function main() {
         // 1a-iii-b. Trigger SMS verification code countdown banner (`login_sms_code_sent`).
         try {
           const smsErrBefore = sysErrors;
-          const phoneInputPt = await locateInspectNodePoint(page, { textIncludes: "请输入手机号码" });
+          let phoneInputPt =
+            (await locateInspectNodePoint(page, { debugName: "login-account-input" })) ||
+            (await locateInspectNodePoint(page, { textIncludes: "请输入手机号码" }));
+          if (!phoneInputPt) {
+            // InputField placeholder is a native prop rather than a child Text node; anchor right of LoginRegionCycle (+86 ▾).
+            const regionPt = await locateInspectNodePoint(page, {
+              debugName: "LoginRegionCycle",
+              textIncludes: "+86",
+            });
+            if (regionPt) {
+              phoneInputPt = {
+                x: Math.round(regionPt.x + (regionPt.w || 68) / 2 + 86),
+                y: Math.round(regionPt.y),
+              };
+            }
+          }
           const getCodePt = await locateInspectNodePoint(page, {
             debugName: "LoginGetCode",
             textIncludes: "获取验证码",
@@ -3364,7 +3379,9 @@ async function main() {
       const exploreNestedSubScene = async (parentMatcher) => {
         if (!parentMatcher?.subExplorer) return 0;
         const subStartMs = Date.now();
-        const withinBudget = () => Date.now() - subStartMs < SUB_EXPLORER_BUDGET_MS;
+        const subBudgetMs =
+          parentMatcher.subExplorer === "ai-chat-flow" ? 65_000 : SUB_EXPLORER_BUDGET_MS;
+        const withinBudget = () => Date.now() - subStartMs < subBudgetMs;
         let subCaptured = 0;
 
         try {
@@ -3717,7 +3734,196 @@ async function main() {
               return false;
             };
 
-            // Step 0a..0b: Open Story List & Intimacy Profile via Hero quick actions
+            // Step 1 (P0 priority): Enter Streaming Chat Room via semantic "进入流式对话" first
+            let inChat = false;
+            const needChatBranch =
+              !capturedSceneKeys.has("ai-chat:ai_chat_streaming_room") ||
+              !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog") ||
+              !capturedSceneKeys.has("ai-chat:ai_chat_memory_list") ||
+              !capturedSceneKeys.has("ai-chat:ai_chat_memory_edit");
+            if (withinBudget() && needChatBranch) {
+              let chatHit = await locateWithScroll({ textExact: "进入流式对话" }, 3, 280);
+              let chatPt = chatHit.pt;
+              if (!chatPt) {
+                const chatBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minY: 110,
+                  maxY: VIEWPORT.height - 60,
+                });
+                chatPt = chatBtns[0] ?? null;
+              }
+              if (chatPt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(chatPt.x, chatPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(cur.list, "语音输入 (STT)") ||
+                  listHasKeyword(cur.list, "打开角色记忆库") ||
+                  listHasKeyword(cur.list, "返回我的 AI 列表")
+                ) {
+                  inChat = true;
+                  if (await recordSceneCapture("ai-chat", "ai_chat_streaming_room", "AI 陪伴 · 流式对话主界面", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // Step 1b: Open Model Select Dialog from `AiChatModelSelectorPill` inside Streaming Chat
+            if (withinBudget() && inChat && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
+              const modelHit = await locateWithScroll({ debugName: "AiChatModelSelectorPill" }, 2, 220);
+              if (modelHit.pt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(modelHit.pt.x, modelHit.pt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(cur.list, "选择对话人设与模型") ||
+                  listHasKeyword(cur.list, "切换对话风格")
+                ) {
+                  if (
+                    await recordSceneCapture(
+                      "ai-chat",
+                      "ai_chat_model_select_dialog",
+                      "AI 陪伴 · 模型与人设切换弹窗",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  const doneBtn = await locateInspectNodePoint(page, { textExact: "完成" });
+                  if (doneBtn) {
+                    await page.mouse.click(doneBtn.x, doneBtn.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                  } else {
+                    await dismissModalViaScrim("选择对话人设与模型");
+                  }
+                }
+              }
+            }
+
+            // Step 2: Enter Memory List via semantic "打开角色记忆库" (scrolling on demand with scrollOffsetHint)
+            let inMemoryList = false;
+            const needMemoryBranch =
+              !capturedSceneKeys.has("ai-chat:ai_chat_memory_list") ||
+              !capturedSceneKeys.has("ai-chat:ai_chat_memory_edit");
+            if (withinBudget() && needMemoryBranch && inChat) {
+              let memHit = await locateWithScroll({ textExact: "打开角色记忆库" }, 4, 300);
+              let memPt = memHit.pt;
+              if (!memPt) {
+                const softBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-soft-btn",
+                  minY: 160,
+                  maxY: VIEWPORT.height - 24,
+                });
+                memPt = softBtns.length > 0 ? softBtns[softBtns.length - 1] : null;
+              }
+              if (memPt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(memPt.x, memPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
+                  inMemoryList = true;
+                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            } else if (withinBudget() && needMemoryBranch && !inChat) {
+              const listMemHit = await locateWithScroll({ textExact: "角色记忆库" }, 3, 280);
+              if (listMemHit.pt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(listMemHit.pt.x, listMemHit.pt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
+                  inMemoryList = true;
+                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // Step 3 (P0): Enter Memory Edit via semantic "新增角色记忆"
+            if (withinBudget() && inMemoryList && !capturedSceneKeys.has("ai-chat:ai_chat_memory_edit")) {
+              let addHit = await locateWithScroll({ textExact: "新增角色记忆" }, 2, 260);
+              let addPt = addHit.pt;
+              if (!addPt) {
+                const addBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minY: 100,
+                  maxY: 460,
+                });
+                addPt = addBtns[0] ?? null;
+              }
+              if (addPt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(addPt.x, addPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "记忆正文") || listHasKeyword(cur.list, "保存记忆")) {
+                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_edit", "AI 陪伴 · 新增与编辑角色记忆", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // Return to character-list for companion flows & model-sheet fallback
+            const needListFlows =
+              !capturedSceneKeys.has("ai-chat:ai_chat_story_list") ||
+              !capturedSceneKeys.has("ai-chat:ai_chat_intimacy_profile") ||
+              !capturedSceneKeys.has("ai-chat:ai_chat_wallpaper_preview") ||
+              !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog");
+            if (withinBudget() && needListFlows) {
+              await popBackToAiCharacterList(4);
+            }
+
+            // Fallback for Model Select Dialog if not yet captured via streaming chat pill
+            if (withinBudget() && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
+              const listModelHit = await locateWithScroll(
+                { debugName: "AiListModelSheetTrigger", textIncludes: "人设模型" },
+                4,
+                300,
+              );
+              if (listModelHit.pt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(listModelHit.pt.x, listModelHit.pt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(cur.list, "选择对话人设与模型") ||
+                  listHasKeyword(cur.list, "切换对话风格")
+                ) {
+                  if (
+                    await recordSceneCapture(
+                      "ai-chat",
+                      "ai_chat_model_select_dialog",
+                      "AI 陪伴 · 模型与人设切换弹窗",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  const doneBtn = await locateInspectNodePoint(page, { textExact: "完成" });
+                  if (doneBtn) {
+                    await page.mouse.click(doneBtn.x, doneBtn.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                  } else {
+                    await dismissModalViaScrim("选择对话人设与模型");
+                  }
+                }
+              }
+              if (listModelHit.scrolledTotal > 0) {
+                await scrollCanvasVertical(page, bounds, -listModelHit.scrolledTotal, "auto");
+                await waitForCanvasSettled(page, { minWaitMs: 260, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
+              }
+            }
+
+            // Step 4..5: Open Story List & Intimacy Profile via Hero quick actions
             const quickCompanionFlows = [
               {
                 stateKey: "ai_chat_story_list",
@@ -3749,7 +3955,7 @@ async function main() {
               await popBackToAiCharacterList(2);
             }
 
-            // Step 0c: Open Wallpaper List (`AiHeroQuickWallpaper` / "聊天背景") -> Fullscreen Wallpaper Preview (`ai_chat_wallpaper_preview`)
+            // Step 6: Open Wallpaper List (`AiHeroQuickWallpaper` / "聊天背景") -> Fullscreen Wallpaper Preview (`ai_chat_wallpaper_preview`)
             if (withinBudget() && !capturedSceneKeys.has("ai-chat:ai_chat_wallpaper_preview")) {
               const wpEntryPt = await locateInspectNodePoint(page, {
                 debugName: "AiHeroQuickWallpaper",
@@ -3787,159 +3993,6 @@ async function main() {
                   }
                 }
                 await popBackToAiCharacterList(3);
-              }
-            }
-
-            // Step 1: Enter Streaming Chat Room via semantic "进入流式对话" (scrolling on demand)
-            let inChat = false;
-            if (withinBudget()) {
-              let chatHit = await locateWithScroll({ textExact: "进入流式对话" }, 3, 280);
-              let chatPt = chatHit.pt;
-              if (!chatPt) {
-                const chatBtns = await scanCanvasClickTargets(page, {
-                  mode: "primary-btn",
-                  minY: 110,
-                  maxY: VIEWPORT.height - 60,
-                });
-                chatPt = chatBtns[0] ?? null;
-              }
-              if (chatPt) {
-                const errBefore = sysErrors;
-                await page.mouse.click(chatPt.x, chatPt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (
-                  listHasKeyword(cur.list, "语音输入 (STT)") ||
-                  listHasKeyword(cur.list, "打开角色记忆库") ||
-                  listHasKeyword(cur.list, "返回我的 AI 列表")
-                ) {
-                  inChat = true;
-                  if (await recordSceneCapture("ai-chat", "ai_chat_streaming_room", "AI 陪伴 · 流式对话主界面", sysErrors - errBefore)) {
-                    subCaptured++;
-                  }
-                }
-              }
-            }
-
-            // Step 1b: Open Model Select Dialog from top-visible `AiChatModelSelectorPill` inside Streaming Chat
-            if (withinBudget() && inChat && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
-              const modelPt = await locateInspectNodePoint(page, {
-                debugName: "AiChatModelSelectorPill",
-              });
-              if (modelPt) {
-                const errBefore = sysErrors;
-                await page.mouse.click(modelPt.x, modelPt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "选择对话人设与模型")) {
-                  if (
-                    await recordSceneCapture(
-                      "ai-chat",
-                      "ai_chat_model_select_dialog",
-                      "AI 陪伴 · 模型与人设切换弹窗",
-                      sysErrors - errBefore,
-                    )
-                  ) {
-                    subCaptured++;
-                  }
-                  await dismissModalViaScrim("选择对话人设与模型");
-                }
-              }
-            }
-
-            // Step 2: Enter Memory List via semantic "打开角色记忆库" (scrolling on demand with scrollOffsetHint)
-            let inMemoryList = false;
-            if (withinBudget() && inChat) {
-              let memHit = await locateWithScroll({ textExact: "打开角色记忆库" }, 4, 300);
-              let memPt = memHit.pt;
-              if (!memPt) {
-                const softBtns = await scanCanvasClickTargets(page, {
-                  mode: "primary-soft-btn",
-                  minY: 160,
-                  maxY: VIEWPORT.height - 24,
-                });
-                memPt = softBtns.length > 0 ? softBtns[softBtns.length - 1] : null;
-              }
-              if (memPt) {
-                const errBefore = sysErrors;
-                await page.mouse.click(memPt.x, memPt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
-                  inMemoryList = true;
-                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
-                    subCaptured++;
-                  }
-                }
-              }
-            } else if (withinBudget() && !inChat) {
-              // Fallback: open "角色记忆库" directly from character-list
-              const listMemHit = await locateWithScroll({ textExact: "角色记忆库" }, 3, 280);
-              if (listMemHit.pt) {
-                const errBefore = sysErrors;
-                await page.mouse.click(listMemHit.pt.x, listMemHit.pt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
-                  inMemoryList = true;
-                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
-                    subCaptured++;
-                  }
-                }
-              }
-            }
-
-            // Step 3: Enter Memory Edit (P0) via semantic "新增角色记忆"
-            if (withinBudget() && inMemoryList && !capturedSceneKeys.has("ai-chat:ai_chat_memory_edit")) {
-              let addHit = await locateWithScroll({ textExact: "新增角色记忆" }, 2, 260);
-              let addPt = addHit.pt;
-              if (!addPt) {
-                const addBtns = await scanCanvasClickTargets(page, {
-                  mode: "primary-btn",
-                  minY: 100,
-                  maxY: 460,
-                });
-                addPt = addBtns[0] ?? null;
-              }
-              if (addPt) {
-                const errBefore = sysErrors;
-                await page.mouse.click(addPt.x, addPt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "记忆正文") || listHasKeyword(cur.list, "保存记忆")) {
-                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_edit", "AI 陪伴 · 新增与编辑角色记忆", sysErrors - errBefore)) {
-                    subCaptured++;
-                  }
-                }
-              }
-            }
-
-            // Fallback for Model Select Dialog if not yet captured via streaming chat pill
-            if (withinBudget() && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
-              await popBackToAiCharacterList(3);
-              const listModelHit = await locateWithScroll(
-                { debugName: "AiListModelSheetTrigger", textIncludes: "人设模型" },
-                4,
-                300,
-              );
-              if (listModelHit.pt) {
-                const errBefore = sysErrors;
-                await page.mouse.click(listModelHit.pt.x, listModelHit.pt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "选择对话人设与模型")) {
-                  if (
-                    await recordSceneCapture(
-                      "ai-chat",
-                      "ai_chat_model_select_dialog",
-                      "AI 陪伴 · 模型与人设切换弹窗",
-                      sysErrors - errBefore,
-                    )
-                  ) {
-                    subCaptured++;
-                  }
-                  await dismissModalViaScrim("选择对话人设与模型");
-                }
               }
             }
             return subCaptured;
