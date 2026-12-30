@@ -9,7 +9,7 @@
     "totalFunAppPages": 195,
     "totalPocketFunPages": 144,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 57
+    "totalCurrentlyCapturedStates": 63
   },
   "modules": {
     "app-shell": {
@@ -1450,11 +1450,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "pages-data/modules/arena-2d.json 尚未接入动态探索快照流，需在 A-W4 打通双场景与浮层采集",
-        "底部控频面板、双击引导与退出遮罩需纳入全状态矩阵"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "arena2d-stage",
@@ -1466,13 +1463,13 @@
               "stateKey": "scene1",
               "label": "2D 场景 1（待机姿态）",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "scene2",
               "label": "2D 场景 2（互动触发态）",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1486,25 +1483,25 @@
               "stateKey": "arena2d_control_panel",
               "label": "底部手动/自动/随机控制面板",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "arena2d_wave_panel",
               "label": "波形曲线与轴向滑杆面板",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "arena2d_double_click_guide",
               "label": "首次双击互动新手引导层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "arena2d_exit_overlay",
               "label": "退出确认遮罩层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
