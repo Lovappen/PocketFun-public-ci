@@ -3230,16 +3230,20 @@ async function main() {
             debugName: "LoginRegionCycle",
             textIncludes: "+86",
           });
+          const textInputPt = await locateInspectNodePoint(page, { textIncludes: "请输入手机号码" });
           const phoneCandidates = [];
           if (regionPt) {
             phoneCandidates.push({
-              x: Math.round(regionPt.x + (regionPt.w || 68) / 2 + 100),
+              x: Math.round(bx + 225),
+              y: Math.round(regionPt.y),
+            });
+            phoneCandidates.push({
+              x: Math.round(regionPt.x + (regionPt.w || 46) / 2 + 100),
               y: Math.round(regionPt.y),
             });
           }
-          const textInputPt = await locateInspectNodePoint(page, { textIncludes: "请输入手机号码" });
           if (textInputPt) phoneCandidates.push(textInputPt);
-          phoneCandidates.push({ x: Math.round(bx + 225), y: Math.round(by + 268) });
+          phoneCandidates.push({ x: Math.round(bx + 225), y: Math.round(by + 227) });
           const getCodePt = await locateInspectNodePoint(page, {
             debugName: "LoginGetCode",
             textIncludes: "获取验证码",
@@ -3252,30 +3256,68 @@ async function main() {
               const txt = await readVisibleTextSet(page);
               return listHasKeyword(txt.list, phoneNumber);
             };
+            let diag = [];
             for (const cand of phoneCandidates) {
-              await page.mouse.click(cand.x, cand.y, { delay: 60 });
-              await page.waitForTimeout(240);
-              const inputCount = await page.locator("input, textarea").count().catch(() => 0);
-              if (inputCount > 0) {
-                await page.locator("input, textarea").first().fill(phoneNumber).catch(() => {});
-                await page.waitForTimeout(200);
+              await page.mouse.click(cand.x, cand.y, { delay: 70 });
+              const inputVisible = await page
+                .waitForFunction(
+                  () =>
+                    Array.from(document.querySelectorAll("input, textarea")).some(
+                      (el) => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden",
+                    ),
+                  undefined,
+                  { timeout: 1_200 },
+                )
+                .then(() => true)
+                .catch(() => false);
+              const domState = await page
+                .evaluate(() => {
+                  const els = Array.from(document.querySelectorAll("input, textarea"));
+                  const visible = els.find(
+                    (el) => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden",
+                  );
+                  return {
+                    count: els.length,
+                    hasVisible: Boolean(visible),
+                    hasHostImeEdit: typeof window.testRuntime?.host?.imeEdit === "function",
+                    hasHostInput: Boolean(window.testRuntime?.host?.input),
+                  };
+                })
+                .catch(() => ({ count: -1, hasVisible: false, hasHostImeEdit: false, hasHostInput: false }));
+              let usedMethod = "none";
+              if (inputVisible) {
+                const visInput = page.locator("input:visible, textarea:visible").first();
+                await visInput.fill(phoneNumber, { timeout: 2_000 }).catch(() => {});
+                await visInput
+                  .evaluate((el, val) => {
+                    if (el.value !== val) el.value = val;
+                    el.dispatchEvent(new Event("input", { bubbles: true }));
+                    el.dispatchEvent(new Event("change", { bubbles: true }));
+                  }, phoneNumber)
+                  .catch(() => {});
+                usedMethod = "dom-fill";
+                await page.waitForTimeout(260);
               }
               if (!(await hasEnteredPhone())) {
                 await page
                   .evaluate((val) => {
                     const host = window.testRuntime?.host;
-                    if (typeof host?.imeEdit === "function" && host?.input) {
+                    if (typeof host?.imeEdit === "function") {
                       host.imeEdit({ value: val, cursor: val.length });
                     }
                   }, phoneNumber)
                   .catch(() => {});
-                await page.waitForTimeout(180);
+                usedMethod = `${usedMethod}+imeEdit`;
+                await page.waitForTimeout(220);
               }
-              if (!(await hasEnteredPhone())) {
-                await page.keyboard.insertText(phoneNumber).catch(() => {});
-                await page.waitForTimeout(180);
+              if (!(await hasEnteredPhone()) && inputVisible) {
+                await page.keyboard.type(phoneNumber, { delay: 25 }).catch(() => {});
+                usedMethod = `${usedMethod}+kbType`;
+                await page.waitForTimeout(220);
               }
-              if (await hasEnteredPhone()) break;
+              const entered = await hasEnteredPhone();
+              diag.push(`(${cand.x},${cand.y}):vis=${inputVisible},cnt=${domState.count},ime=${domState.hasHostImeEdit},hin=${domState.hasHostInput},m=${usedMethod},ok=${entered}`);
+              if (entered) break;
             }
             const enteredOk = await hasEnteredPhone();
             // Dismiss any active DOM <input> overlay cleanly before clicking LoginGetCode.
@@ -3287,7 +3329,7 @@ async function main() {
                 }
               })
               .catch(() => {});
-            await page.waitForTimeout(150);
+            await page.waitForTimeout(180);
             const liveGetCodePt =
               (await locateInspectNodePoint(page, {
                 debugName: "LoginGetCode",
@@ -3295,21 +3337,21 @@ async function main() {
               })) || getCodePt;
             await page.mouse.click(liveGetCodePt.x, liveGetCodePt.y, { delay: 80 });
             loginMod.actionsExecuted++;
-            await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+            await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
             let afterSms = await readVisibleTextSet(page);
-            if (
-              !listHasKeyword(afterSms.list, "验证码已发送") &&
-              !listHasKeyword(afterSms.list, "重新获取")
-            ) {
+            const hasSmsBanner = (list) =>
+              listHasKeyword(list, "验证码已发送") ||
+              listHasKeyword(list, "重新获取") ||
+              listHasKeyword(list, "后可重新获取");
+            if (!hasSmsBanner(afterSms.list)) {
               await page.mouse.click(liveGetCodePt.x, liveGetCodePt.y, { delay: 80 });
-              await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
               afterSms = await readVisibleTextSet(page);
             }
-            const smsCaptured =
-              listHasKeyword(afterSms.list, "验证码已发送") ||
-              listHasKeyword(afterSms.list, "重新获取");
+            const smsCaptured = hasSmsBanner(afterSms.list);
+            const sampleTexts = afterSms.list.slice(0, 12).join(" | ");
             console.log(
-              `login sms flow: enteredOk=${enteredOk}, smsCaptured=${smsCaptured}, regionPt=${JSON.stringify(regionPt)}, getCodePt=${JSON.stringify(liveGetCodePt)}`,
+              `login sms flow: enteredOk=${enteredOk}, smsCaptured=${smsCaptured}, diag=[${diag.join("; ")}], texts=[${sampleTexts}]`,
             );
             if (smsCaptured) {
               await recordSceneCapture(
