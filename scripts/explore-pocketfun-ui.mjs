@@ -94,6 +94,7 @@ const SECONDARY_SCENE_MATCHERS = [
     label: "我的 · 通用与账号隐私设置",
     anyText: ["通用与隐私设置", "查看《用户协议》", "查看《隐私政策》", "退出登录后将安全清理当前作用域会话"],
     noneText: ["元力 FUN 用户协议", "元力 FUN 隐私政策"],
+    subExplorer: "account-settings-sub",
   },
   {
     moduleId: "universal-controller",
@@ -324,6 +325,12 @@ const SECONDARY_SCENE_MATCHERS = [
     anyText: ["装扮与场景商城", "互动皮肤 · 主题场景与成就徽章", "SCENE PREVIEW STAGE"],
     noneText: ["MY ACHIEVEMENTS"],
     subExplorer: "mall-sub",
+  },
+  {
+    moduleId: "commerce-wallet",
+    sceneKey: "commerce_coupon_manager",
+    label: "会员钱包 · 优惠券与兑换码管理",
+    anyText: ["优惠券与兑换码管理"],
   },
   {
     moduleId: "commerce-wallet",
@@ -875,6 +882,12 @@ const TAB_SEMANTIC_TARGETS = {
         "syncdo:syncdo_screen_capture",
         "syncdo:syncdo_waveform_scripts",
       ],
+    },
+    {
+      id: "profile:setting_coupons",
+      debugName: "MineSettingCoupons",
+      textIncludes: "我的优惠券与兑换码",
+      skipIfAllCaptured: ["commerce-wallet:commerce_coupon_manager"],
     },
     {
       id: "profile:setting_about_us",
@@ -3217,14 +3230,78 @@ async function main() {
             textIncludes: "获取验证码",
           });
           if (phoneInputPt && getCodePt) {
+            const phoneNumber = "13800138000";
+            const hasEnteredPhone = async () => {
+              const clearBtn = await locateInspectNodePoint(page, { debugName: "LoginClearAccount" });
+              if (clearBtn) return true;
+              const txt = await readVisibleTextSet(page);
+              return listHasKeyword(txt.list, phoneNumber);
+            };
             await page.mouse.click(phoneInputPt.x, phoneInputPt.y, { delay: 60 });
+            await page.waitForTimeout(200);
+            // Pocket Web WASM creates/focuses a DOM <input> overlay (`ensureInputElement`) wired to `host.imeEdit`.
+            const filledDom = await page
+              .evaluate((val) => {
+                const inputs = Array.from(document.querySelectorAll("input, textarea"));
+                const active = inputs.find((el) => getComputedStyle(el).display !== "none") || inputs[0];
+                if (!active) return false;
+                active.focus({ preventScroll: true });
+                active.value = val;
+                active.setSelectionRange?.(val.length, val.length);
+                active.dispatchEvent(new Event("input", { bubbles: true }));
+                return true;
+              }, phoneNumber)
+              .catch(() => false);
+            if (!filledDom) {
+              await page.keyboard.insertText(phoneNumber).catch(() => {});
+            }
+            await page.waitForTimeout(220);
+            if (!(await hasEnteredPhone())) {
+              // Fallback: call host.imeEdit directly after focusing the InputField, or type via keyboard.
+              await page
+                .evaluate((val) => {
+                  const host = window.testRuntime?.host;
+                  if (typeof host?.imeEdit === "function") {
+                    host.imeEdit({ value: val, cursor: val.length });
+                  }
+                }, phoneNumber)
+                .catch(() => {});
+              await page.waitForTimeout(180);
+            }
+            if (!(await hasEnteredPhone())) {
+              await page.mouse.click(phoneInputPt.x + 18, phoneInputPt.y, { delay: 60 });
+              await page.waitForTimeout(150);
+              await page.keyboard.type(phoneNumber, { delay: 25 });
+              await page.waitForTimeout(180);
+            }
+            // Dismiss any active DOM <input> overlay cleanly before clicking LoginGetCode.
+            await page
+              .evaluate(() => {
+                const active = document.activeElement;
+                if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
+                  active.blur();
+                }
+              })
+              .catch(() => {});
             await page.waitForTimeout(120);
-            await page.keyboard.type("13800138000", { delay: 20 });
-            await page.waitForTimeout(150);
-            await page.mouse.click(getCodePt.x, getCodePt.y, { delay: 80 });
+            const liveGetCodePt =
+              (await locateInspectNodePoint(page, {
+                debugName: "LoginGetCode",
+                textIncludes: "获取验证码",
+              })) || getCodePt;
+            await page.mouse.click(liveGetCodePt.x, liveGetCodePt.y, { delay: 80 });
             loginMod.actionsExecuted++;
             await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
-            const afterSms = await readVisibleTextSet(page);
+            let afterSms = await readVisibleTextSet(page);
+            if (
+              !listHasKeyword(afterSms.list, "验证码已发送") &&
+              !listHasKeyword(afterSms.list, "重新获取")
+            ) {
+              // Second click in case the first click only dismissed IME focus.
+              await page.mouse.click(liveGetCodePt.x, liveGetCodePt.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              afterSms = await readVisibleTextSet(page);
+            }
             if (
               listHasKeyword(afterSms.list, "验证码已发送") ||
               listHasKeyword(afterSms.list, "重新获取")
@@ -3594,11 +3671,160 @@ async function main() {
               capturedSceneKeys.has("ai-chat:ai_chat_memory_edit");
             if (allDone) return 0;
 
-            // Step 0a: Open Model Select Dialog (`ai_chat_model_select_dialog`)
-            if (withinBudget() && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
+            const locateWithScroll = async (matcher, maxSteps = 4, stepPx = 300) => {
+              let scrolledTotal = 0;
+              for (let step = 0; step <= maxSteps; step++) {
+                const res = await collectInspectClickTargets(page, [matcher], {
+                  minY: 48,
+                  maxY: (bounds?.height ?? VIEWPORT.height) - 24,
+                  scrollOffsetHint: scrolledTotal,
+                });
+                if (res.visible[0]) {
+                  return { pt: res.visible[0], scrolledTotal };
+                }
+                if (step === maxSteps || res.belowFold.length === 0) break;
+                const sc = await scrollCanvasVertical(page, bounds, stepPx, "auto");
+                if (!sc.moved) break;
+                scrolledTotal += stepPx;
+                await waitForCanvasSettled(page, { minWaitMs: 260, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
+              }
+              return { pt: null, scrolledTotal };
+            };
+
+            const isOnAiCharacterList = (list) =>
+              listHasKeyword(list, "我的 AI 伴侣") ||
+              listHasKeyword(list, "进入流式对话") ||
+              (listHasKeyword(list, "开放剧情") && listHasKeyword(list, "角色档案"));
+
+            const popBackToAiCharacterList = async (maxPops = 2) => {
+              for (let i = 0; i < maxPops; i++) {
+                const cur = await readVisibleTextSet(page);
+                if (isOnAiCharacterList(cur.list)) return true;
+                const inPageBack = await locateInspectNodePoint(page, {
+                  textIncludes: "返回我的 AI 列表",
+                });
+                if (inPageBack) {
+                  await page.mouse.click(inPageBack.x, inPageBack.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                  const after = await readVisibleTextSet(page);
+                  if (isOnAiCharacterList(after.list)) return true;
+                  continue;
+                }
+                await popOneLevel("我的 AI 伴侣");
+                const afterPop = await readVisibleTextSet(page);
+                if (isOnAiCharacterList(afterPop.list)) return true;
+              }
+              return false;
+            };
+
+            // Step 0a..0b: Open Story List & Intimacy Profile via Hero quick actions
+            const quickCompanionFlows = [
+              {
+                stateKey: "ai_chat_story_list",
+                label: "AI 陪伴 · 开放剧情列表与详情页",
+                matcher: { debugName: "AiHeroQuickStory", textIncludes: "开放剧情" },
+                expectAny: ["开放剧情", "剧情已解锁", "亲密 Lv.6 解锁"],
+              },
+              {
+                stateKey: "ai_chat_intimacy_profile",
+                label: "AI 陪伴 · 亲密度等级与角色档案页",
+                matcher: { debugName: "AiHeroQuickProfile", textIncludes: "角色档案" },
+                expectAny: ["亲密度等级", "回忆相册 · 甜蜜时光"],
+              },
+            ];
+            for (const flow of quickCompanionFlows) {
+              if (!withinBudget()) break;
+              if (capturedSceneKeys.has(`ai-chat:${flow.stateKey}`)) continue;
+              const pt = await locateInspectNodePoint(page, flow.matcher);
+              if (!pt) continue;
+              const errBefore = sysErrors;
+              await page.mouse.click(pt.x, pt.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+              const cur = await readVisibleTextSet(page);
+              if (flow.expectAny.some((kw) => listHasKeyword(cur.list, kw))) {
+                if (await recordSceneCapture("ai-chat", flow.stateKey, flow.label, sysErrors - errBefore)) {
+                  subCaptured++;
+                }
+              }
+              await popBackToAiCharacterList(2);
+            }
+
+            // Step 0c: Open Wallpaper List (`AiHeroQuickWallpaper` / "聊天背景") -> Fullscreen Wallpaper Preview (`ai_chat_wallpaper_preview`)
+            if (withinBudget() && !capturedSceneKeys.has("ai-chat:ai_chat_wallpaper_preview")) {
+              const wpEntryPt = await locateInspectNodePoint(page, {
+                debugName: "AiHeroQuickWallpaper",
+                textIncludes: "聊天背景",
+              });
+              if (wpEntryPt) {
+                await page.mouse.click(wpEntryPt.x, wpEntryPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const previewHit = await locateWithScroll(
+                  { debugNamePrefix: "AiWallpaperPreviewBtn:", textExact: "全屏预览" },
+                  3,
+                  280,
+                );
+                if (previewHit.pt) {
+                  const errBefore = sysErrors;
+                  await page.mouse.click(previewHit.pt.x, previewHit.pt.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  const cur = await readVisibleTextSet(page);
+                  if (
+                    listHasKeyword(cur.list, "静态壁纸预览") ||
+                    listHasKeyword(cur.list, "动态壁纸预览") ||
+                    listHasKeyword(cur.list, "上一张壁纸") ||
+                    listHasKeyword(cur.list, "下一张壁纸")
+                  ) {
+                    if (
+                      await recordSceneCapture(
+                        "ai-chat",
+                        "ai_chat_wallpaper_preview",
+                        "AI 陪伴 · 聊天壁纸预览与切换页",
+                        sysErrors - errBefore,
+                      )
+                    ) {
+                      subCaptured++;
+                    }
+                  }
+                }
+                await popBackToAiCharacterList(3);
+              }
+            }
+
+            // Step 1: Enter Streaming Chat Room via semantic "进入流式对话" (scrolling on demand)
+            let inChat = false;
+            if (withinBudget()) {
+              let chatHit = await locateWithScroll({ textExact: "进入流式对话" }, 3, 280);
+              let chatPt = chatHit.pt;
+              if (!chatPt) {
+                const chatBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minY: 110,
+                  maxY: VIEWPORT.height - 60,
+                });
+                chatPt = chatBtns[0] ?? null;
+              }
+              if (chatPt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(chatPt.x, chatPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(cur.list, "语音输入 (STT)") ||
+                  listHasKeyword(cur.list, "打开角色记忆库") ||
+                  listHasKeyword(cur.list, "返回我的 AI 列表")
+                ) {
+                  inChat = true;
+                  if (await recordSceneCapture("ai-chat", "ai_chat_streaming_room", "AI 陪伴 · 流式对话主界面", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            }
+
+            // Step 1b: Open Model Select Dialog from top-visible `AiChatModelSelectorPill` inside Streaming Chat
+            if (withinBudget() && inChat && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
               const modelPt = await locateInspectNodePoint(page, {
-                debugName: "AiListModelSheetTrigger",
-                textIncludes: "人设与模型",
+                debugName: "AiChatModelSelectorPill",
               });
               if (modelPt) {
                 const errBefore = sysErrors;
@@ -3621,85 +3847,37 @@ async function main() {
               }
             }
 
-            // Step 0b..0d: Open Story List, Intimacy Profile, and Wallpaper Preview via Hero quick actions
-            const quickCompanionFlows = [
-              {
-                stateKey: "ai_chat_story_list",
-                label: "AI 陪伴 · 开放剧情列表与详情页",
-                matcher: { debugName: "AiHeroQuickStory", textIncludes: "开放剧情" },
-                expectAny: ["开放剧情", "剧情已解锁", "亲密 Lv.6 解锁"],
-              },
-              {
-                stateKey: "ai_chat_intimacy_profile",
-                label: "AI 陪伴 · 亲密度等级与角色档案页",
-                matcher: { debugName: "AiHeroQuickProfile", textIncludes: "角色档案" },
-                expectAny: ["亲密度等级", "回忆相册 · 甜蜜时光"],
-              },
-              {
-                stateKey: "ai_chat_wallpaper_preview",
-                label: "AI 陪伴 · 聊天壁纸预览与切换页",
-                matcher: { debugName: "AiHeroQuickWallpaper", textIncludes: "聊天壁纸" },
-                expectAny: ["图片壁纸", "动态壁纸", "静态壁纸预览"],
-              },
-            ];
-            for (const flow of quickCompanionFlows) {
-              if (!withinBudget()) break;
-              if (capturedSceneKeys.has(`ai-chat:${flow.stateKey}`)) continue;
-              const pt = await locateInspectNodePoint(page, flow.matcher);
-              if (!pt) continue;
-              const errBefore = sysErrors;
-              await page.mouse.click(pt.x, pt.y, { delay: 80 });
-              await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-              const cur = await readVisibleTextSet(page);
-              if (flow.expectAny.some((kw) => listHasKeyword(cur.list, kw))) {
-                if (await recordSceneCapture("ai-chat", flow.stateKey, flow.label, sysErrors - errBefore)) {
-                  subCaptured++;
-                }
-              }
-              await popOneLevel("AI 陪伴与记忆库");
-            }
-
-            // Step 1: Enter Streaming Chat Room ("进入流式对话" is the first #7E36FF button)
-            let inChat = false;
-            const chatBtns = await scanCanvasClickTargets(page, {
-              mode: "primary-btn",
-              minY: 110,
-              maxY: 580,
-            });
-            if (withinBudget() && chatBtns.length > 0) {
-              const errBefore = sysErrors;
-              await page.mouse.click(chatBtns[0].x, chatBtns[0].y, { delay: 80 });
-              await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-              const cur = await readVisibleTextSet(page);
-              if (listHasKeyword(cur.list, "语音输入 (STT)") || listHasKeyword(cur.list, "打开角色记忆库")) {
-                inChat = true;
-                if (await recordSceneCapture("ai-chat", "ai_chat_streaming_room", "AI 陪伴 · 流式对话主界面", sysErrors - errBefore)) {
-                  subCaptured++;
-                }
-              }
-            }
-
-            // Step 2: Enter Memory List ("打开角色记忆库" is the bottommost #351B6B button on chat page)
+            // Step 2: Enter Memory List via semantic "打开角色记忆库" (scrolling on demand with scrollOffsetHint)
             let inMemoryList = false;
             if (withinBudget() && inChat) {
-              let softBtns = await scanCanvasClickTargets(page, {
-                mode: "primary-soft-btn",
-                minY: 160,
-                maxY: VIEWPORT.height - 24,
-              });
-              if (softBtns.length < 2) {
-                await scrollCanvasVertical(page, bounds, 220, "auto");
-                await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
-                softBtns = await scanCanvasClickTargets(page, {
+              let memHit = await locateWithScroll({ textExact: "打开角色记忆库" }, 4, 300);
+              let memPt = memHit.pt;
+              if (!memPt) {
+                const softBtns = await scanCanvasClickTargets(page, {
                   mode: "primary-soft-btn",
                   minY: 160,
                   maxY: VIEWPORT.height - 24,
                 });
+                memPt = softBtns.length > 0 ? softBtns[softBtns.length - 1] : null;
               }
-              if (softBtns.length > 0) {
-                const memBtn = softBtns[softBtns.length - 1];
+              if (memPt) {
                 const errBefore = sysErrors;
-                await page.mouse.click(memBtn.x, memBtn.y, { delay: 80 });
+                await page.mouse.click(memPt.x, memPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
+                  inMemoryList = true;
+                  if (await recordSceneCapture("ai-chat", "ai_chat_memory_list", "AI 陪伴 · 角色记忆库列表", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                }
+              }
+            } else if (withinBudget() && !inChat) {
+              // Fallback: open "角色记忆库" directly from character-list
+              const listMemHit = await locateWithScroll({ textExact: "角色记忆库" }, 3, 280);
+              if (listMemHit.pt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(listMemHit.pt.x, listMemHit.pt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
                 if (listHasKeyword(cur.list, "新增角色记忆") || listHasKeyword(cur.list, "分类筛选")) {
@@ -3711,22 +3889,56 @@ async function main() {
               }
             }
 
-            // Step 3: Enter Memory Edit ("新增角色记忆" is the top #7E36FF button on memory list page)
+            // Step 3: Enter Memory Edit (P0) via semantic "新增角色记忆"
             if (withinBudget() && inMemoryList && !capturedSceneKeys.has("ai-chat:ai_chat_memory_edit")) {
-              const addBtns = await scanCanvasClickTargets(page, {
-                mode: "primary-btn",
-                minY: 100,
-                maxY: 460,
-              });
-              if (addBtns.length > 0) {
+              let addHit = await locateWithScroll({ textExact: "新增角色记忆" }, 2, 260);
+              let addPt = addHit.pt;
+              if (!addPt) {
+                const addBtns = await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minY: 100,
+                  maxY: 460,
+                });
+                addPt = addBtns[0] ?? null;
+              }
+              if (addPt) {
                 const errBefore = sysErrors;
-                await page.mouse.click(addBtns[0].x, addBtns[0].y, { delay: 80 });
+                await page.mouse.click(addPt.x, addPt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
                 if (listHasKeyword(cur.list, "记忆正文") || listHasKeyword(cur.list, "保存记忆")) {
                   if (await recordSceneCapture("ai-chat", "ai_chat_memory_edit", "AI 陪伴 · 新增与编辑角色记忆", sysErrors - errBefore)) {
                     subCaptured++;
                   }
+                }
+              }
+            }
+
+            // Fallback for Model Select Dialog if not yet captured via streaming chat pill
+            if (withinBudget() && !capturedSceneKeys.has("ai-chat:ai_chat_model_select_dialog")) {
+              await popBackToAiCharacterList(3);
+              const listModelHit = await locateWithScroll(
+                { debugName: "AiListModelSheetTrigger", textIncludes: "人设模型" },
+                4,
+                300,
+              );
+              if (listModelHit.pt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(listModelHit.pt.x, listModelHit.pt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "选择对话人设与模型")) {
+                  if (
+                    await recordSceneCapture(
+                      "ai-chat",
+                      "ai_chat_model_select_dialog",
+                      "AI 陪伴 · 模型与人设切换弹窗",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  await dismissModalViaScrim("选择对话人设与模型");
                 }
               }
             }
@@ -3898,21 +4110,35 @@ async function main() {
                   withinBudget() &&
                   !capturedSceneKeys.has("commerce-wallet:commerce_coupon_manager")
                 ) {
-                  let couponPt = await locateInspectNodePoint(page, {
-                    debugName: "CommerceOpenCouponManager",
-                    textIncludes: "我的优惠券与兑换码",
-                  });
-                  let couponScrolled = false;
-                  if (!couponPt) {
-                    const sc = await scrollCanvasVertical(page, bounds, 320, "auto");
-                    if (sc.moved) {
-                      couponScrolled = true;
-                      await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
-                      couponPt = await locateInspectNodePoint(page, {
+                  let couponPt = null;
+                  let couponScrollDelta = 0;
+                  for (let step = 0; step <= 4; step++) {
+                    const cpnRes = await collectInspectClickTargets(
+                      page,
+                      [{
+                        id: "commerce:coupon_mgr",
                         debugName: "CommerceOpenCouponManager",
                         textIncludes: "我的优惠券与兑换码",
-                      });
+                      }],
+                      {
+                        minY: 48,
+                        maxY: (bounds?.height ?? VIEWPORT.height) - 24,
+                        scrollOffsetHint: couponScrollDelta,
+                      },
+                    );
+                    if (cpnRes.visible[0]) {
+                      couponPt = cpnRes.visible[0];
+                      break;
                     }
+                    if (step === 4 || cpnRes.belowFold.length === 0) break;
+                    const stepPx = Math.max(
+                      260,
+                      Math.min(380, Math.round(cpnRes.belowFold[0].relY - (bounds?.height ?? VIEWPORT.height) * 0.5)),
+                    );
+                    const sc = await scrollCanvasVertical(page, bounds, stepPx, "auto");
+                    if (!sc.moved) break;
+                    couponScrollDelta += stepPx;
+                    await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
                   }
                   if (couponPt) {
                     const cpnErrBefore = sysErrors;
@@ -3933,11 +4159,65 @@ async function main() {
                       await dismissModalViaScrim("优惠券与兑换码管理");
                     }
                   }
-                  if (couponScrolled) {
-                    await scrollCanvasVertical(page, bounds, -320, "auto");
+                  if (couponScrollDelta > 0) {
+                    await scrollCanvasVertical(page, bounds, -couponScrollDelta, "auto");
                     await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
                   }
                 }
+              }
+            }
+            return subCaptured;
+          }
+
+          if (parentMatcher.subExplorer === "account-settings-sub") {
+            if (withinBudget() && !capturedSceneKeys.has("tab-profile:profile_about_us")) {
+              let aboutPt = null;
+              let aboutScrollDelta = 0;
+              for (let step = 0; step <= 4; step++) {
+                const aboutRes = await collectInspectClickTargets(
+                  page,
+                  [{
+                    id: "account:about_us",
+                    debugName: "AccountSettingAboutUs",
+                    textIncludes: "关于我们独立页",
+                  }],
+                  {
+                    minY: 48,
+                    maxY: (bounds?.height ?? VIEWPORT.height) - 24,
+                    scrollOffsetHint: aboutScrollDelta,
+                  },
+                );
+                if (aboutRes.visible[0]) {
+                  aboutPt = aboutRes.visible[0];
+                  break;
+                }
+                if (step === 4 || aboutRes.belowFold.length === 0) break;
+                const sc = await scrollCanvasVertical(page, bounds, 300, "auto");
+                if (!sc.moved) break;
+                aboutScrollDelta += 300;
+                await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+              }
+              if (aboutPt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(aboutPt.x, aboutPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(cur.list, "平台服务条款与成年人使用规范") ||
+                  (listHasKeyword(cur.list, "关于我们") && !listHasKeyword(cur.list, "通用与隐私设置"))
+                ) {
+                  if (
+                    await recordSceneCapture(
+                      "tab-profile",
+                      "profile_about_us",
+                      "我的 · 关于我们与版本信息页",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                }
+                await popOneLevel("通用与隐私设置");
               }
             }
             return subCaptured;
@@ -4961,7 +5241,8 @@ async function main() {
         const triedSemanticIds = new Set();
 
         try {
-          for (let scrollPass = 0; scrollPass < 3 && !tabAborted; scrollPass++) {
+          const maxScrollPasses = tab.key === "tab_profile" ? 4 : 3;
+          for (let scrollPass = 0; scrollPass < maxScrollPasses && !tabAborted; scrollPass++) {
             if (allExpectedDone()) break;
             if (attempts >= SECONDARY_MAX_CANDIDATES_PER_TAB) break;
             if (Date.now() - tabStartMs >= SECONDARY_TAB_BUDGET_MS) break;
@@ -5025,7 +5306,15 @@ async function main() {
 
             // On tab_universe, keep all allowlisted semantic business-domain entries and cap
             // color-scan fallback to at most 1 button ("进入陪伴") to avoid standalone game launches.
-            const filteredColorTargets = (tab.key === "tab_universe" ? colorTargets.slice(0, 1) : colorTargets).filter(
+            // On tab_profile, cap redundant colorTargets while belowFold semantic entries remain
+            // so SettingTable entries (Coupons / AboutUs / Account) are never starved by the 20-attempt cap.
+            const cappedColorTargets =
+              tab.key === "tab_universe"
+                ? colorTargets.slice(0, 1)
+                : tab.key === "tab_profile" && semanticRes.belowFold.length > 0
+                  ? colorTargets.slice(0, 2)
+                  : colorTargets;
+            const filteredColorTargets = cappedColorTargets.filter(
               (ct) => !semanticTargets.some((st) => Math.hypot(st.x - ct.x, st.y - ct.y) < 28),
             );
             const candidates = [...semanticTargets, ...filteredColorTargets];
