@@ -417,6 +417,8 @@ const SECONDARY_SCENE_MATCHERS = [
 const TAB_EXPECTED_SCENES = {
   tab_devices: [
     "tab-devices:devices_device_sheet",
+    "tab-devices:devices_ble_scanning",
+    "tab-devices:devices_connected_panel",
     "universal-controller:universal_controller_home",
     "universal-controller:universal_controller_manual",
     "universal-controller:universal_controller_preset_wave",
@@ -429,11 +431,15 @@ const TAB_EXPECTED_SCENES = {
     "scepter-garden:scepter_garden_inflate_charge",
     "scepter-garden:scepter_garden_device_modal",
     "scepter-garden:scepter_garden_angel_catalog",
+    "scepter-garden:scepter_garden_map",
     "character-summon:character_summon_catalog",
     "character-summon:character_summon_angel_profile",
     "remote-interaction:remote_interaction_hub",
     "remote-interaction:remote_interaction_create_room",
     "remote-interaction:remote_interaction_join_room",
+    "remote-interaction:remote_interaction_invite_dialog",
+    "remote-interaction:remote_interaction_active_session",
+    "remote-interaction:remote_interaction_summary",
     "syncdo:syncdo_workspace_home",
     "syncdo:syncdo_screen_capture",
     "syncdo:syncdo_waveform_scripts",
@@ -448,6 +454,7 @@ const TAB_EXPECTED_SCENES = {
     "intelligence-agency:intelligence_channel_tabs",
     "intelligence-agency:intelligence_favorites",
     "intelligence-agency:intelligence_article_webview",
+    "intelligence-agency:intelligence_video_player",
     "meta-fire-spark:meta_fire_spark_list",
     "meta-fire-spark:meta_fire_spark_detail",
     "meta-fire-spark:meta_fire_spark_restricted_gate",
@@ -506,11 +513,16 @@ const TAB_EXPECTED_SCENES = {
     "scepter-garden:scepter_garden_inflate_charge",
     "scepter-garden:scepter_garden_device_modal",
     "scepter-garden:scepter_garden_angel_catalog",
+    "scepter-garden:scepter_garden_map",
     "character-summon:character_summon_catalog",
     "remote-interaction:remote_interaction_hub",
     "remote-interaction:remote_interaction_create_room",
     "remote-interaction:remote_interaction_join_room",
+    "remote-interaction:remote_interaction_invite_dialog",
+    "remote-interaction:remote_interaction_active_session",
+    "remote-interaction:remote_interaction_summary",
     "intelligence-agency:intelligence_feed",
+    "intelligence-agency:intelligence_video_player",
     "meta-fire-spark:meta_fire_spark_list",
   ],
 };
@@ -551,6 +563,7 @@ const TAB_SEMANTIC_TARGETS = {
         "scepter-garden:scepter_garden_inflate_charge",
         "scepter-garden:scepter_garden_device_modal",
         "scepter-garden:scepter_garden_angel_catalog",
+        "scepter-garden:scepter_garden_map",
         "character-summon:character_summon_catalog",
         "character-summon:character_summon_angel_profile",
       ],
@@ -563,6 +576,9 @@ const TAB_SEMANTIC_TARGETS = {
         "remote-interaction:remote_interaction_hub",
         "remote-interaction:remote_interaction_create_room",
         "remote-interaction:remote_interaction_join_room",
+        "remote-interaction:remote_interaction_invite_dialog",
+        "remote-interaction:remote_interaction_active_session",
+        "remote-interaction:remote_interaction_summary",
       ],
     },
     {
@@ -610,6 +626,7 @@ const TAB_SEMANTIC_TARGETS = {
         "intelligence-agency:intelligence_channel_tabs",
         "intelligence-agency:intelligence_favorites",
         "intelligence-agency:intelligence_article_webview",
+        "intelligence-agency:intelligence_video_player",
         "meta-fire-spark:meta_fire_spark_list",
         "meta-fire-spark:meta_fire_spark_detail",
         "meta-fire-spark:meta_fire_spark_restricted_gate",
@@ -841,6 +858,9 @@ const TAB_SEMANTIC_TARGETS = {
         "remote-interaction:remote_interaction_hub",
         "remote-interaction:remote_interaction_create_room",
         "remote-interaction:remote_interaction_join_room",
+        "remote-interaction:remote_interaction_invite_dialog",
+        "remote-interaction:remote_interaction_active_session",
+        "remote-interaction:remote_interaction_summary",
       ],
     },
     {
@@ -3643,62 +3663,156 @@ async function main() {
             const bx = bounds?.x ?? 0;
             const bw = bounds?.width ?? VIEWPORT.width;
 
-            // 1. Join Room ("输入口令加入房间" #351B6B button on hub)
+            const locateRemoteTarget = async (matcher, maxSteps = 4, stepPx = 260) => {
+              let scrolledTotal = 0;
+              for (let step = 0; step <= maxSteps; step++) {
+                const res = await collectInspectClickTargets(page, [matcher], {
+                  minY: 48,
+                  maxY: (bounds?.height ?? VIEWPORT.height) - 20,
+                  scrollOffsetHint: scrolledTotal,
+                });
+                if (res.visible[0]) return res.visible[0];
+                if (step === maxSteps || res.belowFold.length === 0) break;
+                const sc = await scrollCanvasVertical(page, bounds, stepPx, "auto");
+                if (!sc.moved) break;
+                scrolledTotal += stepPx;
+              }
+              return null;
+            };
+
+            const returnRemoteToHub = async () => {
+              const cur = await readVisibleTextSet(page);
+              if (listHasKeyword(cur.list, "创建房间 / 生成邀请口令")) return true;
+              const backPt = await locateRemoteTarget({ id: "remote:back_hub", textIncludes: "返回远程互动主页" }, 4, 260);
+              if (backPt) {
+                await page.mouse.click(backPt.x, backPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const backCheck = await readVisibleTextSet(page);
+                if (listHasKeyword(backCheck.list, "创建房间 / 生成邀请口令")) return true;
+              }
+              const joinBtns = await scanCanvasClickTargets(page, { mode: "primary-btn", minY: 160, maxY: 640 });
+              const returnYs =
+                joinBtns.length > 0
+                  ? [
+                      joinBtns[joinBtns.length - 1].y + joinBtns[joinBtns.length - 1].h / 2 + 32,
+                      joinBtns[joinBtns.length - 1].y + joinBtns[joinBtns.length - 1].h / 2 + 54,
+                    ]
+                  : [398, 422, 452, 480];
+              for (const targetY of returnYs) {
+                await page.mouse.click(bx + bw / 2, Math.min(VIEWPORT.height - 24, targetY), { delay: 75 });
+                await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                const backCheck = await readVisibleTextSet(page);
+                if (listHasKeyword(backCheck.list, "创建房间 / 生成邀请口令")) return true;
+              }
+              return false;
+            };
+
+            // 1. Join Room ("输入口令加入房间" button on hub)
             if (withinBudget() && !capturedSceneKeys.has("remote-interaction:remote_interaction_join_room")) {
-              const softBtns = await scanCanvasClickTargets(page, {
-                mode: "primary-soft-btn",
-                minY: 110,
-                maxY: 560,
-              });
-              if (softBtns.length > 0) {
+              const joinEntryPt =
+                (await locateRemoteTarget({ id: "remote:join_entry", textIncludes: "输入口令加入房间" }, 2, 220)) ??
+                (await scanCanvasClickTargets(page, { mode: "primary-soft-btn", minY: 110, maxY: 560 }))[0];
+              if (joinEntryPt) {
                 const errBefore = sysErrors;
-                await page.mouse.click(softBtns[0].x, softBtns[0].y, { delay: 80 });
+                await page.mouse.click(joinEntryPt.x, joinEntryPt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
                 if (listHasKeyword(cur.list, "立即加入房间") || listHasKeyword(cur.list, "请输入邀请口令")) {
                   if (await recordSceneCapture("remote-interaction", "remote_interaction_join_room", "远程互动 · 输入口令加入房间", sysErrors - errBefore)) {
                     subCaptured++;
                   }
-                  // Attempt to return to hub via text link below the join card
-                  const joinBtns = await scanCanvasClickTargets(page, {
-                    mode: "primary-btn",
-                    minY: 160,
-                    maxY: 640,
-                  });
-                  const returnYs =
-                    joinBtns.length > 0
-                      ? [
-                          joinBtns[joinBtns.length - 1].y + joinBtns[joinBtns.length - 1].h / 2 + 32,
-                          joinBtns[joinBtns.length - 1].y + joinBtns[joinBtns.length - 1].h / 2 + 54,
-                        ]
-                      : [398, 422, 452, 480];
-                  for (const targetY of returnYs) {
-                    await page.mouse.click(bx + bw / 2, Math.min(VIEWPORT.height - 24, targetY), { delay: 75 });
-                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
-                    const backCheck = await readVisibleTextSet(page);
-                    if (listHasKeyword(backCheck.list, "创建房间 / 生成邀请口令")) break;
-                  }
+                  await returnRemoteToHub();
                 }
               }
             }
 
-            // 2. Create Room ("创建房间 / 生成邀请口令" #7E36FF button on hub)
-            if (withinBudget() && !capturedSceneKeys.has("remote-interaction:remote_interaction_create_room")) {
+            // 2. Create Room -> Invite Handshake Dialog -> Active Session -> Summary
+            const needCreate = !capturedSceneKeys.has("remote-interaction:remote_interaction_create_room");
+            const needInviteDialog = !capturedSceneKeys.has("remote-interaction:remote_interaction_invite_dialog");
+            const needActive = !capturedSceneKeys.has("remote-interaction:remote_interaction_active_session");
+            const needSummary = !capturedSceneKeys.has("remote-interaction:remote_interaction_summary");
+            if (withinBudget() && (needCreate || needInviteDialog || needActive || needSummary)) {
+              await returnRemoteToHub();
               const curHub = await readVisibleTextSet(page);
               if (listHasKeyword(curHub.list, "创建房间 / 生成邀请口令")) {
-                const primBtns = await scanCanvasClickTargets(page, {
-                  mode: "primary-btn",
-                  minY: 110,
-                  maxY: 520,
-                });
-                if (primBtns.length > 0) {
+                const createEntryPt =
+                  (await locateRemoteTarget({ id: "remote:create_entry", textIncludes: "创建房间 / 生成邀请口令" }, 2, 220)) ??
+                  (await scanCanvasClickTargets(page, { mode: "primary-btn", minY: 110, maxY: 520 }))[0];
+                if (createEntryPt) {
                   const errBefore = sysErrors;
-                  await page.mouse.click(primBtns[0].x, primBtns[0].y, { delay: 80 });
+                  await page.mouse.click(createEntryPt.x, createEntryPt.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-                  const cur = await readVisibleTextSet(page);
-                  if (listHasKeyword(cur.list, "创建远程互动房间") || listHasKeyword(cur.list, "创建房间并生成邀请口令")) {
-                    if (await recordSceneCapture("remote-interaction", "remote_interaction_create_room", "远程互动 · 创建房间与邀请口令", sysErrors - errBefore)) {
-                      subCaptured++;
+                  const curCreate = await readVisibleTextSet(page);
+                  if (listHasKeyword(curCreate.list, "创建远程互动房间") || listHasKeyword(curCreate.list, "创建房间并生成邀请口令")) {
+                    if (needCreate) {
+                      if (await recordSceneCapture("remote-interaction", "remote_interaction_create_room", "远程互动 · 创建房间与邀请口令", sysErrors - errBefore)) {
+                        subCaptured++;
+                      }
+                    }
+
+                    // Proceed into invite handshake dialog -> active session -> summary
+                    if (withinBudget() && (needInviteDialog || needActive || needSummary)) {
+                      const genBtn = await locateRemoteTarget({ id: "remote:gen_invite", textIncludes: "创建房间并生成邀请口令" }, 3, 240);
+                      if (genBtn) {
+                        await page.mouse.click(genBtn.x, genBtn.y, { delay: 80 });
+                        await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                        const confirmPeerBtn = await locateRemoteTarget({ id: "remote:confirm_peer", textIncludes: "确认对方加入握手" }, 3, 240);
+                        if (confirmPeerBtn) {
+                          const errInvite = sysErrors;
+                          await page.mouse.click(confirmPeerBtn.x, confirmPeerBtn.y, { delay: 80 });
+                          await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 85, stableChecks: 2 });
+                          const curInvite = await readVisibleTextSet(page);
+                          if (listHasKeyword(curInvite.list, "确认远程互动握手") || listHasKeyword(curInvite.list, "确认握手并建立连接")) {
+                            if (needInviteDialog) {
+                              if (await recordSceneCapture("remote-interaction", "remote_interaction_invite_dialog", "远程互动 · 邀请握手确认弹窗", sysErrors - errInvite)) {
+                                subCaptured++;
+                              }
+                            }
+                            if (withinBudget() && (needActive || needSummary)) {
+                              const sheetConfirmBtn = await locateRemoteTarget(
+                                { id: "remote:sheet_confirm", debugName: "RemoteInviteSheetConfirmBtn", textIncludes: "确认握手并建立连接" },
+                                2,
+                                220,
+                              );
+                              if (sheetConfirmBtn) {
+                                const errActive = sysErrors;
+                                await page.mouse.click(sheetConfirmBtn.x, sheetConfirmBtn.y, { delay: 80 });
+                                await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1300, pollMs: 85, stableChecks: 2 });
+                                const curActive = await readVisibleTextSet(page);
+                                if (
+                                  listHasKeyword(curActive.list, "通道 A 实时强度") ||
+                                  listHasKeyword(curActive.list, "结束本次远程互动") ||
+                                  listHasKeyword(curActive.list, "紧急撤回授权并急停")
+                                ) {
+                                  if (needActive) {
+                                    if (await recordSceneCapture("remote-interaction", "remote_interaction_active_session", "远程互动 · 实时互动控制与会话中", sysErrors - errActive)) {
+                                      subCaptured++;
+                                    }
+                                  }
+                                  if (withinBudget() && needSummary) {
+                                    const endBtn = await locateRemoteTarget({ id: "remote:end_session", textIncludes: "结束本次远程互动" }, 5, 260);
+                                    if (endBtn) {
+                                      const errSummary = sysErrors;
+                                      await page.mouse.click(endBtn.x, endBtn.y, { delay: 80 });
+                                      await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                                      const curSummary = await readVisibleTextSet(page);
+                                      if (
+                                        listHasKeyword(curSummary.list, "会话统计明细") ||
+                                        listHasKeyword(curSummary.list, "安全结束") ||
+                                        listHasKeyword(curSummary.list, "会话已结束")
+                                      ) {
+                                        if (await recordSceneCapture("remote-interaction", "remote_interaction_summary", "远程互动 · 互动会话结束总结", sysErrors - errSummary)) {
+                                          subCaptured++;
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -4481,6 +4595,51 @@ async function main() {
               }
             }
 
+            // 2b. Official Guide Video Player ("观看视频" button on video-enabled article card)
+            if (withinBudget() && !capturedSceneKeys.has("intelligence-agency:intelligence_video_player")) {
+              let vidBtn = null;
+              let scrolledVid = 0;
+              for (let step = 0; step <= 3; step++) {
+                const res = await collectInspectClickTargets(
+                  page,
+                  [{ id: "content:watch_video", textIncludes: "观看视频" }],
+                  { minY: 48, maxY: (bounds?.height ?? VIEWPORT.height) - 24, scrollOffsetHint: scrolledVid },
+                );
+                if (res.visible[0]) {
+                  vidBtn = res.visible[0];
+                  break;
+                }
+                if (step === 3 || res.belowFold.length === 0) break;
+                const sc = await scrollCanvasVertical(page, bounds, 260, "auto");
+                if (!sc.moved) break;
+                scrolledVid += 260;
+              }
+              if (vidBtn) {
+                const errBefore = sysErrors;
+                await page.mouse.click(vidBtn.x, vidBtn.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                const curVid = await readVisibleTextSet(page);
+                if (
+                  listHasKeyword(curVid.list, "官方攻略视频") ||
+                  listHasKeyword(curVid.list, "全屏切换") ||
+                  listHasKeyword(curVid.list, "返回情报流")
+                ) {
+                  if (await recordSceneCapture("intelligence-agency", "intelligence_video_player", "元力情报局 · 内嵌攻略视频播放器", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
+                  const backFeedRes = await collectInspectClickTargets(
+                    page,
+                    [{ id: "content:video_back", textIncludes: "返回情报流" }],
+                    { minY: 48, maxY: (bounds?.height ?? VIEWPORT.height) - 20 },
+                  );
+                  if (backFeedRes.visible[0]) {
+                    await page.mouse.click(backFeedRes.visible[0].x, backFeedRes.visible[0].y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                  }
+                }
+              }
+            }
+
             // 3. Favorites tab (left inactive top pill "收藏夹")
             if (withinBudget() && !capturedSceneKeys.has("intelligence-agency:intelligence_favorites")) {
               const pills = await scanCanvasClickTargets(page, {
@@ -4781,12 +4940,30 @@ async function main() {
             const needDeviceModal = !capturedSceneKeys.has("scepter-garden:scepter_garden_device_modal");
             const needInflate = !capturedSceneKeys.has("scepter-garden:scepter_garden_inflate_charge");
             const needBedroom = !capturedSceneKeys.has("scepter-garden:scepter_garden_bedroom");
+            const needPanoramaMap = !capturedSceneKeys.has("scepter-garden:scepter_garden_map");
             const needGardenCatalog = !capturedSceneKeys.has("scepter-garden:scepter_garden_angel_catalog");
             const needCatalog = !capturedSceneKeys.has("character-summon:character_summon_catalog");
             const needProfile = !capturedSceneKeys.has("character-summon:character_summon_angel_profile");
-            if (!needDeviceModal && !needInflate && !needBedroom && !needGardenCatalog && !needCatalog && !needProfile) {
+            if (!needDeviceModal && !needInflate && !needBedroom && !needPanoramaMap && !needGardenCatalog && !needCatalog && !needProfile) {
               return 0;
             }
+
+            const locateGardenTarget = async (matcher, maxSteps = 4, stepPx = 260) => {
+              let scrolledTotal = 0;
+              for (let step = 0; step <= maxSteps; step++) {
+                const res = await collectInspectClickTargets(page, [matcher], {
+                  minY: 48,
+                  maxY: (bounds?.height ?? VIEWPORT.height) - 20,
+                  scrollOffsetHint: scrolledTotal,
+                });
+                if (res.visible[0]) return res.visible[0];
+                if (step === maxSteps || res.belowFold.length === 0) break;
+                const sc = await scrollCanvasVertical(page, bounds, stepPx, "auto");
+                if (!sc.moved) break;
+                scrolledTotal += stepPx;
+              }
+              return null;
+            };
 
             const ensureBedroomList = async () => {
               const cur = await readVisibleTextSet(page);
@@ -4806,14 +4983,18 @@ async function main() {
                   await page.mouse.click(backBtn.x, backBtn.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 }
-              } else if (listHasKeyword(afterModal.list, "角色互动卧室")) {
-                const backBtns = await scanCanvasClickTargets(page, {
-                  mode: "danger-soft-btn",
-                  minY: 140,
-                  maxY: 500,
-                });
-                if (backBtns.length > 0) {
-                  await page.mouse.click(backBtns[0].x, backBtns[0].y, { delay: 80 });
+              } else if (listHasKeyword(afterModal.list, "玩法指引") || listHasKeyword(afterModal.list, "返回列表")) {
+                const backListPt = await locateGardenTarget({ id: "garden:map_back", textIncludes: "返回列表" }, 2, 220);
+                if (backListPt) {
+                  await page.mouse.click(backListPt.x, backListPt.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                }
+              } else if (listHasKeyword(afterModal.list, "角色互动卧室") || listHasKeyword(afterModal.list, "互动波形与动作")) {
+                const backPt =
+                  (await locateGardenTarget({ id: "garden:bedroom_back", textIncludes: "返回卧室列表" }, 2, 220)) ??
+                  (await scanCanvasClickTargets(page, { mode: "danger-soft-btn", minY: 140, maxY: 500 }))[0];
+                if (backPt) {
+                  await page.mouse.click(backPt.x, backPt.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 }
               }
@@ -4876,24 +5057,46 @@ async function main() {
               }
             }
 
-            // 3. Interactive Bedroom page ("进入卧室" #7E36FF primary-btn inside room list below top section)
+            // 3. Interactive Bedroom page ("进入卧室" button inside room list, semantic first with scroll)
             if (withinBudget() && needBedroom && (await ensureBedroomList())) {
-              const roomBtns = await scanCanvasClickTargets(page, {
-                mode: "primary-btn",
-                minY: 270,
-                maxY: VIEWPORT.height - 30,
-              });
-              if (roomBtns.length > 0) {
+              const roomBtn =
+                (await locateGardenTarget({ id: "garden:enter_bedroom", textExact: "进入卧室" }, 3, 260)) ??
+                (await scanCanvasClickTargets(page, { mode: "primary-btn", minY: 270, maxY: VIEWPORT.height - 30 }))[0];
+              if (roomBtn) {
                 const errBefore = sysErrors;
-                await page.mouse.click(roomBtns[0].x, roomBtns[0].y, { delay: 80 });
+                await page.mouse.click(roomBtn.x, roomBtn.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 85, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "角色互动卧室") || listHasKeyword(cur.list, "互动波形与动作")) {
+                if (listHasKeyword(cur.list, "角色互动卧室") || listHasKeyword(cur.list, "互动波形与动作") || listHasKeyword(cur.list, "互动卧室")) {
                   if (
                     await recordSceneCapture(
                       "scepter-garden",
                       "scepter_garden_bedroom",
                       "秘密花园 · 角色专属卧室互动场景",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  await ensureBedroomList();
+                }
+              }
+            }
+
+            // 3b. Garden Panorama Map ("花园全景地图" button on bedroom list)
+            if (withinBudget() && needPanoramaMap && (await ensureBedroomList())) {
+              const mapBtn = await locateGardenTarget({ id: "garden:panorama_map", textIncludes: "花园全景地图" }, 4, 260);
+              if (mapBtn) {
+                const errBefore = sysErrors;
+                await page.mouse.click(mapBtn.x, mapBtn.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                const cur = await readVisibleTextSet(page);
+                if (listHasKeyword(cur.list, "玩法指引") || listHasKeyword(cur.list, "返回列表") || listHasKeyword(cur.list, "花园全景地图")) {
+                  if (
+                    await recordSceneCapture(
+                      "scepter-garden",
+                      "scepter_garden_map",
+                      "秘密花园 · 花园全景与关卡地图",
                       sysErrors - errBefore,
                     )
                   ) {
@@ -5050,8 +5253,11 @@ async function main() {
               }
             }
 
-            // 2. Click top-right SpaceConnector pill ("连接设备") -> capture devices_device_sheet -> return
-            if (!capturedSceneKeys.has("tab-devices:devices_device_sheet")) {
+            // 2. Click top-right SpaceConnector pill ("连接设备") -> capture devices_device_sheet + BLE scan/connected states -> return
+            const needDevSheet = !capturedSceneKeys.has("tab-devices:devices_device_sheet");
+            const needBleScan = !capturedSceneKeys.has("tab-devices:devices_ble_scanning");
+            const needConnectedPanel = !capturedSceneKeys.has("tab-devices:devices_connected_panel");
+            if (needDevSheet || needBleScan || needConnectedPanel) {
               const connInspect = await locateInspectNodePoint(
                 page,
                 { debugName: "SpaceConnector", textExact: "连接设备" },
@@ -5063,8 +5269,45 @@ async function main() {
               await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
               const cur = await readVisibleTextSet(page);
               if (listHasKeyword(cur.list, "设备连接中心") || listHasKeyword(cur.list, "SPACE CONNECTOR")) {
-                if (await recordSceneCapture("tab-devices", "devices_device_sheet", "设备 Tab · 设备连接管理中心", sysErrors - errBefore)) {
-                  rootExtras++;
+                if (needDevSheet) {
+                  if (await recordSceneCapture("tab-devices", "devices_device_sheet", "设备 Tab · 设备连接管理中心", sysErrors - errBefore)) {
+                    rootExtras++;
+                  }
+                }
+                if (needBleScan || needConnectedPanel) {
+                  const scanPt = await locateInspectNodePoint(
+                    page,
+                    { debugName: "DeviceSheetPrimaryScanBtn", textIncludes: "扫描" },
+                    { minY: 100, maxY: (bounds?.height ?? VIEWPORT.height) - 20 },
+                  );
+                  if (scanPt) {
+                    const errScan = sysErrors;
+                    await page.mouse.click(scanPt.x, scanPt.y, { delay: 60 });
+                    await page.waitForTimeout(140);
+                    const scanCur = await readVisibleTextSet(page);
+                    if (
+                      needBleScan &&
+                      (listHasKeyword(scanCur.list, "蓝牙信号扫描中") ||
+                        listHasKeyword(scanCur.list, "正在扫描附近蓝牙设备") ||
+                        listHasKeyword(scanCur.list, "扫描连接中"))
+                    ) {
+                      if (await recordSceneCapture("tab-devices", "devices_ble_scanning", "设备 Tab · 蓝牙扫描发现设备中", sysErrors - errScan)) {
+                        rootExtras++;
+                      }
+                    }
+                    await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1400, pollMs: 90, stableChecks: 2 });
+                    const afterScan = await readVisibleTextSet(page);
+                    if (
+                      needConnectedPanel &&
+                      (listHasKeyword(afterScan.list, "重新扫描连接") ||
+                        listHasKeyword(afterScan.list, "紧急停止") ||
+                        listHasKeyword(afterScan.list, "断开连接"))
+                    ) {
+                      if (await recordSceneCapture("tab-devices", "devices_connected_panel", "设备 Tab · 已连接设备快捷控制面板", sysErrors - errScan)) {
+                        rootExtras++;
+                      }
+                    }
+                  }
                 }
               }
               const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
