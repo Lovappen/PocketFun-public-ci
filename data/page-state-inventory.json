@@ -7,9 +7,9 @@
   "summary": {
     "totalUiModules": 34,
     "totalFunAppPages": 195,
-    "totalPocketFunPages": 176,
+    "totalPocketFunPages": 180,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 153
+    "totalCurrentlyCapturedStates": 166
   },
   "modules": {
     "app-shell": {
@@ -280,11 +280,9 @@
       "category": "app-tab",
       "funappModule": "tryfun_new_home",
       "funappPageCount": 4,
-      "pocketfunPageCount": 3,
-      "uiParityStatus": "partial",
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "aligned",
       "parityGaps": [
-        "页面对齐进度 3/4，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P0 状态待探索脚本补采：events_noah_channel（诺亚纪年专题页）。",
         "P1 状态待探索脚本补采：events_empty_state（暂无进行中活动空态）, events_h5_bridge_loading（活动 H5 桥接加载态）。"
       ],
       "pages": [
@@ -324,7 +322,7 @@
               "stateKey": "events_noah_channel",
               "label": "诺亚纪年专题页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "events_h5_bridge_loading",
@@ -653,13 +651,9 @@
       "category": "feature",
       "funappModule": "meta_fire_spark",
       "funappPageCount": 5,
-      "pocketfunPageCount": 3,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 3/5，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
-        "P0 状态待探索脚本补采：meta_fire_spark_detail（视频播放与波形同步详情页）。",
-        "P1 状态待探索脚本补采：meta_fire_spark_quick_sort（快速排序筛选面板）, meta_fire_spark_bottom_panel（底部设备联动控频面板）。"
-      ],
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "firespark-list",
@@ -677,7 +671,7 @@
               "stateKey": "meta_fire_spark_quick_sort",
               "label": "快速排序筛选面板",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -691,7 +685,7 @@
               "stateKey": "meta_fire_spark_detail",
               "label": "视频播放与波形同步详情页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "meta_fire_spark_restricted_gate",
@@ -703,7 +697,7 @@
               "stateKey": "meta_fire_spark_bottom_panel",
               "label": "底部设备联动控频面板",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1170,9 +1164,8 @@
       "pocketfunPageCount": 2,
       "uiParityStatus": "partial",
       "parityGaps": [
-        "页面对齐进度 2/3，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P0 状态待探索脚本补采：message_center_system_list（系统公告通知列表）, message_center_detail（单条系统消息详情页）。",
-        "P1 状态待探索脚本补采：message_center_empty_inbox（无未读消息空态）。"
+        "页面对齐进度 2/3，离线预览收件箱/系统列表为空，暂无法点击进入单条系统消息详情页。",
+        "P0 状态待探索脚本补采：message_center_detail（单条系统消息详情页，需离线种子数据或已登录态提供可点击消息条目）。"
       ],
       "pages": [
         {
@@ -1191,13 +1184,13 @@
               "stateKey": "message_center_system_list",
               "label": "系统公告通知列表",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "message_center_empty_inbox",
               "label": "无未读消息空态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1491,10 +1484,8 @@
       "funappModule": "war_of_cyberspace",
       "funappPageCount": 5,
       "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P0 状态待探索脚本补采：result（通关 / 失败战绩结算页）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "woc-entry-and-briefing",
@@ -1544,7 +1535,7 @@
               "stateKey": "result",
               "label": "通关 / 失败战绩结算页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1555,10 +1546,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 5,
       "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P0 状态待探索脚本补采：result（关卡评分与结算界面）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "voltwing-hangar",
@@ -1608,7 +1597,7 @@
               "stateKey": "result",
               "label": "关卡评分与结算界面",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1802,11 +1791,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P0 状态待探索脚本补采：gameover（得分纪录与重开结算页）。",
-        "P1 状态待探索脚本补采：charging（蓄力压缩能量条态）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "jump-main",
@@ -1830,7 +1816,7 @@
               "stateKey": "charging",
               "label": "蓄力压缩能量条态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1850,7 +1836,7 @@
               "stateKey": "gameover",
               "label": "得分纪录与重开结算页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1861,11 +1847,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P0 状态待探索脚本补采：pause（奔跑暂停浮层）。",
-        "P1 状态待探索脚本补采：combo_sprint（高连击冲刺加速态）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "parkour-track",
@@ -1889,7 +1872,7 @@
               "stateKey": "combo_sprint",
               "label": "高连击冲刺加速态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1903,7 +1886,7 @@
               "stateKey": "pause",
               "label": "奔跑暂停浮层",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "gameover",
@@ -2145,12 +2128,9 @@
       "category": "game",
       "funappModule": "app_metafun",
       "funappPageCount": 5,
-      "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 4/5，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P0 状态待探索脚本补采：ending（故事结局与解锁成就页）。"
-      ],
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "story-cover-and-theater",
@@ -2194,7 +2174,7 @@
               "stateKey": "ending",
               "label": "故事结局与解锁成就页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }

@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 84,
-  "summary": "活动公告 Tab、WebView/Legacy MessagePack Bridge 安全校验模块与装扮商城/会员钱包二级页入口已全量合入；PR #318 消除副标题裁切，PR #329 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682）；全量 34/34 UI 模块实时截图已持续发布并对齐最新 0717927c，进入国内 H5 活动页实机联调 QA 阶段。",
+  "summary": "活动 Tab 主页、横幅详情与诺亚纪年专题页已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已 100% 实图采集全部 3/3 P0 状态（含 events_noah_channel），QA 审计 3/3 通过（0 错误）；P1 空态/H5 桥接加载态待后续补采。",
   "description": "负责活动落地页列表、内嵌受限 WebView 与国内 H5 MessagePack 桥接契约兼容。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
+  "latestRunId": "52992798985",
+  "updatedAt": "2026-12-31T15:54:48Z",
   "sceneLabels": {
     "events_offline": "活动页（访客 / 空态）",
     "events_authed": "活动页（公告列表 / 展开态）"
@@ -60,7 +60,7 @@
       "title": "自动化 UI 实图采集与 PR #329 三线回归",
       "status": "passed",
       "scope": "Visual / CI",
-      "evidence": "PR #329 经 Ubuntu（52211089745）、Windows（52211096042）与 Explore（52211154682）三线全绿，活动页实图已持续发布并同步至 0717927c。"
+      "evidence": "explore-and-publish（52992798985 / pages-data d11adae9，对齐 PocketFun fa4a8e15，Guest checks 52942015336 全绿）已 100% 采集 P0 状态 events_offline / events_banner_detail / events_noah_channel 共 3/3 实图，QA 审计 3/3 通过且 0 错误。"
     },
     {
       "title": "真实国内活动落地页加载、回调与深链跳转验收",

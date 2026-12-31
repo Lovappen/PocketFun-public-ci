@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 84,
-  "summary": "分类收件箱、未读红点同步、紫罗兰视图与 FunTabStage inline 路由动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（message_center_inbox）已持续发布并对齐最新 0717927c，进入真机推送与换号解绑 QA 阶段。",
+  "summary": "消息中心收件箱、系统公告列表与空态已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已实图采集 3/4 状态（message_center_inbox / system_list / empty_inbox，QA 审计 3/3 通过、0 错误）。因离线预览态收件箱与系统列表无种子消息条目，P0 message_center_detail 尚未采到，保持 partial。",
   "description": "整合互动提醒、系统公告、活动通知与本地/远端推送角标管理，保证测试/生产环境推送严格隔离与换号注销解绑。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
+  "latestRunId": "52992798985",
+  "updatedAt": "2026-12-31T15:54:48Z",
   "platforms": [
     {
       "platform": "web",
@@ -48,9 +48,9 @@
     },
     {
       "title": "自动化 UI 二级页实图采集与 PR #332 三线回归",
-      "status": "passed",
+      "status": "in_progress",
       "scope": "Visual / CI",
-      "evidence": "explore-and-publish（51844153712 / 52211154682 / 52219104873）已持续采集并发布 message_center_inbox 实图；PR #332 经 Ubuntu（52211089745）与 Windows（52211096042）全量 CI 双绿。"
+      "evidence": "explore-and-publish（52992798985 / pages-data d11adae9，对齐 PocketFun fa4a8e15，Guest checks 52942015336 全绿）已采集 message_center_inbox / system_list / empty_inbox 共 3/4 实图，QA 审计 3/3 通过且 0 错误；P0 message_center_detail 因离线态无消息条目待补采。"
     },
     {
       "title": "真机推送、换号解绑与深链跳转验收",
