@@ -1124,6 +1124,13 @@ async function loadPlaywright(playwrightDir) {
 function readCanvasCheck(check) {
   const canvas = document.querySelector("#pocket");
   if (!canvas?.width || !canvas.height) return false;
+  if (!canvas.getContext("2d")) {
+    if (window.testRuntime?.gpuDrawListRenderer?.redrawLastFrame) {
+      window.testRuntime.gpuDrawListRenderer.redrawLastFrame();
+    } else {
+      window.testRuntime?.presenter?.redraw?.();
+    }
+  }
   const copy = document.createElement("canvas");
   copy.width = canvas.width;
   copy.height = canvas.height;
@@ -1871,6 +1878,13 @@ async function scanCanvasClickTargets(page, opts = {}) {
         const H = Math.round(rect.height);
         if (W < 100 || H < 100) return [];
 
+        if (!canvas.getContext("2d")) {
+          if (window.testRuntime?.gpuDrawListRenderer?.redrawLastFrame) {
+            window.testRuntime.gpuDrawListRenderer.redrawLastFrame();
+          } else {
+            window.testRuntime?.presenter?.redraw?.();
+          }
+        }
         const copy = document.createElement("canvas");
         copy.width = W;
         copy.height = H;
@@ -2580,6 +2594,13 @@ async function sampleCanvasFrame(page) {
       const H = Math.round(rect.height);
       if (W < 64 || H < 64) return null;
 
+      if (!canvas.getContext("2d")) {
+        if (window.testRuntime?.gpuDrawListRenderer?.redrawLastFrame) {
+          window.testRuntime.gpuDrawListRenderer.redrawLastFrame();
+        } else {
+          window.testRuntime?.presenter?.redraw?.();
+        }
+      }
       const copy = document.createElement("canvas");
       copy.width = W;
       copy.height = H;
@@ -3266,6 +3287,186 @@ async function main() {
         registerCapability("hardware.bluetooth.registerSuspendStop", () => ({ ok: true }));
         registerCapability("hardware.bluetooth.cancelScan", () => ({ ok: true }));
         registerCapability("hardware.bluetooth.finishScan", () => ({ ok: true }));
+        // Deterministic zero-leak QuickJS host messaging mock so message-center captures
+        // real unread inbox, system list, system detail (P0), and empty category inbox (P1).
+        const exploreMessages = [
+          {
+            messageId: "msg-explore-sys-01",
+            title: "PocketFun 系统服务维护完成通知",
+            body: "星际信号通道与蓝牙固件校准服务已完成例行优化，您可在设备管理中随时体验最新波形同步能力。",
+            category: "system",
+            createdAt: "2026-12-31T08:00:00Z",
+            expiresAt: null,
+            isRead: false,
+            readAt: null,
+            adultOnly: false,
+            restrictedForMinor: false,
+            restricted: false,
+            deepLink: "pocketfun://devices",
+            metadata: { source: "explore-seed" },
+          },
+          {
+            messageId: "msg-explore-act-01",
+            title: "冬日星契限时活动奖励已发放",
+            body: "您在冬日星契探索活动中获得的元力币与限定星徽已自动发放到账，欢迎前往活动中心查看详情。",
+            category: "activity",
+            createdAt: "2026-12-31T07:30:00Z",
+            expiresAt: null,
+            isRead: false,
+            readAt: null,
+            adultOnly: false,
+            restrictedForMinor: false,
+            restricted: false,
+            deepLink: "pocketfun://activity",
+            metadata: { source: "explore-seed" },
+          },
+        ];
+        const countUnreadMessages = (cat) =>
+          exploreMessages.filter(
+            (m) => !m.isRead && (!cat || cat === "all" || m.category === cat),
+          ).length;
+        registerCapability("pocketfun.messaging.list", (params = {}) => {
+          const cat = typeof params?.category === "string" ? params.category : "all";
+          const includeRead = params?.includeRead !== false;
+          let filtered = cat === "all" ? exploreMessages : exploreMessages.filter((m) => m.category === cat);
+          if (!includeRead) {
+            filtered = filtered.filter((m) => !m.isRead);
+          }
+          const offset = Number.isInteger(params?.offset) && params.offset > 0 ? params.offset : 0;
+          const limit = Number.isInteger(params?.limit) && params.limit > 0 ? params.limit : filtered.length;
+          const sliced = filtered.slice(offset, offset + limit).map((m) => ({ ...m }));
+          return {
+            supported: true,
+            authenticated: true,
+            items: sliced,
+            total: filtered.length,
+            unreadCount: countUnreadMessages(),
+          };
+        });
+        registerCapability("pocketfun.messaging.markRead", (params = {}) => {
+          const id = String(params?.messageId ?? "");
+          let updated = false;
+          for (const item of exploreMessages) {
+            if (item.messageId === id && !item.isRead) {
+              item.isRead = true;
+              item.readAt = "2026-12-31T08:05:00Z";
+              updated = true;
+            }
+          }
+          return {
+            supported: true,
+            messageId: id,
+            updated,
+            unreadCount: countUnreadMessages(),
+          };
+        });
+        registerCapability("pocketfun.messaging.markAllRead", (params = {}) => {
+          const cat = typeof params?.category === "string" ? params.category : undefined;
+          let updatedCount = 0;
+          for (const item of exploreMessages) {
+            if (!item.isRead && (!cat || item.category === cat)) {
+              item.isRead = true;
+              item.readAt = "2026-12-31T08:05:00Z";
+              updatedCount += 1;
+            }
+          }
+          return {
+            supported: true,
+            updatedCount,
+            unreadCount: countUnreadMessages(),
+          };
+        });
+        registerCapability("pocketfun.messaging.unreadCount", (params = {}) => {
+          const cat = typeof params?.category === "string" ? params.category : undefined;
+          return {
+            supported: true,
+            authenticated: true,
+            unreadCount: countUnreadMessages(cat),
+          };
+        });
+        registerCapability("pocketfun.messaging.nextNotice", () => ({
+          supported: true,
+          notice: null,
+          pendingCount: 0,
+        }));
+        registerCapability("pocketfun.messaging.dismissNotice", (params = {}) => ({
+          supported: true,
+          noticeId: String(params?.noticeId ?? ""),
+          dismissed: true,
+          pendingCount: 0,
+        }));
+        // Deterministic lightweight mediaSync mock so meta_fire_spark_detail has no unsupported warning banner
+        let exploreMediaSync = {
+          state: "idle",
+          timelineId: null,
+          timelineName: null,
+          deviceId: null,
+          productId: null,
+          positionMs: 0,
+          durationMs: 42000,
+          playbackRate: 1.0,
+          isBuffering: false,
+          bufferStalled: false,
+          epoch: 0,
+          lastDriftMs: 0,
+        };
+        registerCapability("pocketfun.mediaSync.load", (params = {}) => {
+          exploreMediaSync = {
+            ...exploreMediaSync,
+            state: "loaded",
+            timelineId: String(params?.timeline?.id ?? "tl-explore-01"),
+            timelineName: String(params?.timeline?.name ?? "Explore Timeline"),
+            positionMs: 0,
+            epoch: exploreMediaSync.epoch + 1,
+          };
+          return { supported: true, ...exploreMediaSync };
+        });
+        registerCapability("pocketfun.mediaSync.start", (params = {}) => {
+          exploreMediaSync = {
+            ...exploreMediaSync,
+            state: "playing",
+            timelineId: String(params?.timeline?.id ?? exploreMediaSync.timelineId ?? "tl-explore-01"),
+            timelineName: String(params?.timeline?.name ?? exploreMediaSync.timelineName ?? "Explore Timeline"),
+            deviceId: params?.deviceId ? String(params.deviceId) : "dev-explore-01",
+            productId: params?.productId ? String(params.productId) : "yxlone",
+            positionMs: Number(params?.initialPositionMs ?? 0),
+            playbackRate: Number(params?.playbackRate ?? 1.0),
+            isBuffering: false,
+            bufferStalled: false,
+            epoch: exploreMediaSync.epoch + 1,
+          };
+          return { supported: true, ...exploreMediaSync };
+        });
+        registerCapability("pocketfun.mediaSync.sync", (params = {}) => {
+          const isBuffering = params?.isBuffering === true;
+          exploreMediaSync = {
+            ...exploreMediaSync,
+            positionMs: Number(params?.positionMs ?? exploreMediaSync.positionMs),
+            playbackRate: Number(params?.playbackRate ?? exploreMediaSync.playbackRate),
+            isBuffering,
+            bufferStalled: isBuffering,
+            lastDriftMs: 4,
+          };
+          return { supported: true, ...exploreMediaSync };
+        });
+        registerCapability("pocketfun.mediaSync.stop", () => {
+          exploreMediaSync = {
+            ...exploreMediaSync,
+            state: "stopped",
+            timelineId: null,
+            timelineName: null,
+            deviceId: null,
+            productId: null,
+            positionMs: 0,
+            durationMs: 0,
+            playbackRate: 1.0,
+            isBuffering: false,
+            bufferStalled: false,
+            epoch: exploreMediaSync.epoch + 1,
+            lastDriftMs: 0,
+          };
+          return { supported: true, ...exploreMediaSync };
+        });
       })();
       await runtime.mount(); window.testRuntime = runtime;`;
       await page.route("**/cn.lovappen.pocketfun/", async (route) => {
@@ -5236,19 +5437,7 @@ async function main() {
           }
 
           if (parentMatcher.subExplorer === "messages-sub") {
-            // 0. If the inbox itself is in empty state, capture P1 `message_center_empty_inbox` before leaving
-            if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
-              const initInbox = await readVisibleTextSet(page);
-              if (
-                listHasKeyword(initInbox.list, "收件箱空空如也") ||
-                listHasKeyword(initInbox.list, "未读消息 0 条")
-              ) {
-                if (await recordSceneCapture("message-center", "message_center_empty_inbox", "消息中心 · 无未读消息空态", 0)) {
-                  subCaptured++;
-                }
-              }
-            }
-            // 1. Open dedicated System Message List (`SystemMessageEntry`) or fallback to "系统消息"
+            // 1. Open dedicated System Message List (`SystemMessageEntry` / "系统消息")
             if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_system_list")) {
               let sysEntryRes = await collectInspectClickTargets(
                 page,
@@ -5303,8 +5492,8 @@ async function main() {
               }
             }
 
-            // 2. Open message detail via "阅读通知" (system_list) or "查看详情" (inbox)
-            if (withinBudget()) {
+            // 2. Open message detail via "阅读通知" (system_list) or "查看详情" (inbox) -> P0 `message_center_detail`
+            if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_detail")) {
               const detailRes = await collectInspectClickTargets(
                 page,
                 [{ textExact: "阅读通知" }, { textExact: "查看详情" }],
@@ -5324,23 +5513,99 @@ async function main() {
                   minY: 200,
                   maxY: VIEWPORT.height - 40,
                 }))[0];
-              if (detailPt && !capturedSceneKeys.has("message-center:message_center_detail")) {
+              if (detailPt) {
                 const errBefore = sysErrors;
                 await page.mouse.click(detailPt.x, detailPt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "系统通知详情")) {
+                if (
+                  listHasKeyword(cur.list, "系统通知详情") ||
+                  listHasKeyword(cur.list, "返回收件箱") ||
+                  listHasKeyword(cur.list, "返回系统消息")
+                ) {
                   if (await recordSceneCapture("message-center", "message_center_detail", "消息中心 · 单条系统消息详情", sysErrors - errBefore)) {
                     subCaptured++;
                   }
+                } else {
+                  console.log(`[messages-sub] detail click did not open detail page; sample=${cur.list.slice(0, 8).join("|")}`);
                 }
-              } else if (!capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "未读消息 0 条") || listHasKeyword(cur.list, "暂无系统消息")) {
-                  if (await recordSceneCapture("message-center", "message_center_empty_inbox", "消息中心 · 无未读消息空态", 0)) {
+              } else {
+                console.log("[messages-sub] detailPt not found");
+              }
+            }
+
+            // 3. Return to inbox and switch to an empty category pill (`MessagesCategory:account`) -> P1 `message_center_empty_inbox`
+            if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
+              for (let backStep = 0; backStep < 3; backStep++) {
+                const acctCheck = await locateInspectNodePoint(
+                  page,
+                  { debugName: "MessagesCategory:account" },
+                  { minY: 60, maxY: VIEWPORT.height - 20 },
+                );
+                if (acctCheck) break;
+                // Scroll to top or bottom to find explicit back button ("返回系统消息" / "返回收件箱")
+                let backPt =
+                  (await locateInspectNodePoint(page, { textExact: "返回收件箱" }, { minY: 40, maxY: VIEWPORT.height - 10 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "返回系统消息" }, { minY: 40, maxY: VIEWPORT.height - 10 }));
+                if (!backPt) {
+                  await page.mouse.move(bx + bw / 2, by + bh * 0.55);
+                  await page.mouse.wheel(0, 360);
+                  await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+                  backPt =
+                    (await locateInspectNodePoint(page, { textExact: "返回收件箱" }, { minY: 40, maxY: VIEWPORT.height - 10 })) ||
+                    (await locateInspectNodePoint(page, { textExact: "返回系统消息" }, { minY: 40, maxY: VIEWPORT.height - 10 }));
+                }
+                if (!backPt) {
+                  // Fallback to top-left header back button
+                  backPt = { x: bx + 28, y: by + 32 };
+                }
+                await page.mouse.click(backPt.x, backPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+              }
+
+              // Ensure we are scrolled back to top of inbox so category pills are visible
+              await page.mouse.move(bx + bw / 2, by + bh * 0.55);
+              await page.mouse.wheel(0, -480);
+              await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+
+              const emptyCatPt =
+                (await locateInspectNodePoint(page, { debugName: "MessagesCategory:account" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
+                (await locateInspectNodePoint(page, { textExact: "账号" }, { minY: 60, maxY: VIEWPORT.height - 20 }));
+              if (emptyCatPt) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const errBefore = sysErrors;
+                await page.mouse.click(emptyCatPt.x, emptyCatPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const emptyText = await readVisibleTextSet(page);
+                const emptyFrame = await sampleCanvasFrame(page);
+                if (
+                  listHasKeyword(emptyText.list, "收件箱空空如也") ||
+                  hasUiStateChanged(beforeText, beforeFrame, emptyText, emptyFrame)
+                ) {
+                  if (
+                    await recordSceneCapture(
+                      "message-center",
+                      "message_center_empty_inbox",
+                      "消息中心 · 无未读消息空态",
+                      sysErrors - errBefore,
+                    )
+                  ) {
                     subCaptured++;
                   }
+                } else {
+                  console.log(`[messages-sub] account filter did not show empty state; sample=${emptyText.list.slice(0, 8).join("|")}`);
                 }
+                // Restore "all" category cleanly before exiting
+                const allCatPt =
+                  (await locateInspectNodePoint(page, { debugName: "MessagesCategory:all" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "全部" }, { minY: 60, maxY: VIEWPORT.height - 20 }));
+                if (allCatPt) {
+                  await page.mouse.click(allCatPt.x, allCatPt.y, { delay: 60 });
+                  await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
+                }
+              } else {
+                console.log("[messages-sub] emptyCatPt (MessagesCategory:account) not found");
               }
             }
             return subCaptured;
@@ -7107,6 +7372,15 @@ async function main() {
       // 2d. Specialized interactive flow for VoltWing (cn.lovappen.voltwing)
       if (packageId === "cn.lovappen.voltwing") {
         const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 2 });
+        await page.addInitScript(() => {
+          const origGetContext = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+            if (type === "webgl2" || type === "webgl") {
+              return origGetContext.call(this, type, { ...(attrs || {}), preserveDrawingBuffer: true });
+            }
+            return origGetContext.call(this, type, attrs);
+          };
+        });
         page.setDefaultTimeout(PAGE_TIMEOUT);
         let vwErrors = 0;
         page.on("pageerror", () => { vwErrors++; });
