@@ -5283,14 +5283,29 @@ async function main() {
                   ) {
                     subCaptured++;
                   }
+                } else {
+                  console.log(`[messages-sub] sysEntry click did not open system_list; sample=${afterText.list.slice(0, 8).join("|")}`);
                 }
+              } else {
+                console.log("[messages-sub] sysEntryPt not found");
               }
             }
 
-            // 2. Open message detail via "查看详情" (`message_center_detail`); else capture empty inbox state
+            // 2. Open message detail via "阅读通知" (system_list) or "查看详情" (inbox)
             if (withinBudget()) {
+              const detailRes = await collectInspectClickTargets(
+                page,
+                [{ textExact: "阅读通知" }, { textExact: "查看详情" }],
+                { minY: 60, maxY: VIEWPORT.height - 20 },
+              );
+              if (!detailRes.visible.length && detailRes.belowFold.length) {
+                await page.mouse.move(bx + bw / 2, by + bh * 0.55);
+                await page.mouse.wheel(0, 320);
+                await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+              }
               const detailPt =
-                (await locateInspectNodePoint(page, { textExact: "查看详情" })) ||
+                (await locateInspectNodePoint(page, { textExact: "阅读通知" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
+                (await locateInspectNodePoint(page, { textExact: "查看详情" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
                 (await scanCanvasClickTargets(page, {
                   mode: "primary-btn",
                   minX: 180,
@@ -5832,11 +5847,25 @@ async function main() {
               if (switchedToMessagesSeg && inboxPt) {
                 {
                   const errBefore = sysErrors;
-                  await page.mouse.click(inboxPt.x, inboxPt.y, { delay: 80 });
-                  await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
-                  const afterInbox = await readVisibleTextSet(page);
-                  const inboxDiff = diffTextSets(rootSnap.set, afterInbox.set);
-                  const inboxMatched = identifySecondaryScene(inboxDiff.added, afterInbox.list);
+                  let afterInbox = { list: [], set: new Set() };
+                  let inboxMatched = null;
+                  for (let clickTry = 0; clickTry < 2 && !inboxMatched; clickTry++) {
+                    const targetPt =
+                      clickTry === 0
+                        ? inboxPt
+                        : (await locateInspectNodePoint(page, { debugName: "ActivityMessagesInbox" }, { minY: 64, maxY: 620 })) ||
+                          (await locateInspectNodePoint(page, { textExact: "系统与活动消息" }, { minY: 64, maxY: 620 })) ||
+                          inboxPt;
+                    await page.mouse.click(targetPt.x, targetPt.y, { delay: 100 });
+                    await waitForCanvasSettled(page, { minWaitMs: 650, maxWaitMs: 1400, pollMs: 90, stableChecks: 2 });
+                    afterInbox = await readVisibleTextSet(page);
+                    const inboxDiff = diffTextSets(rootSnap.set, afterInbox.set);
+                    inboxMatched = identifySecondaryScene(inboxDiff.added, afterInbox.list);
+                    if (!inboxMatched && (listHasKeyword(afterInbox.list, "消息中心 · 收件箱") || listHasKeyword(afterInbox.list, "系统通知专栏"))) {
+                      inboxMatched = SECONDARY_SCENE_MATCHERS.find((m) => m.sceneKey === "message_center_inbox") || null;
+                    }
+                  }
+                  console.log(`[tab_events:messages] afterClick matched=${inboxMatched?.sceneKey || "none"} hasInboxText=${listHasKeyword(afterInbox.list, "消息中心 · 收件箱")} sample=${afterInbox.list.slice(0, 10).join("|")}`);
                   if (inboxMatched) {
                     if (await recordSecondaryCapture(inboxMatched, sysErrors - errBefore)) {
                       rootExtras++;
