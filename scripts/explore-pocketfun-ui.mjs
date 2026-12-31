@@ -57,7 +57,7 @@ const TAB_ROUTES = [
 // Ordered most-specific first so sub-pages win over parent domain headers.
 const SECONDARY_TAB_BUDGET_MS = 95_000;
 const SECONDARY_MAX_CANDIDATES_PER_TAB = 20;
-const SUB_EXPLORER_BUDGET_MS = 38_000;
+const SUB_EXPLORER_BUDGET_MS = 55_000;
 
 const SECONDARY_SCENE_MATCHERS = [
   {
@@ -5028,7 +5028,9 @@ async function main() {
               if (onFireSparkList && withinBudget()) {
                 // Capture Quick Sort Panel (`meta_fire_spark_quick_sort`) if not yet captured
                 if (!capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_quick_sort")) {
-                  const quickSortPt = await locateInspectNodePoint(page, { debugName: "FireSparkQuickSortToggle" });
+                  const quickSortPt =
+                    (await locateInspectNodePoint(page, { debugName: "FireSparkQuickSortToggle" })) ||
+                    (await locateInspectNodePoint(page, { textExact: "筛选" }, { minY: 100, maxY: 420 }));
                   if (quickSortPt) {
                     const qsErr = sysErrors;
                     await page.mouse.click(quickSortPt.x, quickSortPt.y, { delay: 80 });
@@ -5047,17 +5049,16 @@ async function main() {
                   }
                 }
 
-                // Click Video 1 (unlocked) then Video 2 (VIP restricted) via right-aligned "进入播放" (#7E36FF) buttons
+                // Click both FireSpark video cards (order depends on sort mode: latest puts VIP first, unlocked second)
                 for (const idx of [0, 1]) {
                   if (!withinBudget()) break;
                   if (
-                    idx === 0 &&
                     capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_detail") &&
-                    capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_bottom_panel")
+                    capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_bottom_panel") &&
+                    capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_restricted_gate")
                   ) {
-                    continue;
+                    break;
                   }
-                  if (idx === 1 && capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_restricted_gate")) continue;
 
                   // Ensure we are back on Fire Spark video list before clicking next item
                   if (!listHasKeyword((await readVisibleTextSet(page)).list, "花火视频 · 波形同步流")) {
@@ -5075,13 +5076,21 @@ async function main() {
                     break;
                   }
 
-                  const playBtns = await scanCanvasClickTargets(page, {
-                    mode: "primary-btn",
-                    minX: 180,
-                    minY: 250,
-                    maxY: VIEWPORT.height - 40,
-                  });
-                  const targetPlayPt = playBtns[idx] || (idx === 0 ? await locateInspectNodePoint(page, { textExact: "进入播放" }) : null);
+                  const playInspect = await collectInspectClickTargets(
+                    page,
+                    [{ textExact: "进入播放" }],
+                    { minX: 160, minY: 180, maxY: VIEWPORT.height - 30 },
+                  );
+                  const playBtns =
+                    playInspect.visible.length >= 2
+                      ? playInspect.visible
+                      : await scanCanvasClickTargets(page, {
+                          mode: "primary-btn",
+                          minX: 180,
+                          minY: 220,
+                          maxY: VIEWPORT.height - 30,
+                        });
+                  const targetPlayPt = playBtns[idx] || playInspect.visible[idx] || null;
                   if (!targetPlayPt) break;
 
                   const errBefore = sysErrors;
@@ -5784,11 +5793,9 @@ async function main() {
               !capturedSceneKeys.has("message-center:message_center_system_list") ||
               !capturedSceneKeys.has("message-center:message_center_detail");
             if (needMsgInbox) {
-              const msgSegInspect = await locateInspectNodePoint(
-                page,
-                { debugName: "Seg:messages", textExact: "消息" },
-                { minY: 4, maxY: 72 },
-              );
+              const msgSegInspect =
+                (await locateInspectNodePoint(page, { debugName: "Seg:messages" }, { minY: 4, maxY: 120 })) ||
+                (await locateInspectNodePoint(page, { textExact: "消息" }, { minY: 4, maxY: 120 }));
               const msgSegClicks = [
                 ...(msgSegInspect ? [msgSegInspect] : []),
                 ...[96, 90, 104].map((x) => ({ x: bx + x, y: by + 30 })),
@@ -5804,11 +5811,9 @@ async function main() {
                 }
               }
               if (switchedToMessagesSeg) {
-                const inboxPt = await locateInspectNodePoint(
-                  page,
-                  { debugName: "ActivityMessagesInbox", textExact: "系统与活动消息" },
-                  { minY: 64, maxY: 360 },
-                );
+                const inboxPt =
+                  (await locateInspectNodePoint(page, { debugName: "ActivityMessagesInbox" }, { minY: 64, maxY: 460 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "系统与活动消息" }, { minY: 64, maxY: 460 }));
                 if (inboxPt) {
                   const errBefore = sysErrors;
                   await page.mouse.click(inboxPt.x, inboxPt.y, { delay: 80 });
@@ -5834,11 +5839,9 @@ async function main() {
                   }
                 }
                 // Restore `活动` segment so the main secondary loop sees Mall / Commerce / Campaign cards
-                const actSegInspect = await locateInspectNodePoint(
-                  page,
-                  { debugName: "Seg:activity", textExact: "活动" },
-                  { minY: 4, maxY: 72 },
-                );
+                const actSegInspect =
+                  (await locateInspectNodePoint(page, { debugName: "Seg:activity" }, { minY: 4, maxY: 120 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "活动" }, { minY: 4, maxY: 120 }));
                 const actSegClicks = [
                   ...(actSegInspect ? [actSegInspect] : []),
                   ...[38, 44, 30].map((x) => ({ x: bx + x, y: by + 30 })),
@@ -8100,27 +8103,39 @@ async function main() {
             // 3. Skip to decision ("跳至抉择" primary-btn) -> `branch_choice` -> choose through 3 chapters -> `ending`
             try {
               if (inTheater && inGameBudget()) {
-                for (let chStep = 0; chStep < 3 && inGameBudget(); chStep++) {
+                for (let chStep = 0; chStep < 5 && inGameBudget(); chStep++) {
                   const errBefore = gameErrors;
-                  const skipDecisionPt =
-                    (await locateInspectNodePoint(page, { textExact: "跳至抉择" })) ||
-                    (await scanCanvasClickTargets(page, {
-                      mode: "primary-btn",
-                      minY: 280,
-                      maxY: bh - 60,
-                    }))[0];
-                  if (!skipDecisionPt) break;
-                  await page.mouse.click(skipDecisionPt.x, skipDecisionPt.y, { delay: 80 });
-                  gameMod.actionsExecuted++;
-                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-
-                  const cur = await readVisibleTextSet(page);
+                  let cur = await readVisibleTextSet(page);
+                  if (
+                    listHasKeyword(cur.list, "开启新周目") ||
+                    listHasKeyword(cur.list, "已解锁结局") ||
+                    listHasKeyword(cur.list, "星契终幕")
+                  ) {
+                    await recordGameShot(page, gameMod, "ending", "星契 · 故事结局与解锁成就页", gameErrors - errBefore);
+                    break;
+                  }
+                  if (!listHasKeyword(cur.list, "关键抉择")) {
+                    const skipDecisionPt =
+                      (await locateInspectNodePoint(page, { textExact: "跳至抉择" })) ||
+                      (await locateInspectNodePoint(page, { debugName: "Btn:跳至抉择" })) ||
+                      (await scanCanvasClickTargets(page, {
+                        mode: "primary-btn",
+                        minY: 260,
+                        maxY: bh - 40,
+                      }))[0];
+                    if (!skipDecisionPt) break;
+                    await page.mouse.click(skipDecisionPt.x, skipDecisionPt.y, { delay: 80 });
+                    gameMod.actionsExecuted++;
+                    await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1150, pollMs: 80, stableChecks: 2 });
+                    cur = await readVisibleTextSet(page);
+                  }
                   if (listHasKeyword(cur.list, "关键抉择")) {
                     if (!Object.hasOwn(gameMod.frames, "branch_choice")) {
                       await recordGameShot(page, gameMod, "branch_choice", "星契 · 关键剧情分支抉择浮层", gameErrors - errBefore);
                     }
-                    // Click first choice option inside the choices drawer
+                    // Click first choice option inside the choices drawer (any chapter's Choice:*)
                     const choicePt =
+                      (await locateInspectNodePoint(page, { debugNamePrefix: "Choice:" })) ||
                       (await locateInspectNodePoint(page, { debugName: "Choice:ch1_trust" })) ||
                       (await locateInspectNodePoint(page, { debugName: "Choice:ch2a_sync" })) ||
                       (await locateInspectNodePoint(page, { debugName: "Choice:ch3_vow" })) ||
