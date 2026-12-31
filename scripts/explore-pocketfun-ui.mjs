@@ -2936,11 +2936,349 @@ async function main() {
       page.on("pageerror", () => { sysErrors++; });
       page.on("console", (msg) => { if (msg.type() === "error") sysErrors++; });
 
+      const exploreMockBootstrap = `(() => {
+        const exploreRemote = {
+          seq: 0,
+          cmdSeq: 0,
+          aid: null,
+          sessionId: null,
+          roomId: null,
+          deviceId: "explore-dk03-01",
+          ownerUserId: "explore_user",
+          state: "idle",
+          ownerAcked: false,
+          peerAcked: false,
+          guestCapabilityIssued: false,
+          leaseId: 1,
+          expiresAt: new Date(Date.now() + 1800 * 1000).toISOString(),
+          activeConsent: null,
+          tombstoneCount: 0,
+          tombstoneWatermark: 0,
+        };
+        const currentAlloc = () => {
+          if (!exploreRemote.aid) return null;
+          return {
+            aid: exploreRemote.aid,
+            allocationId: exploreRemote.aid,
+            sessionId: exploreRemote.sessionId || "sess_explore",
+            accountId: "acc_explore",
+            appId: "app_explore",
+            mode: "share",
+            ownerUserId: exploreRemote.ownerUserId,
+            generation: 1,
+            status: "ready",
+            createdAt: new Date().toISOString(),
+            expiresAt: exploreRemote.expiresAt,
+          };
+        };
+        registerCapability("pocketfun.agoraPool.allocate", (params = {}) => {
+          exploreRemote.seq += 1;
+          exploreRemote.aid = "aid_explore_" + exploreRemote.seq;
+          exploreRemote.sessionId = typeof params.sessionId === "string" && params.sessionId ? params.sessionId : "sess_explore_" + exploreRemote.seq;
+          exploreRemote.ownerUserId = typeof params.ownerUserId === "string" && params.ownerUserId ? params.ownerUserId : "explore_user";
+          exploreRemote.ownerAcked = false;
+          exploreRemote.peerAcked = false;
+          exploreRemote.guestCapabilityIssued = false;
+          exploreRemote.expiresAt = new Date(Date.now() + ((Number(params.ttlSeconds) || 1800) * 1000)).toISOString();
+          return {
+            allocation: currentAlloc(),
+            httpPaired: true,
+            ownerAcked: false,
+            peerAcked: false,
+            guestCapabilityIssued: false,
+          };
+        });
+        registerCapability("pocketfun.agoraPool.ack", () => {
+          exploreRemote.ownerAcked = true;
+          exploreRemote.peerAcked = true;
+          exploreRemote.guestCapabilityIssued = true;
+          exploreRemote.state = "active";
+          return {
+            allocation: currentAlloc(),
+            httpPaired: true,
+            ownerAcked: true,
+            peerAcked: true,
+            guestCapabilityIssued: true,
+          };
+        });
+        registerCapability("pocketfun.agoraPool.renew", (params = {}) => {
+          exploreRemote.expiresAt = new Date(Date.now() + ((Number(params.ttlSeconds) || 1800) * 1000)).toISOString();
+          return {
+            allocation: currentAlloc(),
+            httpPaired: true,
+            ownerAcked: exploreRemote.ownerAcked,
+            peerAcked: exploreRemote.peerAcked,
+            guestCapabilityIssued: exploreRemote.guestCapabilityIssued,
+          };
+        });
+        registerCapability("pocketfun.agoraPool.release", () => {
+          const prev = exploreRemote.aid;
+          exploreRemote.aid = null;
+          exploreRemote.ownerAcked = false;
+          exploreRemote.peerAcked = false;
+          exploreRemote.guestCapabilityIssued = false;
+          return { released: true, allocationId: prev };
+        });
+        registerCapability("pocketfun.agoraPool.issueGuestCapability", () => {
+          exploreRemote.guestCapabilityIssued = true;
+          const aid = exploreRemote.aid || "aid_explore_1";
+          return {
+            supported: true,
+            aid,
+            allocationId: aid,
+            accountId: "acc_explore",
+            appId: "app_explore",
+            guestUid: "guest_explore",
+            capabilityToken: "cap_explore_tok",
+            rtmToken: "rtm_explore_tok",
+            onlineOnly: true,
+            expiresAt: exploreRemote.expiresAt,
+          };
+        });
+        registerCapability("pocketfun.agoraPool.status", () => {
+          const alloc = currentAlloc();
+          return {
+            accounts: [],
+            sessions: alloc ? [{ allocation: alloc, httpPaired: true, ownerAcked: exploreRemote.ownerAcked, peerAcked: exploreRemote.peerAcked, guestCapabilityIssued: exploreRemote.guestCapabilityIssued }] : [],
+          };
+        });
+        registerCapability("pocketfun.remote.createSession", (params = {}) => {
+          exploreRemote.deviceId = typeof params.deviceId === "string" && params.deviceId ? params.deviceId : "explore-dk03-01";
+          exploreRemote.roomId = typeof params.roomId === "string" && params.roomId ? params.roomId : "room_explore_1";
+          exploreRemote.aid = typeof params.aid === "string" && params.aid ? params.aid : (exploreRemote.aid || "aid_explore_1");
+          exploreRemote.state = "pairing";
+          exploreRemote.ownerAcked = false;
+          exploreRemote.guestCapabilityIssued = false;
+          exploreRemote.leaseId = 1;
+          return {
+            state: "pairing",
+            allocation: {
+              aid: exploreRemote.aid,
+              allocationId: exploreRemote.aid,
+              roomId: exploreRemote.roomId,
+              role: "owner",
+              expiresAt: exploreRemote.expiresAt,
+            },
+            deviceId: exploreRemote.deviceId,
+            ownerAcked: false,
+            guestCapabilityIssued: false,
+            leaseId: exploreRemote.leaseId,
+          };
+        });
+        registerCapability("pocketfun.remote.joinSession", (params = {}) => {
+          exploreRemote.roomId = typeof params.roomId === "string" && params.roomId ? params.roomId : "room_explore_join";
+          exploreRemote.aid = typeof params.aid === "string" && params.aid ? params.aid : "aid_explore_join";
+          exploreRemote.deviceId = typeof params.deviceId === "string" && params.deviceId ? params.deviceId : "explore-dk03-01";
+          exploreRemote.state = "active";
+          exploreRemote.ownerAcked = true;
+          exploreRemote.guestCapabilityIssued = true;
+          return {
+            state: "active",
+            allocation: {
+              aid: exploreRemote.aid,
+              allocationId: exploreRemote.aid,
+              roomId: exploreRemote.roomId,
+              role: "peer",
+              expiresAt: exploreRemote.expiresAt,
+            },
+            deviceId: exploreRemote.deviceId,
+            ownerAcked: true,
+            guestCapabilityIssued: true,
+            leaseId: 1,
+          };
+        });
+        registerCapability("pocketfun.remote.status", () => {
+          const active = exploreRemote.ownerAcked || exploreRemote.state === "active";
+          return {
+            state: active ? "active" : exploreRemote.state,
+            allocation: exploreRemote.roomId ? {
+              aid: exploreRemote.aid,
+              allocationId: exploreRemote.aid,
+              roomId: exploreRemote.roomId,
+              role: "owner",
+              expiresAt: exploreRemote.expiresAt,
+            } : null,
+            deviceId: exploreRemote.deviceId,
+            ownerAcked: exploreRemote.ownerAcked,
+            guestCapabilityIssued: exploreRemote.guestCapabilityIssued || active,
+            leaseId: exploreRemote.leaseId,
+          };
+        });
+        registerCapability("pocketfun.remote.sendCommand", () => {
+          exploreRemote.cmdSeq += 1;
+          return { accepted: true, commandId: "cmd_explore_" + exploreRemote.cmdSeq };
+        });
+        registerCapability("pocketfun.remote.leaveSession", (params = {}) => {
+          exploreRemote.state = "ended";
+          exploreRemote.ownerAcked = false;
+          exploreRemote.guestCapabilityIssued = false;
+          return {
+            state: "ended",
+            allocation: null,
+            deviceId: exploreRemote.deviceId,
+            ownerAcked: false,
+            guestCapabilityIssued: false,
+            leaseId: null,
+            endReason: typeof params.reason === "string" ? params.reason : "user_ended",
+          };
+        });
+        registerCapability("pocketfun.remoteConsent.requestDeviceConsent", (params = {}) => {
+          const consent = {
+            instanceId: params.instanceId,
+            generation: params.generation,
+            deviceId: params.deviceId,
+            profileId: params.profileId,
+            requestId: params.requestId,
+          };
+          exploreRemote.activeConsent = consent;
+          return {
+            ok: true,
+            supported: true,
+            degraded: false,
+            aborted: false,
+            timedOut: false,
+            approved: true,
+            status: "approved",
+            consent,
+            tombstoneCount: exploreRemote.tombstoneCount,
+            tombstoneWatermark: exploreRemote.tombstoneWatermark,
+          };
+        });
+        registerCapability("pocketfun.remoteConsent.revokeDeviceConsent", (params = {}) => {
+          exploreRemote.activeConsent = null;
+          exploreRemote.tombstoneCount += 1;
+          const reqId = Number(params.requestId);
+          if (Number.isFinite(reqId) && reqId > exploreRemote.tombstoneWatermark) {
+            exploreRemote.tombstoneWatermark = reqId;
+          }
+          return {
+            ok: true,
+            supported: true,
+            degraded: false,
+            aborted: false,
+            timedOut: false,
+            revoked: true,
+            status: "revoked",
+            tombstoneCount: exploreRemote.tombstoneCount,
+            tombstoneWatermark: exploreRemote.tombstoneWatermark,
+          };
+        });
+        registerCapability("pocketfun.remoteConsent.getConsentState", () => ({
+          ok: true,
+          supported: true,
+          degraded: false,
+          aborted: false,
+          timedOut: false,
+          status: exploreRemote.activeConsent ? "approved" : "none",
+          consent: exploreRemote.activeConsent,
+          tombstoneCount: exploreRemote.tombstoneCount,
+          tombstoneWatermark: exploreRemote.tombstoneWatermark,
+        }));
+        registerCapability("pocketfun.remoteConsent.getAvailability", () => ({
+          ok: true,
+          supported: true,
+          degraded: false,
+          aborted: false,
+          timedOut: false,
+          canRequestDeviceConsent: true,
+          canRevokeDeviceConsent: true,
+          canGetConsentState: true,
+          hasActiveConsent: Boolean(exploreRemote.activeConsent),
+          tombstoneCount: exploreRemote.tombstoneCount,
+          maxTombstones: 64,
+        }));
+        // Deterministic zero-leak virtual Web Bluetooth mock (DK-META3, 360ms scan window, 86% battery)
+        const DK03_SVC = "0000ff00-0000-1000-8000-00805f9b34fb";
+        const DK03_W = "0000ff01-0000-1000-8000-00805f9b34fb";
+        const DK03_N = "0000ff02-0000-1000-8000-00805f9b34fb";
+        const virtualBt = {
+          async getAvailability() { return true; },
+          async requestDevice() {
+            await new Promise((r) => setTimeout(r, 360));
+            const devListeners = new Map();
+            const notifyListeners = new Set();
+            let connected = false;
+            let batterySent = false;
+            const emitNotify = (bytes) => {
+              const u8 = new Uint8Array(bytes);
+              const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+              notifyChar.value = dv;
+              for (const fn of [...notifyListeners]) {
+                try { fn({ type: "characteristicvaluechanged", target: notifyChar }); } catch {}
+              }
+            };
+            const sendBatteryReply = () => {
+              if (batterySent || !connected) return;
+              batterySent = true;
+              const json = JSON.stringify({ m: "get", c: 0, s: 1, d: [{ j: 2504, v: [{ r: 1, val: 86 }] }] });
+              const payload = new TextEncoder().encode(json);
+              const frame = new Uint8Array(4 + payload.length);
+              frame[0] = 0x55; frame[1] = 0xaa; frame[2] = payload.length & 0xff; frame[3] = (payload.length >> 8) & 0xff;
+              frame.set(payload, 4);
+              emitNotify(frame);
+            };
+            const writeChar = {
+              uuid: DK03_W,
+              properties: { read: false, write: true, writeWithoutResponse: true, notify: false, indicate: false },
+              async writeValue() { sendBatteryReply(); },
+              async writeValueWithResponse() { sendBatteryReply(); },
+              async writeValueWithoutResponse() { sendBatteryReply(); },
+              addEventListener() {},
+              removeEventListener() {},
+            };
+            const notifyChar = {
+              uuid: DK03_N,
+              value: null,
+              properties: { read: false, write: false, writeWithoutResponse: false, notify: true, indicate: false },
+              async startNotifications() { return notifyChar; },
+              async stopNotifications() { return notifyChar; },
+              addEventListener(type, fn) { if (type === "characteristicvaluechanged") notifyListeners.add(fn); },
+              removeEventListener(type, fn) { if (type === "characteristicvaluechanged") notifyListeners.delete(fn); },
+            };
+            const service = {
+              uuid: DK03_SVC,
+              async getCharacteristics() { return [writeChar, notifyChar]; },
+              async getCharacteristic(uuid) {
+                const u = String(uuid).toLowerCase();
+                return u.includes("ff02") ? notifyChar : writeChar;
+              },
+            };
+            const device = {
+              id: "explore-dk03-01",
+              name: "DK-META3",
+              addEventListener(type, fn) {
+                if (!devListeners.has(type)) devListeners.set(type, new Set());
+                devListeners.get(type).add(fn);
+              },
+              removeEventListener(type, fn) { devListeners.get(type)?.delete(fn); },
+              gatt: {
+                get connected() { return connected; },
+                async connect() { connected = true; return device.gatt; },
+                disconnect() {
+                  if (!connected) return;
+                  connected = false;
+                  for (const fn of [...(devListeners.get("gattserverdisconnected") || [])]) {
+                    try { fn({ type: "gattserverdisconnected", target: device }); } catch {}
+                  }
+                },
+                async getPrimaryService() { return service; },
+                async getPrimaryServices() { return [service]; },
+              },
+            };
+            device.gatt.device = device;
+            return device;
+          },
+        };
+        try {
+          Object.defineProperty(navigator, "bluetooth", { value: virtualBt, configurable: true });
+        } catch {}
+      })();
+      await runtime.mount(); window.testRuntime = runtime;`;
       await page.route("**/cn.lovappen.pocketfun/", async (route) => {
         const original = await route.fetch();
         const body = (await original.text()).replace(
           "await runtime.mount();",
-          "await runtime.mount(); window.testRuntime = runtime;",
+          exploreMockBootstrap,
         );
         await route.fulfill({ response: original, body });
       });
@@ -5295,16 +5633,26 @@ async function main() {
                         rootExtras++;
                       }
                     }
-                    await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1400, pollMs: 90, stableChecks: 2 });
+                    await waitForCanvasSettled(page, { minWaitMs: 640, maxWaitMs: 1600, pollMs: 90, stableChecks: 2 });
                     const afterScan = await readVisibleTextSet(page);
                     if (
                       needConnectedPanel &&
                       (listHasKeyword(afterScan.list, "重新扫描连接") ||
-                        listHasKeyword(afterScan.list, "紧急停止") ||
-                        listHasKeyword(afterScan.list, "断开连接"))
+                        listHasKeyword(afterScan.list, "紧急急停") ||
+                        listHasKeyword(afterScan.list, "快捷运行模式") ||
+                        listHasKeyword(afterScan.list, "断开"))
                     ) {
                       if (await recordSceneCapture("tab-devices", "devices_connected_panel", "设备 Tab · 已连接设备快捷控制面板", sysErrors - errScan)) {
                         rootExtras++;
+                      }
+                      const disconnectPt = await locateInspectNodePoint(
+                        page,
+                        { debugName: "DeviceSheetDisconnectBtn", textExact: "断开" },
+                        { minY: 100, maxY: (bounds?.height ?? VIEWPORT.height) - 20 },
+                      );
+                      if (disconnectPt) {
+                        await page.mouse.click(disconnectPt.x, disconnectPt.y, { delay: 60 });
+                        await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
                       }
                     }
                   }
