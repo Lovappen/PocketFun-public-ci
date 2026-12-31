@@ -5437,7 +5437,42 @@ async function main() {
           }
 
           if (parentMatcher.subExplorer === "messages-sub") {
-            // 1. Open dedicated System Message List (`SystemMessageEntry` / "系统消息")
+            // 0. While still on populated inbox, switch to empty category (`MessagesCategory:account` / "账号") -> P1 `message_center_empty_inbox`
+            if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
+              const emptyCatPt =
+                (await locateInspectNodePoint(page, { debugName: "MessagesCategory:account" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
+                (await locateInspectNodePoint(page, { textExact: "账号" }, { minY: 60, maxY: VIEWPORT.height - 20 }));
+              if (emptyCatPt) {
+                const beforeText = await readVisibleTextSet(page);
+                const beforeFrame = await sampleCanvasFrame(page);
+                const errBefore = sysErrors;
+                await page.mouse.click(emptyCatPt.x, emptyCatPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                const emptyText = await readVisibleTextSet(page);
+                const emptyFrame = await sampleCanvasFrame(page);
+                if (
+                  listHasKeyword(emptyText.list, "收件箱空空如也") ||
+                  hasUiStateChanged(beforeText, beforeFrame, emptyText, emptyFrame)
+                ) {
+                  if (
+                    await recordSceneCapture(
+                      "message-center",
+                      "message_center_empty_inbox",
+                      "消息中心 · 无未读消息空态",
+                      sysErrors - errBefore,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                } else {
+                  console.log(`[messages-sub] account filter did not show empty state; sample=${emptyText.list.slice(0, 8).join("|")}`);
+                }
+              } else {
+                console.log("[messages-sub] emptyCatPt (MessagesCategory:account) not found");
+              }
+            }
+
+            // 1. Open dedicated System Message List (`SystemMessageEntry` / "系统消息") -> P0 `message_center_system_list`
             if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_system_list")) {
               let sysEntryRes = await collectInspectClickTargets(
                 page,
@@ -5531,81 +5566,6 @@ async function main() {
                 }
               } else {
                 console.log("[messages-sub] detailPt not found");
-              }
-            }
-
-            // 3. Return to inbox and switch to an empty category pill (`MessagesCategory:account`) -> P1 `message_center_empty_inbox`
-            if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
-              for (let backStep = 0; backStep < 3; backStep++) {
-                const acctCheck = await locateInspectNodePoint(
-                  page,
-                  { debugName: "MessagesCategory:account" },
-                  { minY: 60, maxY: VIEWPORT.height - 20 },
-                );
-                if (acctCheck) break;
-                // Scroll to top or bottom to find explicit back button ("返回系统消息" / "返回收件箱")
-                let backPt =
-                  (await locateInspectNodePoint(page, { textExact: "返回收件箱" }, { minY: 40, maxY: VIEWPORT.height - 10 })) ||
-                  (await locateInspectNodePoint(page, { textExact: "返回系统消息" }, { minY: 40, maxY: VIEWPORT.height - 10 }));
-                if (!backPt) {
-                  await page.mouse.move(bx + bw / 2, by + bh * 0.55);
-                  await page.mouse.wheel(0, 360);
-                  await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
-                  backPt =
-                    (await locateInspectNodePoint(page, { textExact: "返回收件箱" }, { minY: 40, maxY: VIEWPORT.height - 10 })) ||
-                    (await locateInspectNodePoint(page, { textExact: "返回系统消息" }, { minY: 40, maxY: VIEWPORT.height - 10 }));
-                }
-                if (!backPt) {
-                  // Fallback to top-left header back button
-                  backPt = { x: bx + 28, y: by + 32 };
-                }
-                await page.mouse.click(backPt.x, backPt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-              }
-
-              // Ensure we are scrolled back to top of inbox so category pills are visible
-              await page.mouse.move(bx + bw / 2, by + bh * 0.55);
-              await page.mouse.wheel(0, -480);
-              await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
-
-              const emptyCatPt =
-                (await locateInspectNodePoint(page, { debugName: "MessagesCategory:account" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
-                (await locateInspectNodePoint(page, { textExact: "账号" }, { minY: 60, maxY: VIEWPORT.height - 20 }));
-              if (emptyCatPt) {
-                const beforeText = await readVisibleTextSet(page);
-                const beforeFrame = await sampleCanvasFrame(page);
-                const errBefore = sysErrors;
-                await page.mouse.click(emptyCatPt.x, emptyCatPt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                const emptyText = await readVisibleTextSet(page);
-                const emptyFrame = await sampleCanvasFrame(page);
-                if (
-                  listHasKeyword(emptyText.list, "收件箱空空如也") ||
-                  hasUiStateChanged(beforeText, beforeFrame, emptyText, emptyFrame)
-                ) {
-                  if (
-                    await recordSceneCapture(
-                      "message-center",
-                      "message_center_empty_inbox",
-                      "消息中心 · 无未读消息空态",
-                      sysErrors - errBefore,
-                    )
-                  ) {
-                    subCaptured++;
-                  }
-                } else {
-                  console.log(`[messages-sub] account filter did not show empty state; sample=${emptyText.list.slice(0, 8).join("|")}`);
-                }
-                // Restore "all" category cleanly before exiting
-                const allCatPt =
-                  (await locateInspectNodePoint(page, { debugName: "MessagesCategory:all" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
-                  (await locateInspectNodePoint(page, { textExact: "全部" }, { minY: 60, maxY: VIEWPORT.height - 20 }));
-                if (allCatPt) {
-                  await page.mouse.click(allCatPt.x, allCatPt.y, { delay: 60 });
-                  await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
-                }
-              } else {
-                console.log("[messages-sub] emptyCatPt (MessagesCategory:account) not found");
               }
             }
             return subCaptured;
@@ -6149,6 +6109,15 @@ async function main() {
                   }
                   console.log(`[tab_events:messages] afterClick matched=${inboxMatched?.sceneKey || "none"} hasInboxText=${listHasKeyword(afterInbox.list, "消息中心 · 收件箱")} sample=${afterInbox.list.slice(0, 10).join("|")}`);
                   if (inboxMatched) {
+                    // In offline preview mode, openMessages() skips automatic refreshInbox(); tap "全部" pill so
+                    // exploreMockBootstrap's pocketfun.messaging.list populates real unread messages before capturing message_center_inbox.
+                    const allCatPt =
+                      (await locateInspectNodePoint(page, { debugName: "MessagesCategory:all" }, { minY: 60, maxY: VIEWPORT.height - 20 })) ||
+                      (await locateInspectNodePoint(page, { textExact: "全部" }, { minY: 60, maxY: VIEWPORT.height - 20 }));
+                    if (allCatPt) {
+                      await page.mouse.click(allCatPt.x, allCatPt.y, { delay: 80 });
+                      await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                    }
                     if (await recordSecondaryCapture(inboxMatched, sysErrors - errBefore)) {
                       rootExtras++;
                     }
@@ -7797,8 +7766,10 @@ async function main() {
             } catch {}
           } else if (packageId === "cn.lovappen.jump") {
             const findPad = async () =>
-              (await locateInspectNodePoint(page, { debugName: "JumpChargePad" })) ||
-              (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+              (await locateInspectNodePoint(page, { debugName: "JumpChargePad" }, { minY: 60, maxY: VIEWPORT.height - 8 })) ||
+              (await locateInspectNodePoint(page, { textExact: "按住蓄力 · 松手起跳" }, { minY: 60, maxY: VIEWPORT.height - 8 })) ||
+              (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId])) ||
+              { x: bx + Math.round(bw * 0.5), y: by + Math.round(bh * 0.8) };
 
             // 1. Press-and-hold JumpChargePad -> `charging`, then release -> `gameplay`
             try {
