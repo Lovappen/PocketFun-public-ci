@@ -3208,11 +3208,8 @@ async function main() {
           ...explorePermissionState,
           result: "refreshed",
         }));
-        // Deterministic zero-leak QuickJS host BLE mock (DK-BH2PRO, 450ms scan window so devices_ble_scanning is reliably captured)
+        // Deterministic zero-leak QuickJS host BLE mock (TRYFUN-ONE yxlone profile, 450ms scan window so devices_ble_scanning & devices_connected_panel are reliably captured without requiring openStream)
         let exploreBleConnected = false;
-        const EXPLORE_PLAIN_MFG_ADV = [
-          0xc5, 0x5f, 0xb2, 0x00, 0x01, 0x16, 0x01, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66,
-        ];
         registerCapability("hardware.bluetooth.scan", async () => {
           await new Promise((r) => setTimeout(r, 450));
           return {
@@ -3220,9 +3217,8 @@ async function main() {
             devices: [
               {
                 id: "dev-explore-01",
-                name: "DK-BH2PRO",
+                name: "TRYFUN-ONE",
                 rssi: -48,
-                manufacturerData: EXPLORE_PLAIN_MFG_ADV,
               },
             ],
           };
@@ -3236,11 +3232,9 @@ async function main() {
             maxWriteWithoutResponseLength: 182,
             services: [
               {
-                uuid: "0000ffac-0000-1000-8000-00805f9b34fb",
+                uuid: "0000ff10-0000-1000-8000-00805f9b34fb",
                 characteristics: [
-                  { uuid: "0000ffb4-0000-1000-8000-00805f9b34fb", canRead: true },
-                  { uuid: "0000ffb5-0000-1000-8000-00805f9b34fb", canWrite: true },
-                  { uuid: "0000ffb7-0000-1000-8000-00805f9b34fb", canWriteWithoutResponse: true },
+                  { uuid: "0000fff1-0000-1000-8000-00805f9b34fb", canWrite: true, canWriteWithoutResponse: true },
                 ],
               },
             ],
