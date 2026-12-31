@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 86,
-  "summary": "独立 Pocket 游戏包已完成宇宙目录注册（PR #309）、原生 Flutter 通用 BLE 游戏设备租约桥接（PR #313）及 PR #323（d8599c92）玩法与安全边界波次加固；经 Ubuntu（51863292581）、Windows（51863296899）与 Explore（51862865824）三线全绿，首屏与实时运行态双图已稳定发布并同步至最新 0717927c，进入多端真机 BLE 硬件 QA 验收阶段。",
+  "summary": "极限跑酷入口、三道奔跑、高连击冲刺、暂停浮层与结算页已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已 100% 实图采集全部 5/5 状态（含 P0 pause 与 P1 combo_sprint），QA 审计 5/5 通过（0 错误）。",
   "description": "横/纵向物理跑酷联动小游戏，包含障碍躲避、道具拾取、音效反馈、设备节拍输出与成绩上传。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
+  "latestRunId": "52992798985",
+  "updatedAt": "2026-12-31T15:54:48Z",
   "platforms": [
     {
       "platform": "web",
@@ -50,7 +50,7 @@
       "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集",
       "status": "passed",
       "scope": "UI / Visual",
-      "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。"
+      "evidence": "explore-and-publish（52992798985 / pages-data d11adae9，对齐 PocketFun fa4a8e15，Guest checks 52942015336 全绿）已 100% 采集 entry / gameplay / combo_sprint / pause / gameover 共 5/5 状态实图，QA 审计 5/5 通过且 0 错误。"
     },
     {
       "title": "原生 Flutter 通用 BLE 游戏设备租约桥接与载荷单测",

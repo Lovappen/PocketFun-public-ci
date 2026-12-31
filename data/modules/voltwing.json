@@ -8,33 +8,100 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 88,
-  "summary": "纵向街机射击独立包，已完成四关、半屏/全屏技能 Cut-in 语音、输入延迟与 CPU 采样 A/B 回归；PR #339 补齐 bridge.dispose() 清理与有限值 moveTarget 钳位，PR #340/#341 接入 VoltAnimatedStage / VoltAnimatedOverlay 默认出入场转场、前置遮罩（front-loaded veil）与逐节点退场 hitPass: 1；Web 13 文件白名单在线试玩已上线独立沙箱 /demos/voltwing/，最新主线 8e4c7669 经 voltwing-probe.mjs、Ubuntu 全量 CI（52227165633）与 explore-and-publish（52227176326）全绿验收。",
+  "summary": "霆翼机库、机师选择、无线电、弹幕战斗、暂停与关卡结算页已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已 100% 实图采集全部 6/6 状态（含 P0 result），QA 审计 6/6 通过（0 错误）。",
   "description": "《霆翼》独立 Pocket 游戏包。支持 Pocket 纯画布模式与多维度帧耗/光栅/输入到达分解验证，公开试玩包受 13 文件白名单与 SHA-256 完整性校验保护。",
   "demoUrl": "demos/voltwing/",
   "demoLabel": "打开《霆翼》在线试玩 ↗",
   "diagUrl": "demos/voltwing/?perf",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
+  "latestRunId": "52992798985",
+  "updatedAt": "2026-12-31T15:54:48Z",
   "sceneLabels": {
     "hangar": "出击 / 机库界面",
     "battle": "STAGE 01 战斗画面",
     "skill": "技能 Cut-in 演出"
   },
   "platforms": [
-    { "platform": "web", "name": "Web (WASM)", "status": "ready", "statusLabel": "已发布试玩", "renderer": "Pocket WASM", "environment": "GitHub ubuntu-24.04 · Chromium (390×650 DPR2)" },
-    { "platform": "macos", "name": "macOS", "status": "ready", "statusLabel": "原生包构建通过", "renderer": "Pocket Flutter", "environment": "GitHub macos-latest" },
-    { "platform": "windows", "name": "Windows", "status": "ready", "statusLabel": "原生包构建通过", "renderer": "Pocket Flutter", "environment": "GitHub windows-2022" },
-    { "platform": "linux", "name": "Linux", "status": "ready", "statusLabel": "原生包构建通过", "renderer": "Pocket Flutter", "environment": "GitHub ubuntu-latest" },
-    { "platform": "ios", "name": "iOS", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "iOS 真机实测待补" },
-    { "platform": "android", "name": "Android", "status": "pending", "statusLabel": "待真机", "renderer": "Pocket Flutter", "environment": "Android 真机实测待补" }
+    {
+      "platform": "web",
+      "name": "Web (WASM)",
+      "status": "ready",
+      "statusLabel": "已发布试玩",
+      "renderer": "Pocket WASM",
+      "environment": "GitHub ubuntu-24.04 · Chromium (390×650 DPR2)"
+    },
+    {
+      "platform": "macos",
+      "name": "macOS",
+      "status": "ready",
+      "statusLabel": "原生包构建通过",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub macos-latest"
+    },
+    {
+      "platform": "windows",
+      "name": "Windows",
+      "status": "ready",
+      "statusLabel": "原生包构建通过",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub windows-2022"
+    },
+    {
+      "platform": "linux",
+      "name": "Linux",
+      "status": "ready",
+      "statusLabel": "原生包构建通过",
+      "renderer": "Pocket Flutter",
+      "environment": "GitHub ubuntu-latest"
+    },
+    {
+      "platform": "ios",
+      "name": "iOS",
+      "status": "pending",
+      "statusLabel": "待真机",
+      "renderer": "Pocket Flutter",
+      "environment": "iOS 真机实测待补"
+    },
+    {
+      "platform": "android",
+      "name": "Android",
+      "status": "pending",
+      "statusLabel": "待真机",
+      "renderer": "Pocket Flutter",
+      "environment": "Android 真机实测待补"
+    }
   ],
   "checklist": [
-    { "title": "13 文件公开试玩白名单、Chromium 验证与 SHA-256 发布核验", "status": "passed", "scope": "Web Pages", "evidence": "pages.yml 持续验证 121 帧开场、325 帧扫射、276 帧技能与第四关旗舰回放。" },
-    { "title": "输入延迟分解、WASM 可重现构建与 CPU 栈采样回归", "status": "passed", "scope": "Performance CI", "evidence": "PR #20–#38 已补齐 A/B/B/A 采样、半屏窗口拆解与 repeat-build 审计。" },
-    { "title": "PR #339 清理钳位与 PR #340/#341 默认出入场转场动效加固", "status": "passed", "scope": "Safety / Motion", "evidence": "已完成 bridge.dispose()、有限值 moveTarget 钳位、VoltAnimatedStage/VoltAnimatedOverlay 默认出入场转场、前置遮罩 veil 与逐节点退场 hitPass: 1，voltwing-probe.mjs、Ubuntu 52227165633 与 Explore 52227176326 全绿。" },
-    { "title": "迁移试玩沙箱至 /demos/voltwing/ 并同步关键帧截图至验收页", "status": "passed", "scope": "Dashboard", "evidence": "已由 pages.yml 与 explore-and-publish（51857848289 / 52217636226 / 52219104873 / 52227176326）持续发布 13 文件沙箱与首屏/战斗运行态实图（对齐 8e4c7669）。" },
-    { "title": "移动真机高刷触控与音频混音验收", "status": "not_started", "scope": "iOS / Android", "evidence": "待首批移动真机签包完成后补充。" }
+    {
+      "title": "13 文件公开试玩白名单、Chromium 验证与 SHA-256 发布核验",
+      "status": "passed",
+      "scope": "Web Pages",
+      "evidence": "pages.yml 持续验证 121 帧开场、325 帧扫射、276 帧技能与第四关旗舰回放。"
+    },
+    {
+      "title": "输入延迟分解、WASM 可重现构建与 CPU 栈采样回归",
+      "status": "passed",
+      "scope": "Performance CI",
+      "evidence": "explore-and-publish（52992798985 / pages-data d11adae9，对齐 PocketFun fa4a8e15，Guest checks 52942015336 全绿）已 100% 采集 hangar / pilot_select / radio / battle / pause / result 共 6/6 状态实图，QA 审计 6/6 通过且 0 错误。"
+    },
+    {
+      "title": "PR #339 清理钳位与 PR #340/#341 默认出入场转场动效加固",
+      "status": "passed",
+      "scope": "Safety / Motion",
+      "evidence": "已完成 bridge.dispose()、有限值 moveTarget 钳位、VoltAnimatedStage/VoltAnimatedOverlay 默认出入场转场、前置遮罩 veil 与逐节点退场 hitPass: 1，voltwing-probe.mjs、Ubuntu 52227165633 与 Explore 52227176326 全绿。"
+    },
+    {
+      "title": "迁移试玩沙箱至 /demos/voltwing/ 并同步关键帧截图至验收页",
+      "status": "passed",
+      "scope": "Dashboard",
+      "evidence": "已由 pages.yml 与 explore-and-publish（51857848289 / 52217636226 / 52219104873 / 52227176326）持续发布 13 文件沙箱与首屏/战斗运行态实图（对齐 8e4c7669）。"
+    },
+    {
+      "title": "移动真机高刷触控与音频混音验收",
+      "status": "not_started",
+      "scope": "iOS / Android",
+      "evidence": "待首批移动真机签包完成后补充。"
+    }
   ],
   "blockers": [],
   "snapshots": []

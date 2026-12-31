@@ -556,6 +556,67 @@ test("repository page-state-inventory and arena-2d module stay consistent across
     assert.equal(st.currentlyCaptured, true, `T2 state ${mid}:${sk} must be currentlyCaptured=true`);
   }
 
+  // T3 gate: 7/8 T3 modules with 100% P0 captured must be "aligned"; message-center remains "partial"
+  // strictly until offline preview seeds or logs in to capture P0 message_center_detail.
+  const t3AlignedModuleIds = [
+    "meta-fire-spark",
+    "interactive-story",
+    "tab-activity",
+    "warofcyberspace",
+    "voltwing",
+    "game-jump",
+    "game-parkour",
+  ];
+  for (const mid of t3AlignedModuleIds) {
+    const mod = inventory.modules[mid];
+    assert.ok(mod, `T3 module ${mid} must exist in page-state-inventory.json`);
+    assert.equal(
+      Number(mod.pocketfunPageCount || 0),
+      Number(mod.funappPageCount || 0),
+      `T3 module ${mid} must satisfy pocketfunPageCount === funappPageCount`,
+    );
+    assert.equal(mod.uiParityStatus, "aligned", `T3 module ${mid} must have uiParityStatus === "aligned"`);
+    const p0States = (mod.pages || [])
+      .flatMap((p) => p.requiredStates || [])
+      .filter((s) => String(s.priority || "").toLowerCase() === "p0");
+    assert.ok(p0States.length > 0, `T3 module ${mid} must define P0 states`);
+    for (const st of p0States) {
+      assert.equal(st.currentlyCaptured, true, `T3 P0 state ${mid}:${st.stateKey} must be currentlyCaptured=true`);
+    }
+  }
+  const msgMod = inventory.modules["message-center"];
+  assert.ok(msgMod, "T3 module message-center must exist in page-state-inventory.json");
+  assert.equal(msgMod.uiParityStatus, "partial", "message-center must stay partial while P0 message_center_detail is uncaptured");
+  const msgStates = (msgMod.pages || []).flatMap((p) => p.requiredStates || []);
+  const msgStateByKey = Object.fromEntries(msgStates.map((s) => [s.stateKey, s]));
+  assert.equal(msgStateByKey.message_center_inbox?.currentlyCaptured, true);
+  assert.equal(msgStateByKey.message_center_system_list?.currentlyCaptured, true);
+  assert.equal(msgStateByKey.message_center_empty_inbox?.currentlyCaptured, true);
+  assert.equal(msgStateByKey.message_center_detail?.currentlyCaptured, false);
+
+  const requiredT3NewCaptures = [
+    ["message-center", "message_center_system_list"],
+    ["message-center", "message_center_empty_inbox"],
+    ["meta-fire-spark", "meta_fire_spark_detail"],
+    ["meta-fire-spark", "meta_fire_spark_quick_sort"],
+    ["meta-fire-spark", "meta_fire_spark_bottom_panel"],
+    ["interactive-story", "ending"],
+    ["tab-activity", "events_noah_channel"],
+    ["warofcyberspace", "result"],
+    ["voltwing", "result"],
+    ["game-jump", "gameover"],
+    ["game-jump", "charging"],
+    ["game-parkour", "pause"],
+    ["game-parkour", "combo_sprint"],
+  ];
+  for (const [mid, sk] of requiredT3NewCaptures) {
+    const st = (inventory.modules[mid]?.pages || [])
+      .flatMap((p) => p.requiredStates || [])
+      .find((s) => s.stateKey === sk);
+    assert.ok(st, `Expected T3 state ${mid}:${sk} in inventory`);
+    assert.equal(st.currentlyCaptured, true, `T3 state ${mid}:${sk} must be currentlyCaptured=true`);
+  }
+
   const arena2dInv = inventory.modules["arena-2d"];
   assert.ok(arena2dInv, "arena-2d must exist in page-state-inventory.json");
   assert.equal(arena2dInv.uiParityStatus, "aligned");
