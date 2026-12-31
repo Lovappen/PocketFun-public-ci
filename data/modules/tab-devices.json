@@ -8,14 +8,18 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 88,
-  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03 协议与 6 平台 BLE 合规测试套件，并完成元力榜、秘密花园、远程互动、万能遥控器与 SyncDo 工作区二级页总装接线及 FunTabStage inline 动效；PR #339（16ee67cb，Ubuntu 52222133741 / Windows 52222139360 / Explore 52222145926 全绿）深度加固 bleStop 抢占 state.busy、YXL-ONE 暂停防重启、disconnectInternal 等待在途暂停、ble.dispose() 急停、DK03 无条件震动/加热停止与有限值钳位、重连纪元清理、被动登出 BLE 断连及 Tab 0 DeviceSummaryBar text-wrap；34/34 UI 模块实时截图已同步最新主线 8e4c7669（Ubuntu 52227165633 / Explore 52227176326），进入真机 BLE 多设备抢占与断连停机时延 QA 阶段。",
+  "summary": "已完成合规横幅、蓝牙直连/绑定槽位/急停 UI、DK03/YXL-ONE 协议、Web Bluetooth 回退修复及宿主机 permissions 接线（T2 PR #361/#362/#363/#364 -> dc86c9db，Guest checks 52915021356 全绿）；explore-and-publish（52917007108 / pages-data f4ee53c3）已 100% 实图采集全部 6/6 状态（含 devices_ble_scanning 与 devices_connected_panel），QA 审计 6/6 绿灯（0 错误），进入真机 BLE 多设备抢占与断连停机时延 QA 阶段。",
   "description": "国内元力 FUN「设备」Tab 及跨端蓝牙 GATT 会话管理，包含扫描、连接、主设备多槽位切换、自动重连安全空闲策略、急停与固件 OTA。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "dc86c9dbd0ba15c03de6a662cf015833403145c9",
+  "latestRunId": "52917007108",
+  "updatedAt": "2026-12-31T06:41:06Z",
   "sceneLabels": {
     "devices_offline": "设备页（访客 / 未登录态）",
-    "devices_authed": "设备页（已登录 / 模拟设备态）"
+    "devices_segment_control": "设备页（快捷遥控分段）",
+    "devices_segment_gym": "设备页（元力健身房分段）",
+    "devices_device_sheet": "设备管理抽屉（槽位与扫描入口）",
+    "devices_ble_scanning": "蓝牙扫描中状态",
+    "devices_connected_panel": "设备已连接电量与快捷模式面板"
   },
   "platforms": [
     {
@@ -84,7 +88,7 @@
       "title": "自动化 UI 实图采集与全业务入口总装回归",
       "status": "passed",
       "scope": "Visual / CI",
-      "evidence": "explore-and-publish（51844153712 / 51857848289 / 52217636226 / 52219104873 / 52222145926 / 52227176326）持续发布设备 Tab 离线/已登录双态实图并验证 Tab 0 DeviceSummaryBar text-wrap，对齐 8e4c7669。"
+      "evidence": "explore-and-publish（52917007108 / pages-data f4ee53c3，对齐 PocketFun dc86c9db，Guest checks 52915021356 绿灯）已 100% 采集 devices_offline / segment_control / segment_gym / device_sheet / ble_scanning / connected_panel 共 6/6 状态实图，QA 审计 100% 通过且 0 错误。"
     },
     {
       "title": "真机 BLE 识别、锁屏切后台、断连恢复与失联设备侧安全停机",

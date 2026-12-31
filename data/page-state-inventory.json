@@ -9,7 +9,7 @@
     "totalFunAppPages": 195,
     "totalPocketFunPages": 176,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 147
+    "totalCurrentlyCapturedStates": 153
   },
   "modules": {
     "app-shell": {
@@ -102,9 +102,7 @@
       "funappPageCount": 5,
       "pocketfunPageCount": 5,
       "uiParityStatus": "aligned",
-      "parityGaps": [
-        "P1 状态待真机/BLE Mock 补采：devices_ble_scanning（蓝牙扫描中状态）, devices_connected_panel（设备已连接电量与模式面板）。"
-      ],
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "devices-home",
@@ -148,13 +146,13 @@
               "stateKey": "devices_ble_scanning",
               "label": "蓝牙扫描中状态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "devices_connected_panel",
               "label": "设备已连接电量与模式面板",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -717,10 +715,7 @@
       "funappPageCount": 12,
       "pocketfunPageCount": 12,
       "uiParityStatus": "aligned",
-      "parityGaps": [
-        "P0 状态待声网 RTM 信令 Mock 补采：remote_interaction_active_session（实时双向控制会话页）。",
-        "P1 状态待声网 RTM 信令 Mock 补采：remote_interaction_invite_dialog（远程邀请到达确认弹窗）, remote_interaction_summary（联机互动结束结算页）。"
-      ],
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "remote-hub",
@@ -758,7 +753,7 @@
               "stateKey": "remote_interaction_invite_dialog",
               "label": "远程邀请到达确认弹窗",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -772,13 +767,13 @@
               "stateKey": "remote_interaction_active_session",
               "label": "实时双向控制会话页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "remote_interaction_summary",
               "label": "联机互动结束结算页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1690,9 +1685,7 @@
       "funappPageCount": 8,
       "pocketfunPageCount": 8,
       "uiParityStatus": "aligned",
-      "parityGaps": [
-        "P0 状态待探索脚本补采：scepter_garden_bedroom（角色专属卧室互动场景，依赖角色资源包异步加载）。"
-      ],
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "garden-bedroom-list",
@@ -1724,7 +1717,7 @@
               "stateKey": "scepter_garden_bedroom",
               "label": "角色专属卧室互动场景",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "scepter_garden_inflate_charge",
@@ -2208,5 +2201,5 @@
       ]
     }
   },
-  "updatedAt": "2026-12-31T01:59:57Z"
+  "updatedAt": "2026-12-31T06:41:06Z"
 }

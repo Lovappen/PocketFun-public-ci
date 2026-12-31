@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 86,
-  "summary": "远程配对邀请、控制面板、信令状态机与 FunTabStage inline 5 路由动画已接入 BusinessDomainsHost；PR #331（经独立双重 Review 通过）加固声网账号池续期上限、释放闩锁与紧急吊销急停幂等，经 Ubuntu（52213793014）、Windows（52213799196）与 Explore（52213804301）三线全绿；二级页实时截图（remote_interaction_hub）已持续发布并同步最新 0717927c，进入双端 RTM 真机联调 QA 阶段。",
+  "summary": "远程配对邀请、声网账号池信令状态机、安全 roomId 规范化与隐私授权门禁已合入主线（T2 PR #361/#362/#363/#364 -> dc86c9db，Guest checks 52915021356 全绿）；explore-and-publish（52917007108 / pages-data f4ee53c3）已 100% 实图采集全部 6/6 状态（含 P0 remote_interaction_active_session / join_room 与 P1 invite_dialog / summary），QA 审计 6/6 绿灯（0 错误），进入双端 RTM 真机联调 QA 阶段。",
   "description": "支持 App 内好友远程操控与分享链接 Guest 在线互动；遵循声网账号池同一 allocation 绑定、严格 aid 校验与超时不跨账户重发原则。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "dc86c9dbd0ba15c03de6a662cf015833403145c9",
+  "latestRunId": "52917007108",
+  "updatedAt": "2026-12-31T06:41:06Z",
   "platforms": [
     {
       "platform": "web",
@@ -56,7 +56,7 @@
       "title": "PR #331 声网账号池续期上限/释放闩锁/急停幂等双审与自动化 UI 实图采集",
       "status": "passed",
       "scope": "Safety / Visual",
-      "evidence": "PR #331 经独立双重 Review 通过并达成三线全绿（Ubuntu 52213793014 / Windows 52213799196 / Explore 52213804301），二级页实图已持续发布并同步至 0717927c。"
+      "evidence": "explore-and-publish（52917007108 / pages-data f4ee53c3，对齐 PocketFun dc86c9db，Guest checks 52915021356 绿灯）已 100% 采集 remote_interaction_hub / create_room / join_room / invite_dialog / active_session / summary 共 6/6 状态实图，QA 审计 100% 通过且 0 错误。"
     },
     {
       "title": "双端真机 RTM 联机续期、释放与断连安全停机验收",

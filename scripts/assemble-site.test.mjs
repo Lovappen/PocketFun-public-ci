@@ -501,6 +501,61 @@ test("repository page-state-inventory and arena-2d module stay consistent across
     assert.equal(st.currentlyCaptured, true, `State ${mid}:${sk} must be currentlyCaptured=true`);
   }
 
+  // Global invariant: every module with uiParityStatus === "aligned" must have 100% of its P0 states captured
+  for (const [mid, mod] of Object.entries(inventory.modules)) {
+    if (mod.uiParityStatus === "aligned") {
+      const p0States = (mod.pages || [])
+        .flatMap((p) => p.requiredStates || [])
+        .filter((s) => String(s.priority || "").toLowerCase() === "p0");
+      for (const st of p0States) {
+        assert.equal(
+          st.currentlyCaptured,
+          true,
+          `Aligned module ${mid} has uncaptured P0 state ${st.stateKey}`,
+        );
+      }
+    }
+  }
+
+  // T2 gate: all 4 T2 modules must satisfy pocketfunPageCount === funappPageCount with 100% P0 + newly captured states
+  const t2ModuleIds = ["scepter-garden", "intelligence-agency", "tab-devices", "remote-interaction"];
+  for (const mid of t2ModuleIds) {
+    const mod = inventory.modules[mid];
+    assert.ok(mod, `T2 module ${mid} must exist in page-state-inventory.json`);
+    assert.equal(
+      Number(mod.pocketfunPageCount || 0),
+      Number(mod.funappPageCount || 0),
+      `T2 module ${mid} must satisfy pocketfunPageCount === funappPageCount`,
+    );
+    assert.equal(mod.uiParityStatus, "aligned", `T2 module ${mid} must have uiParityStatus === "aligned"`);
+    assert.deepEqual(mod.parityGaps, [], `T2 module ${mid} must have empty parityGaps`);
+    const p0States = (mod.pages || [])
+      .flatMap((p) => p.requiredStates || [])
+      .filter((s) => String(s.priority || "").toLowerCase() === "p0");
+    assert.ok(p0States.length > 0, `T2 module ${mid} must define P0 states`);
+    for (const st of p0States) {
+      assert.equal(st.currentlyCaptured, true, `T2 P0 state ${mid}:${st.stateKey} must be currentlyCaptured=true`);
+    }
+  }
+  const requiredT2NewCaptures = [
+    ["scepter-garden", "scepter_garden_map"],
+    ["scepter-garden", "scepter_garden_bedroom"],
+    ["intelligence-agency", "intelligence_video_player"],
+    ["tab-devices", "devices_ble_scanning"],
+    ["tab-devices", "devices_connected_panel"],
+    ["remote-interaction", "remote_interaction_join_room"],
+    ["remote-interaction", "remote_interaction_invite_dialog"],
+    ["remote-interaction", "remote_interaction_active_session"],
+    ["remote-interaction", "remote_interaction_summary"],
+  ];
+  for (const [mid, sk] of requiredT2NewCaptures) {
+    const st = (inventory.modules[mid]?.pages || [])
+      .flatMap((p) => p.requiredStates || [])
+      .find((s) => s.stateKey === sk);
+    assert.ok(st, `Expected T2 state ${mid}:${sk} in inventory`);
+    assert.equal(st.currentlyCaptured, true, `T2 state ${mid}:${sk} must be currentlyCaptured=true`);
+  }
+
   const arena2dInv = inventory.modules["arena-2d"];
   assert.ok(arena2dInv, "arena-2d must exist in page-state-inventory.json");
   assert.equal(arena2dInv.uiParityStatus, "aligned");
