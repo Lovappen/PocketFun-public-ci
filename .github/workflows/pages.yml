@@ -389,6 +389,7 @@ jobs:
             exit 1
           fi
           private_run "VoltWing Pages staging failed." node scripts/stage-voltwing-pages.mjs dist/web/cn.lovappen.voltwing "$RUNNER_TEMP/web-engine" "$RUNNER_TEMP/voltwing-site"
+          echo "VoltWing Pages staged."
           if [[ -n "$GUEST_BASELINE" ]]; then
             (
               cd "$RUNNER_TEMP/pocketfun-guest-baseline"
@@ -402,7 +403,9 @@ jobs:
               "$guest_engine" "$RUNNER_TEMP/voltwing-guest-baseline"
           fi
           private_run "Playwright installation failed." npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0 pngjs@7.0.0
-          private_run "Chromium installation failed." node node_modules/playwright/cli.js install --with-deps chromium
+          echo "Playwright installed."
+          private_run "Chromium installation failed." env DEBIAN_FRONTEND=noninteractive node node_modules/playwright/cli.js install --with-deps chromium
+          echo "Chromium installed."
           if [[ -n "$GUEST_BASELINE" || -n "$INTACT_BASELINE" || "$COMPARE_SCROLL" == true ]]; then
             code=0
             flagship_env=()
@@ -660,7 +663,7 @@ jobs:
             exit 1
           }
           code=0
-          "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" "$reference" >"$RUNNER_TEMP/metrics.log" 2>&1 || code=$?
+          timeout 480 "${isolated[@]}" node scripts/check-voltwing-pages.mjs "$RUNNER_TEMP/voltwing-site" "$reference" >"$RUNNER_TEMP/metrics.log" 2>&1 || code=$?
             # Treat the browser output as untrusted. Only export fixed labels and finite numbers.
             { printf '%s\n\n' "$arrival_validation"; cat <<'PYTHON'
           import json, os, sys
@@ -793,6 +796,24 @@ jobs:
                       if values and max(values.values()) > 0:
                           part = max(values, key=values.get)
                           lines.append(f'| Sweep {label} largest measured component | {part} ({values[part]:.2f} ms) |')
+                  gpu_backend = records[0].get('gpuBackend')
+                  if gpu_backend is not None:
+                      if type(gpu_backend) is not str or gpu_backend not in ('webgpu', 'webgl2', 'canvas2d'):
+                          raise ValueError()
+                      lines.append(f'| GPU backend | {gpu_backend} |')
+                  gpu_dl_backend = records[0].get('gpuDrawListBackend')
+                  if gpu_dl_backend is not None:
+                      if type(gpu_dl_backend) is not str:
+                          raise ValueError()
+                      safe_dl = gpu_dl_backend if gpu_dl_backend in ('webgpu', 'webgl2', 'canvas2d', 'none') else 'other'
+                      lines.append(f'| GPU DrawList backend | {safe_dl} |')
+                  for field, label in [('gpuDrawListGpuFrames', 'GPU DrawList GPU frames'), ('gpuDrawListFallbackFrames', 'GPU DrawList fallback frames')]:
+                      val = records[0].get(field)
+                      if val is None:
+                          continue
+                      if type(val) is not int or not 0 <= val <= 1000000:
+                          raise ValueError()
+                      lines.append(f'| {label} | {val} |')
                   with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
                       for line in lines:
                           print(line, file=summary)
@@ -848,6 +869,7 @@ jobs:
               115) stage="navigator geometry" ;;
               116) stage="navigator portrait and clip" ;;
               117) stage="navigator animation" ;;
+              124) stage="browser verification timeout" ;;
               *) stage="browser setup or verification" ;;
             esac
             echo "::error::VoltWing failed during $stage ($code)."
