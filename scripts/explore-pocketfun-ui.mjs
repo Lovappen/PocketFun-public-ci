@@ -81,6 +81,13 @@ const SECONDARY_SCENE_MATCHERS = [
     requireAll: ["返回列表"],
   },
   {
+    moduleId: "tab-activity",
+    sceneKey: "events_noah_channel",
+    label: "活动 · 诺亚频道专题页",
+    anyText: ["官方赛季专题与社区话题"],
+    requireAll: ["诺亚频道"],
+  },
+  {
     moduleId: "tab-profile",
     sceneKey: "profile_about_us",
     label: "我的 · 关于我们与版本信息页",
@@ -482,6 +489,7 @@ const TAB_EXPECTED_SCENES = {
     "commerce-wallet:commerce_order_history",
     "commerce-wallet:commerce_coupon_manager",
     "tab-activity:events_banner_detail",
+    "tab-activity:events_noah_channel",
   ],
   tab_profile: [
     "meta-archive:meta_archive_achievements",
@@ -4990,7 +4998,9 @@ async function main() {
             const needFireSpark =
               !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_list") ||
               !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_detail") ||
-              !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_restricted_gate");
+              !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_restricted_gate") ||
+              !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_quick_sort") ||
+              !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_bottom_panel");
             if (withinBudget() && needFireSpark) {
               const pills = await scanCanvasClickTargets(page, {
                 mode: "sub-tabs",
@@ -5016,10 +5026,37 @@ async function main() {
               }
 
               if (onFireSparkList && withinBudget()) {
+                // Capture Quick Sort Panel (`meta_fire_spark_quick_sort`) if not yet captured
+                if (!capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_quick_sort")) {
+                  const quickSortPt = await locateInspectNodePoint(page, { debugName: "FireSparkQuickSortToggle" });
+                  if (quickSortPt) {
+                    const qsErr = sysErrors;
+                    await page.mouse.click(quickSortPt.x, quickSortPt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                    const qsCur = await readVisibleTextSet(page);
+                    if (listHasKeyword(qsCur.list, "应用筛选") || listHasKeyword(qsCur.list, "重置筛选")) {
+                      if (await recordSceneCapture("meta-fire-spark", "meta_fire_spark_quick_sort", "元力火种 · 顶部快捷筛选与排序浮层", sysErrors - qsErr)) {
+                        subCaptured++;
+                      }
+                      const closeQsPt = await locateInspectNodePoint(page, { debugName: "FireSparkQuickSortClose" });
+                      if (closeQsPt) {
+                        await page.mouse.click(closeQsPt.x, closeQsPt.y, { delay: 80 });
+                        await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                      }
+                    }
+                  }
+                }
+
                 // Click Video 1 (unlocked) then Video 2 (VIP restricted) via right-aligned "进入播放" (#7E36FF) buttons
                 for (const idx of [0, 1]) {
                   if (!withinBudget()) break;
-                  if (idx === 0 && capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_detail")) continue;
+                  if (
+                    idx === 0 &&
+                    capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_detail") &&
+                    capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_bottom_panel")
+                  ) {
+                    continue;
+                  }
                   if (idx === 1 && capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_restricted_gate")) continue;
 
                   // Ensure we are back on Fire Spark video list before clicking next item
@@ -5044,10 +5081,11 @@ async function main() {
                     minY: 250,
                     maxY: VIEWPORT.height - 40,
                   });
-                  if (idx >= playBtns.length) break;
+                  const targetPlayPt = playBtns[idx] || (idx === 0 ? await locateInspectNodePoint(page, { textExact: "进入播放" }) : null);
+                  if (!targetPlayPt) break;
 
                   const errBefore = sysErrors;
-                  await page.mouse.click(playBtns[idx].x, playBtns[idx].y, { delay: 80 });
+                  await page.mouse.click(targetPlayPt.x, targetPlayPt.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
                   const cur = await readVisibleTextSet(page);
                   if (listHasKeyword(cur.list, "花火同步播放详情")) {
@@ -5059,13 +5097,36 @@ async function main() {
                     if (await recordSceneCapture("meta-fire-spark", key, label, sysErrors - errBefore)) {
                       subCaptured++;
                     }
-                    const stopBtns = await scanCanvasClickTargets(page, {
-                      mode: "danger-btn",
-                      minY: 160,
-                      maxY: 600,
-                    });
-                    if (stopBtns.length > 0) {
-                      await page.mouse.click(stopBtns[0].x, stopBtns[0].y, { delay: 80 });
+                    if (!isRestricted && !capturedSceneKeys.has("meta-fire-spark:meta_fire_spark_bottom_panel") && withinBudget()) {
+                      const bpTrigger =
+                        (await locateInspectNodePoint(page, { debugName: "FireSparkBottomTrigger:wave_select" })) ||
+                        (await locateInspectNodePoint(page, { textExact: "波形轨道" }));
+                      if (bpTrigger) {
+                        const bpErr = sysErrors;
+                        await page.mouse.click(bpTrigger.x, bpTrigger.y, { delay: 80 });
+                        await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                        const bpCur = await readVisibleTextSet(page);
+                        if (listHasKeyword(bpCur.list, "同步波形轨道选择") || listHasKeyword(bpCur.list, "分享花火同步视频")) {
+                          if (await recordSceneCapture("meta-fire-spark", "meta_fire_spark_bottom_panel", "元力火种 · 视频播放底部控制面板", sysErrors - bpErr)) {
+                            subCaptured++;
+                          }
+                          const closeBp = await locateInspectNodePoint(page, { debugName: "FireSparkBottomPanelClose" });
+                          if (closeBp) {
+                            await page.mouse.click(closeBp.x, closeBp.y, { delay: 80 });
+                            await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                          }
+                        }
+                      }
+                    }
+                    const stopPt =
+                      (await locateInspectNodePoint(page, { textExact: "停止并返回" })) ||
+                      (await scanCanvasClickTargets(page, {
+                        mode: "danger-btn",
+                        minY: 160,
+                        maxY: 600,
+                      }))[0];
+                    if (stopPt) {
+                      await page.mouse.click(stopPt.x, stopPt.y, { delay: 80 });
                       await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
                     }
                   }
@@ -5166,26 +5227,29 @@ async function main() {
           }
 
           if (parentMatcher.subExplorer === "messages-sub") {
-            // 1. Switch category filter to "系统" (first inactive #291D40 pill in filter row)
+            // 1. Open dedicated System Message List (`SystemMessageEntry`) or fallback to "系统" category pill
             if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_system_list")) {
-              const catPills = await scanCanvasClickTargets(page, {
-                mode: "elevated-btn",
-                minY: 155,
-                maxY: 340,
-                minW: 34,
-                maxW: 100,
-                minH: 22,
-                maxH: 46,
-              });
-              if (catPills.length > 0) {
+              const sysEntryPt =
+                (await locateInspectNodePoint(page, { debugName: "SystemMessageEntry" })) ||
+                (await locateInspectNodePoint(page, { textExact: "系统消息" })) ||
+                (await scanCanvasClickTargets(page, {
+                  mode: "elevated-btn",
+                  minY: 155,
+                  maxY: 340,
+                  minW: 34,
+                  maxW: 100,
+                  minH: 22,
+                  maxH: 46,
+                }))[0];
+              if (sysEntryPt) {
                 const beforeText = await readVisibleTextSet(page);
                 const beforeFrame = await sampleCanvasFrame(page);
                 const errBefore = sysErrors;
-                await page.mouse.click(catPills[0].x, catPills[0].y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                await page.mouse.click(sysEntryPt.x, sysEntryPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const afterText = await readVisibleTextSet(page);
                 const afterFrame = await sampleCanvasFrame(page);
-                if (hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
+                if (listHasKeyword(afterText.list, "系统消息列表") || hasUiStateChanged(beforeText, beforeFrame, afterText, afterFrame)) {
                   if (
                     await recordSceneCapture(
                       "message-center",
@@ -5200,17 +5264,19 @@ async function main() {
               }
             }
 
-            // 2. If any message item has a right-aligned "查看详情" button, open detail; else capture empty inbox state
+            // 2. Open message detail via "查看详情" (`message_center_detail`); else capture empty inbox state
             if (withinBudget()) {
-              const detailBtns = await scanCanvasClickTargets(page, {
-                mode: "primary-btn",
-                minX: 180,
-                minY: 360,
-                maxY: VIEWPORT.height - 40,
-              });
-              if (detailBtns.length > 0 && !capturedSceneKeys.has("message-center:message_center_detail")) {
+              const detailPt =
+                (await locateInspectNodePoint(page, { textExact: "查看详情" })) ||
+                (await scanCanvasClickTargets(page, {
+                  mode: "primary-btn",
+                  minX: 180,
+                  minY: 200,
+                  maxY: VIEWPORT.height - 40,
+                }))[0];
+              if (detailPt && !capturedSceneKeys.has("message-center:message_center_detail")) {
                 const errBefore = sysErrors;
-                await page.mouse.click(detailBtns[0].x, detailBtns[0].y, { delay: 80 });
+                await page.mouse.click(detailPt.x, detailPt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
                 if (listHasKeyword(cur.list, "系统通知详情")) {
@@ -5220,7 +5286,7 @@ async function main() {
                 }
               } else if (!capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
                 const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "未读消息 0 条")) {
+                if (listHasKeyword(cur.list, "未读消息 0 条") || listHasKeyword(cur.list, "暂无系统消息")) {
                   if (await recordSceneCapture("message-center", "message_center_empty_inbox", "消息中心 · 无未读消息空态", 0)) {
                     subCaptured++;
                   }
@@ -5715,7 +5781,8 @@ async function main() {
             // switch to `消息` segment, enter `ActivityMessagesInbox`, then restore `活动` segment.
             const needMsgInbox =
               !capturedSceneKeys.has("message-center:message_center_inbox") ||
-              !capturedSceneKeys.has("message-center:message_center_system_list");
+              !capturedSceneKeys.has("message-center:message_center_system_list") ||
+              !capturedSceneKeys.has("message-center:message_center_detail");
             if (needMsgInbox) {
               const msgSegInspect = await locateInspectNodePoint(
                 page,
@@ -5783,6 +5850,28 @@ async function main() {
                   if (listHasKeyword(cur.list, "皮肤与场景装扮商城") || listHasKeyword(cur.list, "会员与元力币钱包")) {
                     break;
                   }
+                }
+              }
+            }
+            // T3 ActivityTab Noah Channel secondary page (`events_noah_channel`)
+            if (!capturedSceneKeys.has("tab-activity:events_noah_channel")) {
+              const noahPt =
+                (await locateInspectNodePoint(page, { debugName: "ActivityNoahChannelEntry" }, { minY: 64, maxY: VIEWPORT.height - 80 })) ||
+                (await locateInspectNodePoint(page, { textIncludes: "诺亚频道专题" }, { minY: 64, maxY: VIEWPORT.height - 80 }));
+              if (noahPt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(noahPt.x, noahPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                const afterNoah = await readVisibleTextSet(page);
+                if (listHasKeyword(afterNoah.list, "官方赛季专题与社区话题") || listHasKeyword(afterNoah.list, "诺亚频道")) {
+                  if (await recordSceneCapture("tab-activity", "events_noah_channel", "活动 · 诺亚频道专题页", sysErrors - errBefore)) {
+                    rootExtras++;
+                  }
+                }
+                const backFromNoah = await popOneLevel("皮肤与场景装扮商城");
+                if (!backFromNoah) {
+                  const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+                  if (!returned) needsSystemUiReload = true;
                 }
               }
             }
@@ -6918,6 +7007,19 @@ async function main() {
                     wocMod.actionsExecuted++;
                     await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
                     await recordGameShot(page, wocMod, "pause", "赛博之战 · 战斗暂停菜单浮层", wocErrors - pErr);
+
+                    // Click "结束结算" in pause overlay -> `result` (T3-2 P0)
+                    const settlePt = await locateInspectNodePoint(page, { textExact: "结束结算" });
+                    if (settlePt) {
+                      const rErr = wocErrors;
+                      await page.mouse.click(settlePt.x, settlePt.y, { delay: 75 });
+                      wocMod.actionsExecuted++;
+                      await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                      const resCur = await readVisibleTextSet(page);
+                      if (listHasKeyword(resCur.list, "战机已失联") || listHasKeyword(resCur.list, "任务完成") || listHasKeyword(resCur.list, "战果")) {
+                        await recordGameShot(page, wocMod, "result", "赛博之战 · 战斗结算战报页", wocErrors - rErr);
+                      }
+                    }
                   }
                 }
               } catch {
@@ -7048,6 +7150,19 @@ async function main() {
                 const afterPause = await readVisibleTextSet(page);
                 if (listHasKeyword(afterPause.list, "战斗暂停") || listHasKeyword(afterPause.list, "继续战斗")) {
                   await recordGameShot(page, vwMod, "pause", "霆翼 · 战斗暂停浮层", vwErrors - pErr);
+
+                  // Click "结束结算" in pause overlay -> `result` (T3-2 P0)
+                  const settlePt = await locateInspectNodePoint(page, { textExact: "结束结算" });
+                  if (settlePt) {
+                    const rErr = vwErrors;
+                    await page.mouse.click(settlePt.x, settlePt.y, { delay: 75 });
+                    vwMod.actionsExecuted++;
+                    await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                    const resCur = await readVisibleTextSet(page);
+                    if (listHasKeyword(resCur.list, "战机失联") || listHasKeyword(resCur.list, "空域肃清") || listHasKeyword(resCur.list, "关卡评分")) {
+                      await recordGameShot(page, vwMod, "result", "霆翼 · 关卡结算与评分页", vwErrors - rErr);
+                    }
+                  }
                 }
               } catch {
                 // Non-fatal
@@ -7346,39 +7461,43 @@ async function main() {
               (await locateInspectNodePoint(page, { debugName: "JumpChargePad" })) ||
               (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
 
-            // 1. Click JumpChargePad once -> `charging`, then click again -> `gameplay`
+            // 1. Press-and-hold JumpChargePad -> `charging`, then release -> `gameplay`
             try {
               const pad = await findPad();
               if (pad && inGameBudget()) {
                 const errBefore = gameErrors;
-                await page.mouse.click(pad.x, pad.y, { delay: 60 });
+                await page.mouse.move(pad.x, pad.y);
+                await page.mouse.down();
                 gameMod.actionsExecuted++;
-                await page.waitForTimeout(260);
+                await page.waitForTimeout(340);
                 const curCharge = await readVisibleTextSet(page);
-                if (listHasKeyword(curCharge.list, "蓄力中") || listHasKeyword(curCharge.list, "松手起跳")) {
+                if (listHasKeyword(curCharge.list, "蓄力中") || listHasKeyword(curCharge.list, "元力蓄力") || listHasKeyword(curCharge.list, "松手起跳")) {
                   await recordGameShot(page, gameMod, "charging", "元力跳一跳 · 蓄力压缩能量条态", gameErrors - errBefore);
                 }
-                await page.mouse.click(pad.x, pad.y, { delay: 60 });
+                await page.mouse.up();
                 gameMod.actionsExecuted++;
                 await page.waitForTimeout(220);
                 await recordGameShot(page, gameMod, "gameplay", "元力跳一跳 · 跃迁跳跃进行态");
               }
-            } catch {}
+            } catch {
+              await page.mouse.up().catch(() => {});
+            }
 
-            // 2. Wait / overcharge to guarantee a fall into `gameover` ("本局星夜跃迁结算")
+            // 2. Wait / overcharge hold to guarantee a fall into `gameover` ("本局星夜跃迁结算")
             try {
               if (inGameBudget()) {
                 const errBefore = gameErrors;
-                await page.waitForTimeout(1_100);
+                await page.waitForTimeout(1_000);
                 let cur = await readVisibleTextSet(page);
                 if (!listHasKeyword(cur.list, "本局星夜跃迁结算")) {
                   const pad = await findPad();
                   if (pad) {
-                    await page.mouse.click(pad.x, pad.y, { delay: 60 });
-                    await page.waitForTimeout(1_400);
-                    await page.mouse.click(pad.x, pad.y, { delay: 60 });
+                    await page.mouse.move(pad.x, pad.y);
+                    await page.mouse.down();
+                    await page.waitForTimeout(1_550);
+                    await page.mouse.up();
                     gameMod.actionsExecuted += 2;
-                    await page.waitForTimeout(1_300);
+                    await page.waitForTimeout(1_350);
                     cur = await readVisibleTextSet(page);
                   }
                 }
@@ -7445,32 +7564,17 @@ async function main() {
               }
             } catch {}
 
-            // 2. Run briefly with lane/jump inputs to collect orbs/boost -> `combo_sprint`
+            // 2. Run straight in deterministic 0..3.5s center-lane warm-up wave to collect orbs + nitro boost -> `combo_sprint`
             try {
               if (started && inGameBudget()) {
                 const errBefore = gameErrors;
-                const jumpPt =
-                  (await locateInspectNodePoint(page, { textIncludes: "跳跃" })) ||
-                  (await scanCanvasClickTargets(page, {
-                    mode: "primary-btn",
-                    minY: Math.round(bh * 0.58),
-                    maxY: Math.round(bh * 0.84),
-                  }))[0];
-                const slidePt =
-                  (await locateInspectNodePoint(page, { textIncludes: "滑铲" })) ||
-                  (await scanCanvasClickTargets(page, {
-                    mode: "cyan-btn",
-                    minY: Math.round(bh * 0.58),
-                    maxY: Math.round(bh * 0.84),
-                  }))[0];
-                for (let step = 0; step < 4 && inGameBudget(); step++) {
-                  if (step % 2 === 0 && jumpPt) await page.mouse.click(jumpPt.x, jumpPt.y, { delay: 50 });
-                  else if (slidePt) await page.mouse.click(slidePt.x, slidePt.y, { delay: 50 });
-                  gameMod.actionsExecuted++;
-                  await page.waitForTimeout(600);
+                for (let step = 0; step < 7 && inGameBudget(); step++) {
+                  await page.waitForTimeout(350);
                   const cur = await readVisibleTextSet(page);
                   if (listHasKeyword(cur.list, "再来一局")) break;
                   if (
+                    listHasKeyword(cur.list, "氮气冲刺爆发剩余") ||
+                    listHasKeyword(cur.list, "冲刺护盾") ||
                     listHasKeyword(cur.list, "冲刺") ||
                     cur.list.some((t) => /连击\s*[1-9]|x[2-9]|COMBO\s*[1-9]/i.test(t))
                   ) {
@@ -7500,7 +7604,7 @@ async function main() {
                     gameMod.actionsExecuted++;
                     await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
                     const cur = await readVisibleTextSet(page);
-                    if (listHasKeyword(cur.list, "继续跑酷")) {
+                    if (listHasKeyword(cur.list, "继续跑酷") || listHasKeyword(cur.list, "跑酷已暂停")) {
                       await recordGameShot(page, gameMod, "pause", "极限跑酷 · 奔跑暂停浮层", gameErrors - errBefore);
                     }
                   }
@@ -8040,7 +8144,11 @@ async function main() {
                     await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
 
                     const postChoice = await readVisibleTextSet(page);
-                    if (listHasKeyword(postChoice.list, "开启新周目") || listHasKeyword(postChoice.list, "已解锁结局")) {
+                    if (
+                      listHasKeyword(postChoice.list, "开启新周目") ||
+                      listHasKeyword(postChoice.list, "已解锁结局") ||
+                      listHasKeyword(postChoice.list, "星契终幕")
+                    ) {
                       await recordGameShot(page, gameMod, "ending", "星契 · 故事结局与解锁成就页", gameErrors - errBefore);
                       break;
                     }
