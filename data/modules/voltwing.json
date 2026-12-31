@@ -8,14 +8,14 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 88,
-  "summary": "霆翼机库、机师选择、无线电、弹幕战斗、暂停与关卡结算页已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已 100% 实图采集全部 6/6 状态（含 P0 result），QA 审计 6/6 通过（0 错误）。",
+  "summary": "霆翼机库、机师选择、无线电、弹幕战斗、暂停与关卡结算页已合入主线（T3 PR #365 + SDK 0.1.55 WebGPU/WebGL2 PR #366/#367 -> c2df05a0）；explore-and-publish（53000545824 / pages-data 6ea37129）已 100% 实图采集全部 6/6 状态（含 P0 result），QA 审计 6/6 通过（0 错误）。",
   "description": "《霆翼》独立 Pocket 游戏包。支持 Pocket 纯画布模式与多维度帧耗/光栅/输入到达分解验证，公开试玩包受 13 文件白名单与 SHA-256 完整性校验保护。",
   "demoUrl": "demos/voltwing/",
   "demoLabel": "打开《霆翼》在线试玩 ↗",
   "diagUrl": "demos/voltwing/?perf",
-  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
-  "latestRunId": "52992798985",
-  "updatedAt": "2026-12-31T15:54:48Z",
+  "latestCommit": "c2df05a09bc4b5330e878593b0cc83e914cce6ca",
+  "latestRunId": "53000545824",
+  "updatedAt": "2026-12-31T16:38:54Z",
   "sceneLabels": {
     "hangar": "出击 / 机库界面",
     "battle": "STAGE 01 战斗画面",
@@ -82,7 +82,7 @@
       "title": "输入延迟分解、WASM 可重现构建与 CPU 栈采样回归",
       "status": "passed",
       "scope": "Performance CI",
-      "evidence": "explore-and-publish（52992798985 / pages-data d11adae9，对齐 PocketFun fa4a8e15，Guest checks 52942015336 全绿）已 100% 采集 hangar / pilot_select / radio / battle / pause / result 共 6/6 状态实图，QA 审计 6/6 通过且 0 错误。"
+      "evidence": "PR #20–#38 已补齐 A/B/B/A 采样、半屏窗口拆解与 repeat-build 审计。"
     },
     {
       "title": "PR #339 清理钳位与 PR #340/#341 默认出入场转场动效加固",
@@ -94,7 +94,7 @@
       "title": "迁移试玩沙箱至 /demos/voltwing/ 并同步关键帧截图至验收页",
       "status": "passed",
       "scope": "Dashboard",
-      "evidence": "已由 pages.yml 与 explore-and-publish（51857848289 / 52217636226 / 52219104873 / 52227176326）持续发布 13 文件沙箱与首屏/战斗运行态实图（对齐 8e4c7669）。"
+      "evidence": "已由 pages.yml 与 explore-and-publish（53000545824 / pages-data 6ea37129，对齐 PocketFun c2df05a0）持续发布 13 文件沙箱并 100% 采集 hangar / pilot_select / radio / battle / pause / result 共 6/6 状态实图（含 SDK 0.1.55 WebGPU/WebGL2 非 2D 画布回读验证），QA 审计 6/6 通过且 0 错误。"
     },
     {
       "title": "移动真机高刷触控与音频混音验收",

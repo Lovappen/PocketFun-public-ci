@@ -7,9 +7,9 @@
   "summary": {
     "totalUiModules": 34,
     "totalFunAppPages": 195,
-    "totalPocketFunPages": 180,
+    "totalPocketFunPages": 181,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 166
+    "totalCurrentlyCapturedStates": 167
   },
   "modules": {
     "app-shell": {
@@ -1161,12 +1161,9 @@
       "category": "feature",
       "funappModule": "message_center",
       "funappPageCount": 3,
-      "pocketfunPageCount": 2,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 2/3，离线预览收件箱/系统列表为空，暂无法点击进入单条系统消息详情页。",
-        "P0 状态待探索脚本补采：message_center_detail（单条系统消息详情页，需离线种子数据或已登录态提供可点击消息条目）。"
-      ],
+      "pocketfunPageCount": 3,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "messages-inbox",
@@ -1204,7 +1201,7 @@
               "stateKey": "message_center_detail",
               "label": "单条系统消息详情页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }

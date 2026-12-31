@@ -556,9 +556,9 @@ test("repository page-state-inventory and arena-2d module stay consistent across
     assert.equal(st.currentlyCaptured, true, `T2 state ${mid}:${sk} must be currentlyCaptured=true`);
   }
 
-  // T3 gate: 7/8 T3 modules with 100% P0 captured must be "aligned"; message-center remains "partial"
-  // strictly until offline preview seeds or logs in to capture P0 message_center_detail.
+  // T3 gate: all 8/8 T3 modules must be 100% P0 captured and "aligned" with zero parityGaps.
   const t3AlignedModuleIds = [
+    "message-center",
     "meta-fire-spark",
     "interactive-story",
     "tab-activity",
@@ -576,6 +576,9 @@ test("repository page-state-inventory and arena-2d module stay consistent across
       `T3 module ${mid} must satisfy pocketfunPageCount === funappPageCount`,
     );
     assert.equal(mod.uiParityStatus, "aligned", `T3 module ${mid} must have uiParityStatus === "aligned"`);
+    if (mid === "message-center") {
+      assert.deepEqual(mod.parityGaps, [], "T3 module message-center must have empty parityGaps");
+    }
     const p0States = (mod.pages || [])
       .flatMap((p) => p.requiredStates || [])
       .filter((s) => String(s.priority || "").toLowerCase() === "p0");
@@ -584,18 +587,11 @@ test("repository page-state-inventory and arena-2d module stay consistent across
       assert.equal(st.currentlyCaptured, true, `T3 P0 state ${mid}:${st.stateKey} must be currentlyCaptured=true`);
     }
   }
-  const msgMod = inventory.modules["message-center"];
-  assert.ok(msgMod, "T3 module message-center must exist in page-state-inventory.json");
-  assert.equal(msgMod.uiParityStatus, "partial", "message-center must stay partial while P0 message_center_detail is uncaptured");
-  const msgStates = (msgMod.pages || []).flatMap((p) => p.requiredStates || []);
-  const msgStateByKey = Object.fromEntries(msgStates.map((s) => [s.stateKey, s]));
-  assert.equal(msgStateByKey.message_center_inbox?.currentlyCaptured, true);
-  assert.equal(msgStateByKey.message_center_system_list?.currentlyCaptured, true);
-  assert.equal(msgStateByKey.message_center_empty_inbox?.currentlyCaptured, true);
-  assert.equal(msgStateByKey.message_center_detail?.currentlyCaptured, false);
 
   const requiredT3NewCaptures = [
+    ["message-center", "message_center_inbox"],
     ["message-center", "message_center_system_list"],
+    ["message-center", "message_center_detail"],
     ["message-center", "message_center_empty_inbox"],
     ["meta-fire-spark", "meta_fire_spark_detail"],
     ["meta-fire-spark", "meta_fire_spark_quick_sort"],

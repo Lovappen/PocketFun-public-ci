@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 86,
-  "summary": "星契互动剧情封面、剧场正文、多分支抉择抽屉、章节回溯树与结局结算页已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已 100% 实图采集全部 5/5 状态（含 P0 ending），QA 审计 5/5 通过（0 错误）。",
+  "summary": "星契互动剧情封面、剧场正文、多分支抉择抽屉、章节回溯树与结局结算页已合入主线（T3 PR #365 -> c2df05a0）；explore-and-publish（53000545824 / pages-data 6ea37129）已 100% 实图采集全部 5/5 状态（含 P0 ending），QA 审计 5/5 通过（0 错误）。",
   "description": "整合分支选择演出、全屏视频预加载与缓存管理、互动部位触发反馈及章节进度持久化。",
-  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
-  "latestRunId": "52992798985",
-  "updatedAt": "2026-12-31T15:54:48Z",
+  "latestCommit": "c2df05a09bc4b5330e878593b0cc83e914cce6ca",
+  "latestRunId": "53000545824",
+  "updatedAt": "2026-12-31T16:38:54Z",
   "platforms": [
     {
       "platform": "web",
@@ -50,7 +50,7 @@
       "title": "正式注册 pocket.system.json / 宇宙目录并完成 Web 自动探索实图采集",
       "status": "passed",
       "scope": "UI / Video",
-      "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册，Run 51830253686 已采集并发布真实 Web 首屏截图。"
+      "evidence": "PR #309（97c39a3e）已完成宇宙 Tab 可启动目录注册；explore-and-publish（53000545824 / pages-data 6ea37129，对齐 PocketFun c2df05a0）已 100% 采集 entry / gameplay / branch_choice / chapter_rewind / ending 共 5/5 状态实图，QA 审计 5/5 通过且 0 错误。"
     },
     {
       "title": "原生 Flutter 通用 BLE 游戏设备租约桥接与载荷单测",
