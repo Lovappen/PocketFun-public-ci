@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 84,
-  "summary": "元力火种互动视频流、详情播放与 TSD 波形联动、快速排序及底部控频面板已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已 100% 实图采集全部 5/5 状态（含 P0 meta_fire_spark_detail 与 P1 quick_sort / bottom_panel），QA 审计 5/5 通过（0 错误）。",
+  "summary": "元力火种互动视频流、详情播放与 TSD 波形联动、快速排序及底部控频面板已合入主线（T3 PR #365 -> c2df05a0）；explore-and-publish（53000545824 / pages-data 6ea37129）已 100% 实图采集全部 5/5 状态（含 P0 meta_fire_spark_detail 与 P1 quick_sort / bottom_panel），QA 审计 5/5 通过（0 错误）。",
   "description": "承接广场视频内容流与边看边玩体验，支持音视频时间轴与压缩 TSD 波形轨精准同步、设备标签筛选及倍速/拖动重同步。",
-  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
-  "latestRunId": "52992798985",
-  "updatedAt": "2026-12-31T15:54:48Z",
+  "latestCommit": "c2df05a09bc4b5330e878593b0cc83e914cce6ca",
+  "latestRunId": "53000545824",
+  "updatedAt": "2026-12-31T16:38:54Z",
   "platforms": [
     {
       "platform": "web",
@@ -58,7 +58,7 @@
       "title": "自动化 UI 二级页实图采集与 PR #332 三线回归",
       "status": "passed",
       "scope": "Visual / CI",
-      "evidence": "explore-and-publish（52992798985 / pages-data d11adae9，对齐 PocketFun fa4a8e15，Guest checks 52942015336 全绿）已 100% 采集 meta_fire_spark_list / detail / restricted_gate / quick_sort / bottom_panel 共 5/5 状态实图，QA 审计 5/5 通过且 0 错误。"
+      "evidence": "explore-and-publish（53000545824 / pages-data 6ea37129，对齐 PocketFun c2df05a0）已 100% 采集 meta_fire_spark_list / detail / restricted_gate / quick_sort / bottom_panel 共 5/5 状态实图（含 pocketfun.mediaSync.* Mock 消除 unsupported 提示），QA 审计 5/5 通过且 0 错误。"
     },
     {
       "title": "倍速/快进重同步、切后台停机与弱网缓冲真机验收",

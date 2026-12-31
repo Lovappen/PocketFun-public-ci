@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.messages",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 84,
-  "summary": "消息中心收件箱、系统公告列表与空态已合入主线（T3 PR #365 -> fa4a8e15，Guest checks 52942015336 全绿）；explore-and-publish（52992798985 / pages-data d11adae9）已实图采集 3/4 状态（message_center_inbox / system_list / empty_inbox，QA 审计 3/3 通过、0 错误）。因离线预览态收件箱与系统列表无种子消息条目，P0 message_center_detail 尚未采到，保持 partial。",
+  "progress": 88,
+  "summary": "消息中心收件箱、空态分类过滤、系统公告列表与单条通知详情页已合入主线（T3 PR #365 -> c2df05a0）；explore-and-publish（53000545824 / pages-data 6ea37129）已 100% 实图采集全部 4/4 状态（含 P0 message_center_detail 与互异 PNG 哈希），QA 审计 4/4 通过（0 错误）。",
   "description": "整合互动提醒、系统公告、活动通知与本地/远端推送角标管理，保证测试/生产环境推送严格隔离与换号注销解绑。",
-  "latestCommit": "fa4a8e15c5a98c420a044cb4cc51de82f5441527",
-  "latestRunId": "52992798985",
-  "updatedAt": "2026-12-31T15:54:48Z",
+  "latestCommit": "c2df05a09bc4b5330e878593b0cc83e914cce6ca",
+  "latestRunId": "53000545824",
+  "updatedAt": "2026-12-31T16:38:54Z",
   "platforms": [
     {
       "platform": "web",
@@ -48,9 +48,9 @@
     },
     {
       "title": "自动化 UI 二级页实图采集与 PR #332 三线回归",
-      "status": "in_progress",
+      "status": "passed",
       "scope": "Visual / CI",
-      "evidence": "explore-and-publish（52992798985 / pages-data d11adae9，对齐 PocketFun fa4a8e15，Guest checks 52942015336 全绿）已采集 message_center_inbox / system_list / empty_inbox 共 3/4 实图，QA 审计 3/3 通过且 0 错误；P0 message_center_detail 因离线态无消息条目待补采。"
+      "evidence": "explore-and-publish（53000545824 / pages-data 6ea37129，对齐 PocketFun c2df05a0）已通过确定性 pocketfun.messaging.* Mock 100% 采集 message_center_inbox / empty_inbox / system_list / detail 共 4/4 状态实图（4 帧 PNG SHA-256 严格互异），QA 审计 4/4 通过且 0 错误。"
     },
     {
       "title": "真机推送、换号解绑与深链跳转验收",
