@@ -5236,19 +5236,33 @@ async function main() {
           }
 
           if (parentMatcher.subExplorer === "messages-sub") {
-            // 1. Open dedicated System Message List (`SystemMessageEntry`) or fallback to "系统" category pill
+            // 1. Open dedicated System Message List (`SystemMessageEntry`) or fallback to "系统消息"
             if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_system_list")) {
+              let sysEntryRes = await collectInspectClickTargets(
+                page,
+                [{ debugName: "SystemMessageEntry" }, { textExact: "系统消息" }],
+                { minY: 60, maxY: VIEWPORT.height - 20 },
+              );
+              if (!sysEntryRes.visible.length && sysEntryRes.belowFold.length) {
+                await page.mouse.move(bx + bw / 2, by + bh * 0.55);
+                await page.mouse.wheel(0, 320);
+                await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                sysEntryRes = await collectInspectClickTargets(
+                  page,
+                  [{ debugName: "SystemMessageEntry" }, { textExact: "系统消息" }],
+                  { minY: 60, maxY: VIEWPORT.height - 20 },
+                );
+              }
               const sysEntryPt =
-                (await locateInspectNodePoint(page, { debugName: "SystemMessageEntry" })) ||
-                (await locateInspectNodePoint(page, { textExact: "系统消息" })) ||
+                sysEntryRes.visible[0] ||
                 (await scanCanvasClickTargets(page, {
                   mode: "elevated-btn",
                   minY: 155,
-                  maxY: 340,
+                  maxY: 420,
                   minW: 34,
-                  maxW: 100,
+                  maxW: 160,
                   minH: 22,
-                  maxH: 46,
+                  maxH: 60,
                 }))[0];
               if (sysEntryPt) {
                 const beforeText = await readVisibleTextSet(page);
@@ -5794,27 +5808,29 @@ async function main() {
               !capturedSceneKeys.has("message-center:message_center_detail");
             if (needMsgInbox) {
               const msgSegInspect =
-                (await locateInspectNodePoint(page, { debugName: "Seg:messages" }, { minY: 4, maxY: 120 })) ||
-                (await locateInspectNodePoint(page, { textExact: "消息" }, { minY: 4, maxY: 120 }));
+                (await locateInspectNodePoint(page, { debugName: "Seg:messages" }, { minY: 4, maxY: 160 })) ||
+                (await locateInspectNodePoint(page, { textExact: "消息" }, { minY: 4, maxY: 160 }));
               const msgSegClicks = [
                 ...(msgSegInspect ? [msgSegInspect] : []),
                 ...[96, 90, 104].map((x) => ({ x: bx + x, y: by + 30 })),
+                ...[96, 104].map((x) => ({ x: bx + x, y: by + 56 })),
               ];
               let switchedToMessagesSeg = false;
+              let inboxPt = null;
               for (const segPt of msgSegClicks) {
                 await page.mouse.click(segPt.x, segPt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "系统与活动消息") || listHasKeyword(cur.list, "消息与通知中心")) {
+                await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
+                inboxPt =
+                  (await locateInspectNodePoint(page, { debugName: "ActivityMessagesInbox" }, { minY: 64, maxY: 620 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "系统与活动消息" }, { minY: 64, maxY: 620 }));
+                if (inboxPt) {
                   switchedToMessagesSeg = true;
                   break;
                 }
               }
-              if (switchedToMessagesSeg) {
-                const inboxPt =
-                  (await locateInspectNodePoint(page, { debugName: "ActivityMessagesInbox" }, { minY: 64, maxY: 460 })) ||
-                  (await locateInspectNodePoint(page, { textExact: "系统与活动消息" }, { minY: 64, maxY: 460 }));
-                if (inboxPt) {
+              console.log(`[tab_events:messages] switched=${switchedToMessagesSeg} segInspect=${Boolean(msgSegInspect)} inboxPt=${inboxPt ? `${inboxPt.x},${inboxPt.y}` : "none"}`);
+              if (switchedToMessagesSeg && inboxPt) {
+                {
                   const errBefore = sysErrors;
                   await page.mouse.click(inboxPt.x, inboxPt.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 560, maxWaitMs: 1250, pollMs: 90, stableChecks: 2 });
@@ -8134,29 +8150,27 @@ async function main() {
                       await recordGameShot(page, gameMod, "branch_choice", "星契 · 关键剧情分支抉择浮层", gameErrors - errBefore);
                     }
                     // Click first choice option inside the choices drawer (any chapter's Choice:*)
-                    const choicePt =
-                      (await locateInspectNodePoint(page, { debugNamePrefix: "Choice:" })) ||
-                      (await locateInspectNodePoint(page, { debugName: "Choice:ch1_trust" })) ||
-                      (await locateInspectNodePoint(page, { debugName: "Choice:ch2a_sync" })) ||
-                      (await locateInspectNodePoint(page, { debugName: "Choice:ch3_vow" })) ||
-                      (await scanCanvasClickTargets(page, {
-                        mode: "elevated-btn",
-                        minY: 320,
-                        maxY: bh - 40,
-                        minW: 160,
-                      }))[0] ||
-                      (await scanCanvasClickTargets(page, {
-                        mode: "surface-pill",
-                        minY: 320,
-                        maxY: bh - 40,
-                        minW: 160,
-                        maxW: bw,
-                        maxH: 120,
-                      }))[0] ||
-                      { x: bx + bw / 2, y: by + Math.round(bh * 0.62) };
-                    await page.mouse.click(choicePt.x, choicePt.y, { delay: 80 });
-                    gameMod.actionsExecuted++;
-                    await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                    const choiceCandidates = [];
+                    const choiceInspect =
+                      (await locateInspectNodePoint(page, { debugNamePrefix: "Choice:" }, { minY: 80, maxY: bh - 8 })) ||
+                      (await locateInspectNodePoint(page, { debugName: "Choice:ch1_trust" }, { minY: 80, maxY: bh - 8 })) ||
+                      (await locateInspectNodePoint(page, { debugName: "Choice:ch2a_sync" }, { minY: 80, maxY: bh - 8 })) ||
+                      (await locateInspectNodePoint(page, { debugName: "Choice:ch3_vow" }, { minY: 80, maxY: bh - 8 }));
+                    if (choiceInspect) choiceCandidates.push(choiceInspect);
+                    choiceCandidates.push(
+                      { x: bx + bw / 2, y: by + Math.round(bh * 0.72) },
+                      { x: bx + bw / 2, y: by + Math.round(bh * 0.80) },
+                      { x: bx + bw / 2, y: by + Math.round(bh * 0.64) },
+                    );
+                    for (const cPt of choiceCandidates) {
+                      await page.mouse.click(cPt.x, cPt.y, { delay: 80 });
+                      gameMod.actionsExecuted++;
+                      await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                      const checkAfter = await readVisibleTextSet(page);
+                      if (!listHasKeyword(checkAfter.list, "关键抉择") || listHasKeyword(checkAfter.list, "星契终幕")) {
+                        break;
+                      }
+                    }
 
                     const postChoice = await readVisibleTextSet(page);
                     if (
