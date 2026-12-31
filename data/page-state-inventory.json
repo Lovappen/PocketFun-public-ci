@@ -7,9 +7,9 @@
   "summary": {
     "totalUiModules": 34,
     "totalFunAppPages": 195,
-    "totalPocketFunPages": 163,
+    "totalPocketFunPages": 176,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 144
+    "totalCurrentlyCapturedStates": 147
   },
   "modules": {
     "app-shell": {
@@ -100,11 +100,10 @@
       "category": "app-tab",
       "funappModule": "tryfun_new_home",
       "funappPageCount": 5,
-      "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "aligned",
       "parityGaps": [
-        "页面对齐进度 4/5，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：devices_ble_scanning（蓝牙扫描中状态）, devices_connected_panel（设备已连接电量与模式面板）。"
+        "P1 状态待真机/BLE Mock 补采：devices_ble_scanning（蓝牙扫描中状态）, devices_connected_panel（设备已连接电量与模式面板）。"
       ],
       "pages": [
         {
@@ -716,12 +715,11 @@
       "category": "feature",
       "funappModule": "remote_interaction_kit",
       "funappPageCount": 12,
-      "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
+      "pocketfunPageCount": 12,
+      "uiParityStatus": "aligned",
       "parityGaps": [
-        "页面对齐进度 5/12，仍需按 FunApp 补齐剩余 7 个子页面/弹窗。",
-        "P0 状态待探索脚本补采：remote_interaction_join_room（输入口令加入房间页）, remote_interaction_active_session（实时双向控制会话页）。",
-        "P1 状态待探索脚本补采：remote_interaction_invite_dialog（远程邀请到达确认弹窗）, remote_interaction_summary（联机互动结束结算页）。"
+        "P0 状态待声网 RTM 信令 Mock 补采：remote_interaction_active_session（实时双向控制会话页）。",
+        "P1 状态待声网 RTM 信令 Mock 补采：remote_interaction_invite_dialog（远程邀请到达确认弹窗）, remote_interaction_summary（联机互动结束结算页）。"
       ],
       "pages": [
         {
@@ -754,7 +752,7 @@
               "stateKey": "remote_interaction_join_room",
               "label": "输入口令加入房间页",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "remote_interaction_invite_dialog",
@@ -1118,12 +1116,9 @@
       "category": "feature",
       "funappModule": "tryfun_intelligence_agency",
       "funappPageCount": 6,
-      "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 4/6，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：intelligence_video_player（频道攻略视频播放页）。"
-      ],
+      "pocketfunPageCount": 6,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "intel-feed",
@@ -1167,7 +1162,7 @@
               "stateKey": "intelligence_video_player",
               "label": "频道攻略视频播放页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1693,12 +1688,10 @@
       "category": "game",
       "funappModule": "garden",
       "funappPageCount": 8,
-      "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
+      "pocketfunPageCount": 8,
+      "uiParityStatus": "aligned",
       "parityGaps": [
-        "页面对齐进度 5/8，仍需按 FunApp 补齐剩余 3 个子页面/弹窗。",
-        "P0 状态待探索脚本补采：scepter_garden_bedroom（角色专属卧室互动场景）。",
-        "P1 状态待探索脚本补采：scepter_garden_map（花园全景地图页）。"
+        "P0 状态待探索脚本补采：scepter_garden_bedroom（角色专属卧室互动场景，依赖角色资源包异步加载）。"
       ],
       "pages": [
         {
@@ -1717,7 +1710,7 @@
               "stateKey": "scepter_garden_map",
               "label": "花园全景地图页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -2215,5 +2208,5 @@
       ]
     }
   },
-  "updatedAt": "2026-12-30T15:50:00Z"
+  "updatedAt": "2026-12-31T01:59:57Z"
 }
