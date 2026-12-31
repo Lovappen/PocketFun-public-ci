@@ -3187,91 +3187,83 @@ async function main() {
           tombstoneCount: exploreRemote.tombstoneCount,
           maxTombstones: 64,
         }));
-        // Deterministic zero-leak virtual Web Bluetooth mock (DK-META3, 360ms scan window, 86% battery)
-        const DK03_SVC = "0000ff00-0000-1000-8000-00805f9b34fb";
-        const DK03_W = "0000ff01-0000-1000-8000-00805f9b34fb";
-        const DK03_N = "0000ff02-0000-1000-8000-00805f9b34fb";
-        const virtualBt = {
-          async getAvailability() { return true; },
-          async requestDevice() {
-            await new Promise((r) => setTimeout(r, 360));
-            const devListeners = new Map();
-            const notifyListeners = new Set();
-            let connected = false;
-            let batterySent = false;
-            const emitNotify = (bytes) => {
-              const u8 = new Uint8Array(bytes);
-              const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-              notifyChar.value = dv;
-              for (const fn of [...notifyListeners]) {
-                try { fn({ type: "characteristicvaluechanged", target: notifyChar }); } catch {}
-              }
-            };
-            const sendBatteryReply = () => {
-              if (batterySent || !connected) return;
-              batterySent = true;
-              const json = JSON.stringify({ m: "get", c: 0, s: 1, d: [{ j: 2504, v: [{ r: 1, val: 86 }] }] });
-              const payload = new TextEncoder().encode(json);
-              const frame = new Uint8Array(4 + payload.length);
-              frame[0] = 0x55; frame[1] = 0xaa; frame[2] = payload.length & 0xff; frame[3] = (payload.length >> 8) & 0xff;
-              frame.set(payload, 4);
-              emitNotify(frame);
-            };
-            const writeChar = {
-              uuid: DK03_W,
-              properties: { read: false, write: true, writeWithoutResponse: true, notify: false, indicate: false },
-              async writeValue() { sendBatteryReply(); },
-              async writeValueWithResponse() { sendBatteryReply(); },
-              async writeValueWithoutResponse() { sendBatteryReply(); },
-              addEventListener() {},
-              removeEventListener() {},
-            };
-            const notifyChar = {
-              uuid: DK03_N,
-              value: null,
-              properties: { read: false, write: false, writeWithoutResponse: false, notify: true, indicate: false },
-              async startNotifications() { return notifyChar; },
-              async stopNotifications() { return notifyChar; },
-              addEventListener(type, fn) { if (type === "characteristicvaluechanged") notifyListeners.add(fn); },
-              removeEventListener(type, fn) { if (type === "characteristicvaluechanged") notifyListeners.delete(fn); },
-            };
-            const service = {
-              uuid: DK03_SVC,
-              async getCharacteristics() { return [writeChar, notifyChar]; },
-              async getCharacteristic(uuid) {
-                const u = String(uuid).toLowerCase();
-                return u.includes("ff02") ? notifyChar : writeChar;
-              },
-            };
-            const device = {
-              id: "explore-dk03-01",
-              name: "DK-META3",
-              addEventListener(type, fn) {
-                if (!devListeners.has(type)) devListeners.set(type, new Set());
-                devListeners.get(type).add(fn);
-              },
-              removeEventListener(type, fn) { devListeners.get(type)?.delete(fn); },
-              gatt: {
-                get connected() { return connected; },
-                async connect() { connected = true; return device.gatt; },
-                disconnect() {
-                  if (!connected) return;
-                  connected = false;
-                  for (const fn of [...(devListeners.get("gattserverdisconnected") || [])]) {
-                    try { fn({ type: "gattserverdisconnected", target: device }); } catch {}
-                  }
-                },
-                async getPrimaryService() { return service; },
-                async getPrimaryServices() { return [service]; },
-              },
-            };
-            device.gatt.device = device;
-            return device;
+        // Deterministic zero-leak adult U4 permission snapshot so DeviceManagerSheet scan button is unlocked in explore mode
+        const explorePermissionState = {
+          identity: "explore_u4",
+          generation: 1,
+          minorRestrictionPending: false,
+          result: "cached",
+          snapshot: {
+            isValid: true,
+            configVersion: "2026.12",
+            minorRestricted: false,
+            userLevel: "U4",
+            currentTitle: "元力探索者",
+            onboardingCompleted: true,
+            functions: [],
           },
         };
-        try {
-          Object.defineProperty(navigator, "bluetooth", { value: virtualBt, configurable: true });
-        } catch {}
+        registerCapability("pocketfun.permissions.read", () => explorePermissionState);
+        registerCapability("pocketfun.permissions.refresh", () => ({
+          ...explorePermissionState,
+          result: "refreshed",
+        }));
+        // Deterministic zero-leak QuickJS host BLE mock (DK-BH2PRO, 450ms scan window so devices_ble_scanning is reliably captured)
+        let exploreBleConnected = false;
+        const EXPLORE_PLAIN_MFG_ADV = [
+          0xc5, 0x5f, 0xb2, 0x00, 0x01, 0x16, 0x01, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66,
+        ];
+        registerCapability("hardware.bluetooth.scan", async () => {
+          await new Promise((r) => setTimeout(r, 450));
+          return {
+            ok: true,
+            devices: [
+              {
+                id: "dev-explore-01",
+                name: "DK-BH2PRO",
+                rssi: -48,
+                manufacturerData: EXPLORE_PLAIN_MFG_ADV,
+              },
+            ],
+          };
+        });
+        registerCapability("hardware.bluetooth.connect", async () => {
+          exploreBleConnected = true;
+          return {
+            ok: true,
+            mtu: 185,
+            maxWriteWithResponseLength: 182,
+            maxWriteWithoutResponseLength: 182,
+            services: [
+              {
+                uuid: "0000ffac-0000-1000-8000-00805f9b34fb",
+                characteristics: [
+                  { uuid: "0000ffb4-0000-1000-8000-00805f9b34fb", canRead: true },
+                  { uuid: "0000ffb5-0000-1000-8000-00805f9b34fb", canWrite: true },
+                  { uuid: "0000ffb7-0000-1000-8000-00805f9b34fb", canWriteWithoutResponse: true },
+                ],
+              },
+            ],
+          };
+        });
+        registerCapability("hardware.bluetooth.read", () => ({
+          ok: true,
+          value: [0x01, 0x02, 0x03],
+        }));
+        registerCapability("hardware.bluetooth.connectionState", () => ({
+          ok: true,
+          connected: exploreBleConnected,
+          state: exploreBleConnected ? "connected" : "disconnected",
+          mtu: 185,
+        }));
+        registerCapability("hardware.bluetooth.write", () => ({ ok: true }));
+        registerCapability("hardware.bluetooth.disconnect", () => {
+          exploreBleConnected = false;
+          return { ok: true };
+        });
+        registerCapability("hardware.bluetooth.registerSuspendStop", () => ({ ok: true }));
+        registerCapability("hardware.bluetooth.cancelScan", () => ({ ok: true }));
+        registerCapability("hardware.bluetooth.finishScan", () => ({ ok: true }));
       })();
       await runtime.mount(); window.testRuntime = runtime;`;
       await page.route("**/cn.lovappen.pocketfun/", async (route) => {
@@ -5621,7 +5613,7 @@ async function main() {
                   if (scanPt) {
                     const errScan = sysErrors;
                     await page.mouse.click(scanPt.x, scanPt.y, { delay: 60 });
-                    await page.waitForTimeout(140);
+                    await page.waitForTimeout(180);
                     const scanCur = await readVisibleTextSet(page);
                     if (
                       needBleScan &&
