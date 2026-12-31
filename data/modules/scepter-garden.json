@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 84,
-  "summary": "男女双版本房间业务域、FunApp 紫罗兰视图与 FunTabStage inline 4 路由切换动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（scepter_garden_home）已持续发布并对齐最新 0717927c，进入真机 BLE 联动 QA 阶段。",
+  "summary": "男女双版本房间业务域、FunApp 紫罗兰视图、地图与卧室互动场景已合入主线（T2 PR #361/#362/#363/#364 -> dc86c9db，Guest checks 52915021356 全绿）；explore-and-publish（52917007108 / pages-data f4ee53c3）已 100% 实图采集全部 6/6 状态（含 P0 scepter_garden_bedroom 与 P1 scepter_garden_map），QA 审计 6/6 绿灯（0 错误），进入真机 BLE 联动 QA 阶段。",
   "description": "支持男女双版本房间探索与互动脚本联动，统一通过 Pocket 宿主设备契约执行输出与安全停机。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "dc86c9dbd0ba15c03de6a662cf015833403145c9",
+  "latestRunId": "52917007108",
+  "updatedAt": "2026-12-31T06:41:06Z",
   "platforms": [
     {
       "platform": "web",
@@ -50,7 +50,7 @@
       "title": "自动化 UI 二级页实图采集与 PR #332 三线回归",
       "status": "passed",
       "scope": "Visual / CI",
-      "evidence": "explore-and-publish（51844153712 / 52211154682 / 52219104873）已持续采集并发布 scepter_garden_home 实图；PR #332 经 Ubuntu（52211089745）与 Windows（52211096042）全量 CI 双绿。"
+      "evidence": "explore-and-publish（52917007108 / pages-data f4ee53c3，对齐 PocketFun dc86c9db，Guest checks 52915021356 绿灯）已 100% 采集 scepter_garden_home / map / bedroom / inflate_charge / device_modal / angel_catalog 共 6/6 状态实图，QA 审计 100% 通过且 0 错误。"
     },
     {
       "title": "双宿主验收与真机安全停机检查",

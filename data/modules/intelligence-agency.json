@@ -8,11 +8,11 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 85,
-  "summary": "情报资讯流、图文详情、紫罗兰视图、分类胶囊不破词换行（PR #319）与 FunTabStage inline 5 路由切换动画（PR #320）已接入 BusinessDomainsHost；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（intelligence_feed）已持续发布并对齐最新 0717927c，进入真机深链白名单 QA 阶段。",
+  "summary": "情报资讯流、频道筛选、图文详情、收藏夹与视频播放弹窗已合入主线（T2 PR #361/#362/#363/#364 -> dc86c9db，Guest checks 52915021356 全绿）；explore-and-publish（52917007108 / pages-data f4ee53c3）已 100% 实图采集全部 5/5 状态（含新增 P1 intelligence_video_player），QA 审计 5/5 绿灯（0 错误），进入真机深链白名单 QA 阶段。",
   "description": "承接官方内容发布、版本更新说明、活动预热与图文详情浏览。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "dc86c9dbd0ba15c03de6a662cf015833403145c9",
+  "latestRunId": "52917007108",
+  "updatedAt": "2026-12-31T06:41:06Z",
   "platforms": [
     {
       "platform": "web",
@@ -50,7 +50,7 @@
       "title": "自动化 UI 二级页实图采集与 PR #332 三线回归",
       "status": "passed",
       "scope": "Visual / CI",
-      "evidence": "explore-and-publish（51844153712 / 52211154682 / 52219104873）已持续采集并发布 intelligence_feed 实图；PR #332 经 Ubuntu（52211089745）与 Windows（52211096042）全量 CI 双绿。"
+      "evidence": "explore-and-publish（52917007108 / pages-data f4ee53c3，对齐 PocketFun dc86c9db，Guest checks 52915021356 绿灯）已 100% 采集 intelligence_feed / channel_tabs / article_webview / favorites / video_player 共 5/5 状态实图，QA 审计 100% 通过且 0 错误。"
     },
     {
       "title": "真机站内深链白名单与官方资讯接口联调验收",
