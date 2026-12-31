@@ -301,8 +301,8 @@ const SECONDARY_SCENE_MATCHERS = [
     moduleId: "ai-chat",
     sceneKey: "ai_chat_memory_list",
     label: "AI 陪伴 · 角色记忆库列表",
-    anyText: ["新增角色记忆", "分类筛选"],
-    noneText: ["记忆正文"],
+    anyText: ["新增角色记忆"],
+    noneText: ["记忆正文", "消息中心 · 收件箱", "系统通知 · 未读角标与推送同步"],
   },
   {
     moduleId: "ai-chat",
@@ -5236,6 +5236,18 @@ async function main() {
           }
 
           if (parentMatcher.subExplorer === "messages-sub") {
+            // 0. If the inbox itself is in empty state, capture P1 `message_center_empty_inbox` before leaving
+            if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_empty_inbox")) {
+              const initInbox = await readVisibleTextSet(page);
+              if (
+                listHasKeyword(initInbox.list, "收件箱空空如也") ||
+                listHasKeyword(initInbox.list, "未读消息 0 条")
+              ) {
+                if (await recordSceneCapture("message-center", "message_center_empty_inbox", "消息中心 · 无未读消息空态", 0)) {
+                  subCaptured++;
+                }
+              }
+            }
             // 1. Open dedicated System Message List (`SystemMessageEntry`) or fallback to "系统消息"
             if (withinBudget() && !capturedSceneKeys.has("message-center:message_center_system_list")) {
               let sysEntryRes = await collectInspectClickTargets(
@@ -5859,10 +5871,15 @@ async function main() {
                     await page.mouse.click(targetPt.x, targetPt.y, { delay: 100 });
                     await waitForCanvasSettled(page, { minWaitMs: 650, maxWaitMs: 1400, pollMs: 90, stableChecks: 2 });
                     afterInbox = await readVisibleTextSet(page);
-                    const inboxDiff = diffTextSets(rootSnap.set, afterInbox.set);
-                    inboxMatched = identifySecondaryScene(inboxDiff.added, afterInbox.list);
-                    if (!inboxMatched && (listHasKeyword(afterInbox.list, "消息中心 · 收件箱") || listHasKeyword(afterInbox.list, "系统通知专栏"))) {
+                    if (
+                      listHasKeyword(afterInbox.list, "消息中心 · 收件箱") ||
+                      listHasKeyword(afterInbox.list, "系统通知 · 未读角标与推送同步") ||
+                      listHasKeyword(afterInbox.list, "系统通知专栏")
+                    ) {
                       inboxMatched = SECONDARY_SCENE_MATCHERS.find((m) => m.sceneKey === "message_center_inbox") || null;
+                    } else {
+                      const inboxDiff = diffTextSets(rootSnap.set, afterInbox.set);
+                      inboxMatched = identifySecondaryScene(inboxDiff.added, afterInbox.list);
                     }
                   }
                   console.log(`[tab_events:messages] afterClick matched=${inboxMatched?.sceneKey || "none"} hasInboxText=${listHasKeyword(afterInbox.list, "消息中心 · 收件箱")} sample=${afterInbox.list.slice(0, 10).join("|")}`);
