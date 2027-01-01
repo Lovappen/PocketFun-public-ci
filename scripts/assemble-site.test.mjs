@@ -1095,7 +1095,7 @@ test("validateLivePagesDataGate rejects intra-module duplicate SHA-256 screensho
       /Intra-module duplicate screenshots detected/,
     );
 
-    // 2. Claimed currentlyCaptured=true but liveCaptured=false -> must throw
+    // 2. Claimed captured=true but liveCaptured=false -> must throw
     fs.writeFileSync(
       path.join(tmpSite, "data/modules/power-rank.json"),
       JSON.stringify({
@@ -1107,8 +1107,8 @@ test("validateLivePagesDataGate rejects intra-module duplicate SHA-256 screensho
             {
               pageId: "rank",
               states: [
-                { stateKey: "power_rank_privacy_settings", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
-                { stateKey: "power_rank_weekly_history", currentlyCaptured: true, liveCaptured: false, image: null },
+                { stateKey: "power_rank_privacy_settings", priority: "p0", captured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
+                { stateKey: "power_rank_weekly_history", priority: "p1", captured: true, liveCaptured: false, image: null },
               ],
             },
           ],
@@ -1120,11 +1120,14 @@ test("validateLivePagesDataGate rejects intra-module duplicate SHA-256 screensho
       /Inventory\/pages-data alignment mismatch/,
     );
 
-    // 3. Distinct images & 0 missing P0 -> passes
+    // 2b. Latest snapshot missing a P0 state (masked by historical snapshot) -> must throw
     fs.writeFileSync(
       path.join(tmpSite, "data/modules/power-rank.json"),
       JSON.stringify({
         id: "power-rank",
+        snapshots: [
+          { id: "snap-latest", frames: { power_rank_weekly_history: "media/power-rank/state-b.png" } },
+        ],
         pageStateInventory: {
           missingP0Count: 0,
           readinessGrade: "A",
@@ -1132,8 +1135,42 @@ test("validateLivePagesDataGate rejects intra-module duplicate SHA-256 screensho
             {
               pageId: "rank",
               states: [
-                { stateKey: "power_rank_privacy_settings", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
-                { stateKey: "power_rank_weekly_history", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-b.png" },
+                { stateKey: "power_rank_privacy_settings", priority: "p0", captured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
+                { stateKey: "power_rank_weekly_history", priority: "p1", captured: true, liveCaptured: true, image: "media/power-rank/state-b.png" },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    assert.throws(
+      () => validateLivePagesDataGate(tmpSite, registry, overview),
+      /missing P0 captures in latest snapshot/,
+    );
+
+    // 3. Distinct images, 0 missing P0, and latest snapshot complete -> passes
+    fs.writeFileSync(
+      path.join(tmpSite, "data/modules/power-rank.json"),
+      JSON.stringify({
+        id: "power-rank",
+        snapshots: [
+          {
+            id: "snap-latest",
+            frames: {
+              power_rank_privacy_settings: "media/power-rank/state-a.png",
+              power_rank_weekly_history: "media/power-rank/state-b.png",
+            },
+          },
+        ],
+        pageStateInventory: {
+          missingP0Count: 0,
+          readinessGrade: "A",
+          pages: [
+            {
+              pageId: "rank",
+              states: [
+                { stateKey: "power_rank_privacy_settings", priority: "p0", captured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
+                { stateKey: "power_rank_weekly_history", priority: "p1", captured: true, liveCaptured: true, image: "media/power-rank/state-b.png" },
               ],
             },
           ],

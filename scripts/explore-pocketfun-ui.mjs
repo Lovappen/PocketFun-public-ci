@@ -6088,20 +6088,20 @@ async function main() {
 
           if (parentMatcher.subExplorer === "syncdo-tabs") {
             let homeScrolled = 0;
-            // T4-3: Connected telemetry deck ("SyncDoSimConnectBtn")
+            // T4-3: Connected telemetry deck ("SyncDoSimConnectBtn" — exact label "模拟连接 DK03" to avoid matching the left description text)
             if (withinBudget() && !capturedSceneKeys.has("syncdo:syncdo_telemetry_deck_connected")) {
               const simLoc = await locateInspectWithScroll(
                 page,
                 bounds,
                 [
                   { id: "syncdo:sim_dbg", debugName: "SyncDoSimConnectBtn" },
-                  { id: "syncdo:sim_txt", textIncludes: "模拟连接" },
+                  { id: "syncdo:sim_txt", textExact: "模拟连接 DK03" },
                 ],
                 { initialScroll: homeScrolled, maxSteps: 3, stepPx: 240, minY: 52 },
               );
               homeScrolled += simLoc.addedScroll;
               const simBtn = simLoc.pt;
-              console.log(`[T4-diag] syncdo_telemetry_deck_connected found=${Boolean(simBtn)} scroll=${homeScrolled}`);
+              console.log(`[T4-diag] syncdo_telemetry_deck_connected found=${Boolean(simBtn)} tag=${simBtn?.tag || "none"} pt=${simBtn ? `${simBtn.x},${simBtn.y}` : "none"} scroll=${homeScrolled}`);
               if (simBtn) {
                 const errBefore = sysErrors;
                 await page.mouse.click(simBtn.x, simBtn.y, { delay: 80 });
@@ -7194,6 +7194,49 @@ async function main() {
             if (eventsScrolled > 0) {
               await scrollCanvasVertical(page, bounds, -eventsScrolled, "auto");
               await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 800, pollMs: 80, stableChecks: 2 });
+            }
+
+            // Deterministic P0 capture for tab-activity:events_banner_detail so secondary explorer budget never misses it
+            if (!capturedSceneKeys.has("tab-activity:events_banner_detail")) {
+              const evLoc = await locateInspectWithScroll(
+                page,
+                bounds,
+                [
+                  { id: "ev:detail_txt1", textExact: "查看详情 ›" },
+                  { id: "ev:detail_txt2", textExact: "打开活动页 ›" },
+                  { id: "ev:detail_txt3", textIncludes: "查看详情" },
+                  { id: "ev:detail_dbg", debugNamePrefix: "Event:" },
+                ],
+                { maxSteps: 4, stepPx: 260, minY: 52, stopWhenNoBelowFold: false },
+              );
+              console.log(`[T4-diag] events_banner_detail found=${Boolean(evLoc.pt)} tag=${evLoc.pt?.tag || "none"} scroll=${evLoc.addedScroll}`);
+              if (evLoc.pt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(evLoc.pt.x, evLoc.pt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                const afterEv = await readVisibleTextSet(page);
+                const isDetail =
+                  listHasKeyword(afterEv.list, "活动详情") ||
+                  listHasKeyword(afterEv.list, "元力 FUN 内容详情") ||
+                  listHasKeyword(afterEv.list, "返回列表");
+                console.log(`[T4-diag] events_banner_detail opened=${isDetail}`);
+                if (isDetail) {
+                  if (await recordSceneCapture("tab-activity", "events_banner_detail", "活动 Tab · 活动横幅详情展开态", sysErrors - errBefore)) {
+                    rootExtras++;
+                  }
+                  const backListPt = await locateInspectNodePoint(page, { textIncludes: "返回列表" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
+                  if (backListPt) {
+                    await page.mouse.click(backListPt.x, backListPt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  } else {
+                    await returnToRootTab(page, bounds, tab, rootSnap.set);
+                  }
+                }
+              }
+              if (evLoc.addedScroll > 0) {
+                await scrollCanvasVertical(page, bounds, -evLoc.addedScroll, "auto");
+                await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+              }
             }
           }
         } catch {
@@ -9118,21 +9161,17 @@ async function main() {
               }
             } catch {}
 
-            // 2. Draw capsule (`DrawPoseGacha` pink-cta) -> `gameplay`
+            // 2. Draw capsule (`DrawPoseGacha` pink-cta, visible on entry at ~77% height) -> `gameplay`
             try {
               if (inGameBudget()) {
                 const errBefore = gameErrors;
-                const drawLoc = await locateInspectWithScroll(
-                  page,
-                  bounds,
-                  [
-                    { id: "pose:draw_dbg", debugName: "DrawPoseGacha" },
-                    { id: "pose:draw_txt", textIncludes: "扭一颗" },
-                  ],
-                  { maxSteps: 3, stepPx: 240, minY: 48, stopWhenNoBelowFold: false },
-                );
-                const drawPt = drawLoc.pt || (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
-                console.log(`[T4-diag] pose-gacha drawFound=${Boolean(drawPt)} scroll=${drawLoc.addedScroll}`);
+                const drawPt =
+                  (await locateInspectNodePoint(page, { debugName: "DrawPoseGacha" }, { minY: 100, maxY: bh - 20 })) ||
+                  (await locateInspectNodePoint(page, { textIncludes: "扭一发" }, { minY: 100, maxY: bh - 20 })) ||
+                  (await locateInspectNodePoint(page, { textIncludes: "抽取 Pose" }, { minY: 100, maxY: bh - 20 })) ||
+                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId])) ||
+                  { x: bx + bw * 0.5, y: by + bh * 0.77, tag: "fallback-draw-cta" };
+                console.log(`[T4-diag] pose-gacha drawFound=${Boolean(drawPt)} tag=${drawPt?.tag || "color"} pt=${drawPt ? `${Math.round(drawPt.x)},${Math.round(drawPt.y)}` : "none"}`);
                 if (drawPt) {
                   await page.mouse.click(drawPt.x, drawPt.y, { delay: 80 });
                   gameMod.actionsExecuted++;
@@ -9145,10 +9184,6 @@ async function main() {
                   ) {
                     await recordGameShot(page, gameMod, "gameplay", "Pose 扭蛋机 · 抽卡开囊结果与节奏联动态", gameErrors - errBefore);
                   }
-                }
-                if (drawLoc.addedScroll > 0) {
-                  await scrollCanvasVertical(page, bounds, -drawLoc.addedScroll, "auto");
-                  await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
                 }
               }
             } catch {}
@@ -9253,22 +9288,16 @@ async function main() {
               }
             } catch {}
 
-            // 2. Spin wheel (`WheelSpinHub` pink-cta) -> `gameplay` -> wait up to 4.5s for landing -> `round_result_modal`
+            // 2. Spin wheel (`WheelSpinHub` center hub, visible on entry at ~43.5% height) -> `gameplay` -> wait up to 4.5s for landing -> `round_result_modal`
             try {
               if (inGameBudget()) {
                 const errBefore = gameErrors;
-                const spinLoc = await locateInspectWithScroll(
-                  page,
-                  bounds,
-                  [
-                    { id: "wheel:spin_dbg", debugName: "WheelSpinHub" },
-                    { id: "wheel:spin_txt1", textExact: "开始旋转" },
-                    { id: "wheel:spin_txt2", textExact: "旋转" },
-                  ],
-                  { maxSteps: 3, stepPx: 220, minY: 48, stopWhenNoBelowFold: false },
-                );
-                const spinPt = spinLoc.pt || (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
-                console.log(`[T4-diag] foreplay-wheel spinFound=${Boolean(spinPt)} scroll=${spinLoc.addedScroll}`);
+                const spinPt =
+                  (await locateInspectNodePoint(page, { debugName: "WheelSpinHub" }, { minY: 200, maxY: 560 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "开始" }, { minY: 200, maxY: 560 })) ||
+                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId])) ||
+                  { x: bx + bw * 0.5, y: by + bh * 0.435, tag: "fallback-wheel-hub" };
+                console.log(`[T4-diag] foreplay-wheel spinFound=${Boolean(spinPt)} tag=${spinPt?.tag || "color"} pt=${spinPt ? `${Math.round(spinPt.x)},${Math.round(spinPt.y)}` : "none"}`);
                 if (spinPt) {
                   await page.mouse.click(spinPt.x, spinPt.y, { delay: 80 });
                   gameMod.actionsExecuted++;
