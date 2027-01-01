@@ -324,6 +324,7 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
   const duplicateErrors = [];
   const alignmentErrors = [];
   const missingP0Errors = [];
+  const latestSnapshotP0Errors = [];
 
   for (const regEntry of registry.modules) {
     if (!regEntry.hasUi) continue;
@@ -334,12 +335,18 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
     const psi = modData.pageStateInventory;
     if (!psi || typeof psi !== "object") continue;
 
-    // 1. Verify every claimed currentlyCaptured state actually has a live image
+    // 1. Verify every claimed captured state actually has a live image and zero intra-module SHA-256 duplicates
     const hashToStateKey = new Map();
+    const latestFrames =
+      Array.isArray(modData.snapshots) && modData.snapshots.length > 0 && modData.snapshots[0]?.frames
+        ? modData.snapshots[0].frames
+        : null;
+
     for (const pg of psi.pages || []) {
       for (const st of pg.states || []) {
-        if (st.currentlyCaptured && !st.liveCaptured) {
-          alignmentErrors.push(`${modId}:${st.stateKey} (currentlyCaptured=true but liveCaptured=false)`);
+        const claimedCaptured = Boolean(st.captured ?? st.currentlyCaptured);
+        if (claimedCaptured && !st.liveCaptured) {
+          alignmentErrors.push(`${modId}:${st.stateKey} (captured=true but liveCaptured=false)`);
         }
         if (st.liveCaptured && typeof st.image === "string" && st.image) {
           const imgPath = join(siteRoot, st.image);
@@ -353,6 +360,14 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
               hashToStateKey.set(sha, st.stateKey);
             }
           }
+        }
+        if (
+          modId !== "arena-3d" &&
+          st.priority === "p0" &&
+          latestFrames &&
+          !Object.prototype.hasOwnProperty.call(latestFrames, st.stateKey)
+        ) {
+          latestSnapshotP0Errors.push(`${modId}:${st.stateKey} (missing in latest snapshot ${modData.snapshots[0].id})`);
         }
       }
     }
@@ -374,6 +389,10 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
   assert(
     missingP0Errors.length === 0,
     `Non-arena-3d UI modules missing P0 captures:\n  - ${missingP0Errors.join("\n  - ")}`,
+  );
+  assert(
+    latestSnapshotP0Errors.length === 0,
+    `Non-arena-3d UI modules missing P0 captures in latest snapshot:\n  - ${latestSnapshotP0Errors.join("\n  - ")}`,
   );
   return {
     checkedModules: registry.modules.filter((m) => m.hasUi).length,
