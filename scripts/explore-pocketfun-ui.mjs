@@ -3316,7 +3316,14 @@ async function main() {
             userLevel: "U4",
             currentTitle: "元力探索者",
             onboardingCompleted: true,
-            functions: [],
+            functions: [
+              { code: "SKIN_SHOP", status: "visible" },
+              { code: "OUTFIT", status: "visible" },
+            ],
+            entries: {
+              SKIN_SHOP: { code: "SKIN_SHOP", status: "visible", visible: true, previewable: true },
+              OUTFIT: { code: "OUTFIT", status: "visible", visible: true, previewable: true },
+            },
           },
         };
         registerCapability("pocketfun.permissions.read", () => explorePermissionState);
@@ -6591,19 +6598,19 @@ async function main() {
                   }
                 }
               }
-              const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
-              if (!returned) {
-                needsSystemUiReload = true;
-              } else if (needStatusBarConnected) {
-                const afterRet = await readVisibleTextSet(page);
-                console.log(`[T4-diag] device_status_bar_connected returned=${returned} texts=${afterRet.list.slice(0, 10).join("|")}`);
+              if (needStatusBarConnected) {
+                await dismissModalViaScrim("设备连接中心");
+                const afterClose = await readVisibleTextSet(page);
+                console.log(`[T4-diag] device_status_bar_connected closed=${!listHasKeyword(afterClose.list, "设备连接中心")} texts=${afterClose.list.slice(0, 10).join("|")}`);
                 if (
-                  listHasKeyword(afterRet.list, "已连接") ||
-                  listHasKeyword(afterRet.list, "DK03") ||
-                  listHasKeyword(afterRet.list, "88%") ||
-                  listHasKeyword(afterRet.list, "TryFun") ||
-                  afterRet.list.some((t) => /\d+%/.test(t)) ||
-                  !listHasKeyword(afterRet.list, "连接设备")
+                  !listHasKeyword(afterClose.list, "设备连接中心") &&
+                  (listHasKeyword(afterClose.list, "已连接") ||
+                    listHasKeyword(afterClose.list, "DK03") ||
+                    listHasKeyword(afterClose.list, "88%") ||
+                    listHasKeyword(afterClose.list, "TRYFUN") ||
+                    listHasKeyword(afterClose.list, "TryFun") ||
+                    afterClose.list.some((t) => /\d+%/.test(t)) ||
+                    !listHasKeyword(afterClose.list, "连接设备"))
                 ) {
                   if (await recordSceneCapture("app-shell", "device_status_bar_connected", "应用外壳 · 顶栏设备已连接胶囊态", 0)) {
                     rootExtras++;
@@ -6621,9 +6628,11 @@ async function main() {
                     await page.mouse.click(discPt2.x, discPt2.y, { delay: 60 });
                     await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
                   }
-                  const ret2 = await returnToRootTab(page, bounds, tab, rootSnap.set);
-                  if (!ret2) needsSystemUiReload = true;
                 }
+              }
+              const returned = await returnToRootTab(page, bounds, tab, rootSnap.set);
+              if (!returned) {
+                needsSystemUiReload = true;
               }
             }
           } else if (tab.key === "tab_square") {
