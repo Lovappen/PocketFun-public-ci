@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.unictrl",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 86,
-  "summary": "万能遥控器（手动滑杆 / 预设波形 / 音频律动 / 视频时间轴 / 体感摇一摇 + 一键急停归零）已全量接线并稳定采集主页及手动多通道滑杆实图；PR #337 落地 5 项 P0 BLE 电机安全修复（单调递增 epoch 防旧指令回放、子模式互斥锁、线性输出门禁、路由弹栈自动停机、登出状态重置与 BLE 重同步），经 Ubuntu（52217623243）与 Explore（52217636226）双绿并同步至最新 0717927c，进入多通道真机 BLE 控频与急停 QA 阶段。",
+  "progress": 90,
+  "summary": "T4-1（PR #370 -> 28c94d32）补齐万能遥控全子页、断连态与摇一摇动效态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 7/7 状态（含 P1 device_disconnected / motion_shake），QA 审计 7/7 通过（0 错误）。",
   "description": "面向多型号元力设备的通用自由控制器，支持滑杆/手绘波形实时下发、自定义预设保存、多通道联动与紧急停机。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
+  "latestRunId": "53098787344",
+  "updatedAt": "2027-01-01T06:20:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -65,6 +65,12 @@
       "status": "not_started",
       "scope": "Hardware",
       "evidence": "待真机 BLE 硬件联调并执行急停时延验收。"
+    },
+    {
+      "title": "T4-1 万能遥控子页对齐与 2 项 P1 状态实图采集验收",
+      "status": "passed",
+      "scope": "T4 Parity / Visual",
+      "evidence": "PR #370（28c94d32）合入 T4-1 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 7/7 状态（含 universal_controller_device_disconnected / motion_shake），QA 审计 7/7 通过且 0 错误。"
     }
   ],
   "blockers": [

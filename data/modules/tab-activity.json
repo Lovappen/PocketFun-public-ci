@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 84,
-  "summary": "活动 Tab 主页、横幅详情与诺亚纪年专题页已合入主线（T3 PR #365 -> c2df05a0）；explore-and-publish（53000545824 / pages-data 6ea37129）已 100% 实图采集全部 3/3 P0 状态（含 events_noah_channel），QA 审计 3/3 通过（0 错误）；P1 空态/H5 桥接加载态待后续补采。",
+  "progress": 88,
+  "summary": "T4-3（PR #370 -> 28c94d32）补齐活动空态与 H5 桥接加载态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 4/4 状态（含 P1 events_empty_state / events_h5_bridge_loading），QA 审计 4/4 通过（0 错误）。",
   "description": "负责活动落地页列表、内嵌受限 WebView 与国内 H5 MessagePack 桥接契约兼容。",
-  "latestCommit": "c2df05a09bc4b5330e878593b0cc83e914cce6ca",
-  "latestRunId": "53000545824",
-  "updatedAt": "2026-12-31T16:38:54Z",
+  "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
+  "latestRunId": "53098787344",
+  "updatedAt": "2027-01-01T06:20:00Z",
   "sceneLabels": {
     "events_offline": "活动页（访客 / 空态）",
     "events_authed": "活动页（公告列表 / 展开态）"
@@ -67,6 +67,12 @@
       "status": "not_started",
       "scope": "E2E / H5",
       "evidence": "待接入测试环境活动落地页完成联调实测。"
+    },
+    {
+      "title": "T4-3 活动页 2 项 P1 状态实图采集验收",
+      "status": "passed",
+      "scope": "T4 Parity / Visual",
+      "evidence": "PR #370（28c94d32）合入 T4-3 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 4/4 状态（含 events_empty_state / events_h5_bridge_loading），QA 审计 4/4 通过且 0 错误。"
     }
   ],
   "blockers": [

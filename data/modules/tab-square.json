@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 84,
-  "summary": "广场 Tab 已完成波形广场与情报局/花火视频业务域二级页总装接线、会话隔离与 PR #318 标题不裁切修复；PR #329 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），全部 34/34 UI 模块实时截图已持续发布并对齐最新 0717927c，进入测试环境只读接口联调与真机体验 QA 阶段。",
+  "progress": 88,
+  "summary": "T4-3（PR #370 -> 28c94d32）补齐广场空态与完整交互流；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 5/5 状态（含 P1 square_empty_state），QA 审计 5/5 通过（0 错误）。",
   "description": "负责国内元力 FUN 社区动态、波形广场浏览/试玩、内容详情与社交互动体验。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
+  "latestRunId": "53098787344",
+  "updatedAt": "2027-01-01T06:20:00Z",
   "sceneLabels": {
     "square_offline": "广场页（空态 / 访客态）",
     "square_authed": "广场页（内容流 / 展开态）"
@@ -69,6 +69,12 @@
       "status": "passed",
       "scope": "Visual / CI",
       "evidence": "PR #329 经 Ubuntu（52211089745）、Windows（52211096042）与 Explore（52211154682）三线全绿，广场页及波形/情报二级页实图已持续发布并同步至 0717927c。"
+    },
+    {
+      "title": "T4-3 广场空态 P1 实图采集验收",
+      "status": "passed",
+      "scope": "T4 Parity / Visual",
+      "evidence": "PR #370（28c94d32）合入 T4-3 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 5/5 状态（含 square_empty_state），QA 审计 5/5 通过且 0 错误。"
     },
     {
       "title": "测试环境网关只读接口契约联调与移动真机验收",

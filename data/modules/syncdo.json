@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.syncdo",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 85,
-  "summary": "SyncDo 桌面工作区（本地视频同步 / 屏幕采集追踪叠层 / 波形脚本播放三标签、FunTabStage inline 切换动画与单一 GATT 独占仲裁）已全量合入；PR #338（合入 0717927c）修复多次调用 play+stop 竞态、暂停态原生会话清理、合规门禁与窄屏文本换行；全部 3 个工作区标签实时截图已持续发布并同步最新 0717927c 全量 CI（52219087717 / 52219098893）与探图（52219104873），进入真机固件轨迹映射对照 QA 阶段。",
+  "progress": 90,
+  "summary": "T4-3（PR #370 -> 28c94d32）补齐 SyncDo 已连接遥测面板、运动浮层与安全防护弹窗态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 6/6 状态（含全部 3 项 P1 状态），QA 审计 6/6 通过（0 错误）。",
   "description": "Windows / macOS 内置 SyncDo 工作区（严格排除 Electron）。提供本地视频解码、窗口/屏幕授权采集、运动追踪叠层、设备映射输出与与设备页共享的单一 GATT 独占会话。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
+  "latestRunId": "53098787344",
+  "updatedAt": "2027-01-01T06:20:00Z",
   "platforms": [
     {
       "platform": "macos",
@@ -69,6 +69,12 @@
       "status": "not_started",
       "scope": "Parity / Hardware",
       "evidence": "待桌面媒体插件与真机固件轨迹映射实机对比联调。"
+    },
+    {
+      "title": "T4-3 SyncDo 3 项 P1 状态实图采集验收",
+      "status": "passed",
+      "scope": "T4 Parity / Visual",
+      "evidence": "PR #370（28c94d32）合入 T4-3 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 6/6 状态（含 syncdo_telemetry_deck_connected / motion_overlay_active / safety_guard_modal），QA 审计 6/6 通过且 0 错误。"
     }
   ],
   "blockers": [
