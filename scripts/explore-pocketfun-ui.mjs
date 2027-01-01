@@ -6627,6 +6627,12 @@ async function main() {
                   await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
                   const backCtrl = await readVisibleTextSet(page);
                   if (listHasKeyword(backCtrl.list, "元力榜")) {
+                    // Scroll control segment slightly so devices_segment_control focuses on the control play cards
+                    // and is visually distinct from top-of-page devices_offline.
+                    const ctrlScroll = await scrollCanvasVertical(page, bounds, 180, "auto");
+                    if (ctrlScroll.moved) {
+                      await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+                    }
                     if (
                       await recordSceneCapture(
                         "tab-devices",
@@ -6636,6 +6642,10 @@ async function main() {
                       )
                     ) {
                       rootExtras++;
+                    }
+                    if (ctrlScroll.moved) {
+                      await scrollCanvasVertical(page, bounds, -180, "auto");
+                      await waitForCanvasSettled(page, { minWaitMs: 260, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
                     }
                     break;
                   }
@@ -6776,9 +6786,17 @@ async function main() {
               }
             }
           } else if (tab.key === "tab_square") {
-            // 1. Capture active "视频" segment state
+            // 1. Capture active "视频" segment feed list state (scrolled into video list cards, distinct from top-of-page square_offline)
+            const sqScroll = await scrollCanvasVertical(page, bounds, 200, "auto");
+            if (sqScroll.moved) {
+              await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+            }
             if (await recordSceneCapture("tab-square", "square_segment_video", "广场 Tab · 视频分段列表态", 0)) {
               rootExtras++;
+            }
+            if (sqScroll.moved) {
+              await scrollCanvasVertical(page, bounds, -200, "auto");
+              await waitForCanvasSettled(page, { minWaitMs: 260, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
             }
 
             // 2. Click "类型 ▾" filter pill -> capture square_filter_expanded -> reset filters cleanly
