@@ -6627,26 +6627,8 @@ async function main() {
                   await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
                   const backCtrl = await readVisibleTextSet(page);
                   if (listHasKeyword(backCtrl.list, "元力榜")) {
-                    // Scroll control segment slightly so devices_segment_control focuses on the control play cards
-                    // and is visually distinct from top-of-page devices_offline.
-                    const ctrlScroll = await scrollCanvasVertical(page, bounds, 180, "auto");
-                    if (ctrlScroll.moved) {
-                      await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
-                    }
-                    if (
-                      await recordSceneCapture(
-                        "tab-devices",
-                        "devices_segment_control",
-                        "设备 Tab · 遥控分段选中态",
-                        sysErrors - ctrlErrBefore,
-                      )
-                    ) {
-                      rootExtras++;
-                    }
-                    if (ctrlScroll.moved) {
-                      await scrollCanvasVertical(page, bounds, -180, "auto");
-                      await waitForCanvasSettled(page, { minWaitMs: 260, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
-                    }
+                    // Stay on 遥控 segment; devices_segment_control is captured in step 2 right after closing
+                    // the connected DeviceSheet so it shows the active connected control segment (distinct from devices_offline).
                     break;
                   }
                 }
@@ -6654,12 +6636,13 @@ async function main() {
               }
             }
 
-            // 2. Click top-right SpaceConnector pill ("连接设备") -> capture devices_device_sheet + BLE scan/connected states + T4-3 app-shell connected capsule -> return
+            // 2. Click top-right SpaceConnector pill ("连接设备") -> capture devices_device_sheet + BLE scan/connected states + connected 遥控 segment + T4-3 app-shell connected capsule -> return
             const needDevSheet = !capturedSceneKeys.has("tab-devices:devices_device_sheet");
             const needBleScan = !capturedSceneKeys.has("tab-devices:devices_ble_scanning");
             const needConnectedPanel = !capturedSceneKeys.has("tab-devices:devices_connected_panel");
             const needStatusBarConnected = !capturedSceneKeys.has("app-shell:device_status_bar_connected");
-            if (needDevSheet || needBleScan || needConnectedPanel || needStatusBarConnected) {
+            const needSegmentControl = !capturedSceneKeys.has("tab-devices:devices_segment_control");
+            if (needDevSheet || needBleScan || needConnectedPanel || needStatusBarConnected || needSegmentControl) {
               const connInspect = await locateInspectNodePoint(
                 page,
                 { debugName: "SpaceConnector", textExact: "连接设备" },
@@ -6748,7 +6731,7 @@ async function main() {
                   }
                 }
               }
-              if (needStatusBarConnected) {
+              if (needStatusBarConnected || needSegmentControl) {
                 await dismissModalViaScrim("设备连接中心");
                 const afterClose = await readVisibleTextSet(page);
                 console.log(`[T4-diag] device_status_bar_connected closed=${!listHasKeyword(afterClose.list, "设备连接中心")} texts=${afterClose.list.slice(0, 10).join("|")}`);
@@ -6762,7 +6745,10 @@ async function main() {
                     afterClose.list.some((t) => /\d+%/.test(t)) ||
                     !listHasKeyword(afterClose.list, "连接设备"))
                 ) {
-                  if (await recordSceneCapture("app-shell", "device_status_bar_connected", "应用外壳 · 顶栏设备已连接胶囊态", 0)) {
+                  if (needStatusBarConnected && (await recordSceneCapture("app-shell", "device_status_bar_connected", "应用外壳 · 顶栏设备已连接胶囊态", 0))) {
+                    rootExtras++;
+                  }
+                  if (needSegmentControl && listHasKeyword(afterClose.list, "元力榜") && (await recordSceneCapture("tab-devices", "devices_segment_control", "设备 Tab · 遥控分段选中态", 0))) {
                     rootExtras++;
                   }
                   // Reopen sheet and disconnect cleanly so universal_controller_device_disconnected sees offline state
@@ -6786,17 +6772,40 @@ async function main() {
               }
             }
           } else if (tab.key === "tab_square") {
-            // 1. Capture active "视频" segment feed list state (scrolled into video list cards, distinct from top-of-page square_offline)
-            const sqScroll = await scrollCanvasVertical(page, bounds, 200, "auto");
-            if (sqScroll.moved) {
-              await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
-            }
-            if (await recordSceneCapture("tab-square", "square_segment_video", "广场 Tab · 视频分段列表态", 0)) {
-              rootExtras++;
-            }
-            if (sqScroll.moved) {
-              await scrollCanvasVertical(page, bounds, -200, "auto");
-              await waitForCanvasSettled(page, { minWaitMs: 260, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
+            // 1. Capture active "视频" segment feed list state with DK03 device filter pill active
+            // (distinct from unfiltered square_offline and from category-filtered square_filter_expanded)
+            if (!capturedSceneKeys.has("tab-square:square_segment_video")) {
+              const devFilterInspect = await locateInspectNodePoint(
+                page,
+                { debugName: "SquareFilterDevice", textIncludes: "设备" },
+                { minY: 48, maxY: 160 },
+              );
+              const devFilterPt = devFilterInspect ?? { x: bx + 112, y: by + 80 };
+              const devErrBefore = sysErrors;
+              await page.mouse.click(devFilterPt.x, devFilterPt.y, { delay: 80 });
+              await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+              const afterDevFilter = await readVisibleTextSet(page);
+              if (listHasKeyword(afterDevFilter.list, "DK03") || listHasKeyword(afterDevFilter.list, "设备：DK03")) {
+                if (await recordSceneCapture("tab-square", "square_segment_video", "广场 Tab · 视频分段列表态", sysErrors - devErrBefore)) {
+                  rootExtras++;
+                }
+                // Reset device filter cleanly before step 2 (square_filter_expanded)
+                const resetDevInspect = await locateInspectNodePoint(
+                  page,
+                  { debugName: "SquareFilterReset", textExact: "重置筛选" },
+                  { minY: 80, maxY: 190 },
+                );
+                const resetDevClicks = [
+                  ...(resetDevInspect ? [resetDevInspect] : []),
+                  ...[128, 120, 136].map((y) => ({ x: bx + bw - 54, y: by + y })),
+                ];
+                for (const rPt of resetDevClicks) {
+                  await page.mouse.click(rPt.x, rPt.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
+                  const afterDevReset = await readVisibleTextSet(page);
+                  if (!listHasKeyword(afterDevReset.list, "重置筛选")) break;
+                }
+              }
             }
 
             // 2. Click "类型 ▾" filter pill -> capture square_filter_expanded -> reset filters cleanly
