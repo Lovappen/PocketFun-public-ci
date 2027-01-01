@@ -1,0 +1,440 @@
+{
+  "id": "commerce-wallet",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "commerce_wallet_hub": "media/commerce-wallet/995914edf58c-53170867822-web-commerce_wallet_hub.png",
+        "commerce_payment_channel_sheet": "media/commerce-wallet/995914edf58c-53170867822-web-commerce_payment_channel_sheet.png",
+        "commerce_membership_tiers": "media/commerce-wallet/995914edf58c-53170867822-web-commerce_membership_tiers.png",
+        "commerce_wallet_ledger": "media/commerce-wallet/995914edf58c-53170867822-web-commerce_wallet_ledger.png",
+        "commerce_coupon_manager": "media/commerce-wallet/995914edf58c-53170867822-web-commerce_coupon_manager.png",
+        "commerce_order_history": "media/commerce-wallet/995914edf58c-53170867822-web-commerce_order_history.png"
+      },
+      "sceneAudits": {
+        "commerce_wallet_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_payment_channel_sheet": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_membership_tiers": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_wallet_ledger": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1100,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_coupon_manager": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1201,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_order_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 967,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "commerce_wallet_hub": "media/commerce-wallet/fd020c01e341-53113190790-web-commerce_wallet_hub.png",
+        "commerce_payment_channel_sheet": "media/commerce-wallet/fd020c01e341-53113190790-web-commerce_payment_channel_sheet.png",
+        "commerce_membership_tiers": "media/commerce-wallet/fd020c01e341-53113190790-web-commerce_membership_tiers.png",
+        "commerce_wallet_ledger": "media/commerce-wallet/fd020c01e341-53113190790-web-commerce_wallet_ledger.png",
+        "commerce_coupon_manager": "media/commerce-wallet/fd020c01e341-53113190790-web-commerce_coupon_manager.png",
+        "commerce_order_history": "media/commerce-wallet/fd020c01e341-53113190790-web-commerce_order_history.png"
+      },
+      "sceneAudits": {
+        "commerce_wallet_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_payment_channel_sheet": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_membership_tiers": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_wallet_ledger": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1100,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_coupon_manager": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1201,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_order_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 967,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "commerce_wallet_ledger": "media/commerce-wallet/fd020c01e341-53107285712-web-commerce_wallet_ledger.png",
+        "commerce_wallet_hub": "media/commerce-wallet/fd020c01e341-53107285712-web-commerce_wallet_hub.png",
+        "commerce_payment_channel_sheet": "media/commerce-wallet/fd020c01e341-53107285712-web-commerce_payment_channel_sheet.png",
+        "commerce_membership_tiers": "media/commerce-wallet/fd020c01e341-53107285712-web-commerce_membership_tiers.png",
+        "commerce_coupon_manager": "media/commerce-wallet/fd020c01e341-53107285712-web-commerce_coupon_manager.png",
+        "commerce_order_history": "media/commerce-wallet/fd020c01e341-53107285712-web-commerce_order_history.png"
+      },
+      "sceneAudits": {
+        "commerce_wallet_ledger": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1100,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_wallet_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_payment_channel_sheet": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_membership_tiers": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_coupon_manager": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1201,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_order_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 967,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "commerce_wallet_ledger": "media/commerce-wallet/fd020c01e341-53104223983-web-commerce_wallet_ledger.png",
+        "commerce_wallet_hub": "media/commerce-wallet/fd020c01e341-53104223983-web-commerce_wallet_hub.png",
+        "commerce_payment_channel_sheet": "media/commerce-wallet/fd020c01e341-53104223983-web-commerce_payment_channel_sheet.png",
+        "commerce_membership_tiers": "media/commerce-wallet/fd020c01e341-53104223983-web-commerce_membership_tiers.png",
+        "commerce_coupon_manager": "media/commerce-wallet/fd020c01e341-53104223983-web-commerce_coupon_manager.png",
+        "commerce_order_history": "media/commerce-wallet/fd020c01e341-53104223983-web-commerce_order_history.png"
+      },
+      "sceneAudits": {
+        "commerce_wallet_ledger": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1100,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_wallet_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_payment_channel_sheet": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_membership_tiers": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_coupon_manager": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1201,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_order_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 967,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "commerce_wallet_ledger": "media/commerce-wallet/fd020c01e341-53098787344-web-commerce_wallet_ledger.png",
+        "commerce_wallet_hub": "media/commerce-wallet/fd020c01e341-53098787344-web-commerce_wallet_hub.png",
+        "commerce_payment_channel_sheet": "media/commerce-wallet/fd020c01e341-53098787344-web-commerce_payment_channel_sheet.png",
+        "commerce_membership_tiers": "media/commerce-wallet/fd020c01e341-53098787344-web-commerce_membership_tiers.png",
+        "commerce_coupon_manager": "media/commerce-wallet/fd020c01e341-53098787344-web-commerce_coupon_manager.png",
+        "commerce_order_history": "media/commerce-wallet/fd020c01e341-53098787344-web-commerce_order_history.png"
+      },
+      "sceneAudits": {
+        "commerce_wallet_ledger": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1100,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_wallet_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_payment_channel_sheet": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_membership_tiers": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1116,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_coupon_manager": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1201,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "commerce_order_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 967,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "commerce_wallet_hub": "会员与元力币钱包（自动探索 390×844）",
+    "commerce_wallet_ledger": "元力钱包 · 元力币收支明细账本（自动探索 390×844）",
+    "commerce_payment_channel_sheet": "会员钱包 · 支付渠道选择面板（自动探索 390×844）",
+    "commerce_membership_tiers": "会员钱包 · VIP 会员权益与档位页（自动探索 390×844）",
+    "commerce_order_history": "元力钱包 · 历史订单与对账记录（自动探索 390×844）",
+    "commerce_coupon_manager": "会员钱包 · 优惠券与兑换码管理（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 6,
+    "actionsExecuted": 6,
+    "captureCount": 6,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 6,
+      "passedScenes": 6,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

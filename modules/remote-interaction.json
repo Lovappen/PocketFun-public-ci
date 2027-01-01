@@ -1,0 +1,440 @@
+{
+  "id": "remote-interaction",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "remote_interaction_hub": "media/remote-interaction/995914edf58c-53170867822-web-remote_interaction_hub.png",
+        "remote_interaction_join_room": "media/remote-interaction/995914edf58c-53170867822-web-remote_interaction_join_room.png",
+        "remote_interaction_create_room": "media/remote-interaction/995914edf58c-53170867822-web-remote_interaction_create_room.png",
+        "remote_interaction_invite_dialog": "media/remote-interaction/995914edf58c-53170867822-web-remote_interaction_invite_dialog.png",
+        "remote_interaction_active_session": "media/remote-interaction/995914edf58c-53170867822-web-remote_interaction_active_session.png",
+        "remote_interaction_summary": "media/remote-interaction/995914edf58c-53170867822-web-remote_interaction_summary.png"
+      },
+      "sceneAudits": {
+        "remote_interaction_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1061,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_join_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 937,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_create_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_invite_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1010,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_active_session": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1006,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_summary": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 969,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "remote_interaction_hub": "media/remote-interaction/fd020c01e341-53113190790-web-remote_interaction_hub.png",
+        "remote_interaction_join_room": "media/remote-interaction/fd020c01e341-53113190790-web-remote_interaction_join_room.png",
+        "remote_interaction_create_room": "media/remote-interaction/fd020c01e341-53113190790-web-remote_interaction_create_room.png",
+        "remote_interaction_invite_dialog": "media/remote-interaction/fd020c01e341-53113190790-web-remote_interaction_invite_dialog.png",
+        "remote_interaction_active_session": "media/remote-interaction/fd020c01e341-53113190790-web-remote_interaction_active_session.png",
+        "remote_interaction_summary": "media/remote-interaction/fd020c01e341-53113190790-web-remote_interaction_summary.png"
+      },
+      "sceneAudits": {
+        "remote_interaction_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1061,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_join_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 937,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_create_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_invite_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1010,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_active_session": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1006,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_summary": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 969,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "remote_interaction_hub": "media/remote-interaction/fd020c01e341-53107285712-web-remote_interaction_hub.png",
+        "remote_interaction_join_room": "media/remote-interaction/fd020c01e341-53107285712-web-remote_interaction_join_room.png",
+        "remote_interaction_create_room": "media/remote-interaction/fd020c01e341-53107285712-web-remote_interaction_create_room.png",
+        "remote_interaction_invite_dialog": "media/remote-interaction/fd020c01e341-53107285712-web-remote_interaction_invite_dialog.png",
+        "remote_interaction_active_session": "media/remote-interaction/fd020c01e341-53107285712-web-remote_interaction_active_session.png",
+        "remote_interaction_summary": "media/remote-interaction/fd020c01e341-53107285712-web-remote_interaction_summary.png"
+      },
+      "sceneAudits": {
+        "remote_interaction_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1061,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_join_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 937,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_create_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_invite_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1010,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_active_session": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1006,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_summary": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 969,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "remote_interaction_hub": "media/remote-interaction/fd020c01e341-53104223983-web-remote_interaction_hub.png",
+        "remote_interaction_join_room": "media/remote-interaction/fd020c01e341-53104223983-web-remote_interaction_join_room.png",
+        "remote_interaction_create_room": "media/remote-interaction/fd020c01e341-53104223983-web-remote_interaction_create_room.png",
+        "remote_interaction_invite_dialog": "media/remote-interaction/fd020c01e341-53104223983-web-remote_interaction_invite_dialog.png",
+        "remote_interaction_active_session": "media/remote-interaction/fd020c01e341-53104223983-web-remote_interaction_active_session.png",
+        "remote_interaction_summary": "media/remote-interaction/fd020c01e341-53104223983-web-remote_interaction_summary.png"
+      },
+      "sceneAudits": {
+        "remote_interaction_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1061,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_join_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 937,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_create_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_invite_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1010,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_active_session": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1006,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_summary": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 969,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "remote_interaction_hub": "media/remote-interaction/fd020c01e341-53098787344-web-remote_interaction_hub.png",
+        "remote_interaction_join_room": "media/remote-interaction/fd020c01e341-53098787344-web-remote_interaction_join_room.png",
+        "remote_interaction_create_room": "media/remote-interaction/fd020c01e341-53098787344-web-remote_interaction_create_room.png",
+        "remote_interaction_invite_dialog": "media/remote-interaction/fd020c01e341-53098787344-web-remote_interaction_invite_dialog.png",
+        "remote_interaction_active_session": "media/remote-interaction/fd020c01e341-53098787344-web-remote_interaction_active_session.png",
+        "remote_interaction_summary": "media/remote-interaction/fd020c01e341-53098787344-web-remote_interaction_summary.png"
+      },
+      "sceneAudits": {
+        "remote_interaction_hub": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1061,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_join_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 937,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_create_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_invite_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1010,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_active_session": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1006,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "remote_interaction_summary": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 969,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "remote_interaction_hub": "远程互动 · 口令建房主页（自动探索 390×844）",
+    "remote_interaction_create_room": "远程互动 · 创建房间与邀请口令（自动探索 390×844）",
+    "remote_interaction_join_room": "远程互动 · 输入口令加入房间（自动探索 390×844）",
+    "remote_interaction_invite_dialog": "远程互动 · 邀请握手确认弹窗（自动探索 390×844）",
+    "remote_interaction_active_session": "远程互动 · 实时互动控制与会话中（自动探索 390×844）",
+    "remote_interaction_summary": "远程互动 · 互动会话结束总结（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 6,
+    "actionsExecuted": 6,
+    "captureCount": 6,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 6,
+      "passedScenes": 6,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

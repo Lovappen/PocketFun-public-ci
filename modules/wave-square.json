@@ -1,0 +1,440 @@
+{
+  "id": "wave-square",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "wave_square_terms_modal": "media/wave-square/995914edf58c-53170867822-web-wave_square_terms_modal.png",
+        "wave_square_feed": "media/wave-square/995914edf58c-53170867822-web-wave_square_feed.png",
+        "wave_square_filter_panel": "media/wave-square/995914edf58c-53170867822-web-wave_square_filter_panel.png",
+        "wave_square_my_waves": "media/wave-square/995914edf58c-53170867822-web-wave_square_my_waves.png",
+        "wave_square_detail": "media/wave-square/995914edf58c-53170867822-web-wave_square_detail.png",
+        "wave_square_report_drawer": "media/wave-square/995914edf58c-53170867822-web-wave_square_report_drawer.png"
+      },
+      "sceneAudits": {
+        "wave_square_terms_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1063,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1154,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_filter_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1223,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_my_waves": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1105,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1303,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_report_drawer": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1335,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "wave_square_terms_modal": "media/wave-square/fd020c01e341-53113190790-web-wave_square_terms_modal.png",
+        "wave_square_feed": "media/wave-square/fd020c01e341-53113190790-web-wave_square_feed.png",
+        "wave_square_filter_panel": "media/wave-square/fd020c01e341-53113190790-web-wave_square_filter_panel.png",
+        "wave_square_my_waves": "media/wave-square/fd020c01e341-53113190790-web-wave_square_my_waves.png",
+        "wave_square_detail": "media/wave-square/fd020c01e341-53113190790-web-wave_square_detail.png",
+        "wave_square_report_drawer": "media/wave-square/fd020c01e341-53113190790-web-wave_square_report_drawer.png"
+      },
+      "sceneAudits": {
+        "wave_square_terms_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1063,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1154,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_filter_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1223,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_my_waves": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1105,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1303,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_report_drawer": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1335,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "wave_square_terms_modal": "media/wave-square/fd020c01e341-53107285712-web-wave_square_terms_modal.png",
+        "wave_square_feed": "media/wave-square/fd020c01e341-53107285712-web-wave_square_feed.png",
+        "wave_square_filter_panel": "media/wave-square/fd020c01e341-53107285712-web-wave_square_filter_panel.png",
+        "wave_square_my_waves": "media/wave-square/fd020c01e341-53107285712-web-wave_square_my_waves.png",
+        "wave_square_detail": "media/wave-square/fd020c01e341-53107285712-web-wave_square_detail.png",
+        "wave_square_report_drawer": "media/wave-square/fd020c01e341-53107285712-web-wave_square_report_drawer.png"
+      },
+      "sceneAudits": {
+        "wave_square_terms_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1063,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1154,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_filter_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1223,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_my_waves": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1105,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1303,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_report_drawer": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1335,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "wave_square_terms_modal": "media/wave-square/fd020c01e341-53104223983-web-wave_square_terms_modal.png",
+        "wave_square_feed": "media/wave-square/fd020c01e341-53104223983-web-wave_square_feed.png",
+        "wave_square_filter_panel": "media/wave-square/fd020c01e341-53104223983-web-wave_square_filter_panel.png",
+        "wave_square_my_waves": "media/wave-square/fd020c01e341-53104223983-web-wave_square_my_waves.png",
+        "wave_square_detail": "media/wave-square/fd020c01e341-53104223983-web-wave_square_detail.png",
+        "wave_square_report_drawer": "media/wave-square/fd020c01e341-53104223983-web-wave_square_report_drawer.png"
+      },
+      "sceneAudits": {
+        "wave_square_terms_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1063,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1154,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_filter_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1223,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_my_waves": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1105,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1303,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_report_drawer": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1335,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "wave_square_terms_modal": "media/wave-square/fd020c01e341-53098787344-web-wave_square_terms_modal.png",
+        "wave_square_feed": "media/wave-square/fd020c01e341-53098787344-web-wave_square_feed.png",
+        "wave_square_filter_panel": "media/wave-square/fd020c01e341-53098787344-web-wave_square_filter_panel.png",
+        "wave_square_my_waves": "media/wave-square/fd020c01e341-53098787344-web-wave_square_my_waves.png",
+        "wave_square_detail": "media/wave-square/fd020c01e341-53098787344-web-wave_square_detail.png",
+        "wave_square_report_drawer": "media/wave-square/fd020c01e341-53098787344-web-wave_square_report_drawer.png"
+      },
+      "sceneAudits": {
+        "wave_square_terms_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1063,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1154,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_filter_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1223,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_my_waves": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1105,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1303,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "wave_square_report_drawer": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1335,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "wave_square_feed": "波形广场 · 社区波形库（自动探索 390×844）",
+    "wave_square_terms_modal": "波形广场 · UGC 使用条款门禁弹窗（自动探索 390×844）",
+    "wave_square_filter_panel": "波形广场 · 分类与排序筛选面板（自动探索 390×844）",
+    "wave_square_my_waves": "波形广场 · 我的波形管理（自动探索 390×844）",
+    "wave_square_detail": "波形广场 · 波形详情与试玩（自动探索 390×844）",
+    "wave_square_report_drawer": "波形广场 · 波形内容举报底部抽屉（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 6,
+    "actionsExecuted": 6,
+    "captureCount": 6,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 6,
+      "passedScenes": 6,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

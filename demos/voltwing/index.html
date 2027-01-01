@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PocketFun</title>
+<style>
+html,body,canvas { margin:0; width:100%; height:100%; display:block; background:#111626; color:white }
+canvas { touch-action:none }
+#pocketfun-arena-dialog { inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#191926 }
+#pocketfun-arena-frame { display:block; width:100%; height:100%; border:0 }
+.volt-wing, .volt-wing body { overflow:hidden }
+.volt-wing body { position:relative; height:100vh; height:100dvh }
+.volt-wing #pocket {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:390px;
+  height:650px;
+  transform-origin:center;
+}
+</style>
+<canvas id="pocket"></canvas>
+<script type="module">
+import { PocketWebRuntime, registerCapability, setPermissionHandler } from "./pocket-web.js";
+const canvas = document.querySelector("#pocket");
+function prepareVoltWingSurface() {
+  // Pocket rounds the browser density up to an integer and keeps that density
+  // for the current runtime. Budget against the same boot density without
+  // pre-locking the canvas to 2D so PocketWebRuntime can acquire WebGPU/WebGL2.
+  const dpr = window.devicePixelRatio || 1;
+  if (dpr > 2) {
+    const density = Math.min(4, Math.ceil(dpr));
+    const unit = Math.round(260 / density);
+    canvas.style.width = `${unit * 3}px`;
+    canvas.style.height = `${unit * 5}px`;
+  }
+}
+
+function fitVoltWingCanvas() {
+  const stage = document.body;
+  // Keep the logical dimensions stable across window resizes. Pocket maps
+  // the transformed canvas bounds back to those client coordinates.
+  const fit = () => {
+    const factor = Math.min(stage.clientWidth / canvas.clientWidth, stage.clientHeight / canvas.clientHeight);
+    canvas.style.transform = `translate(-50%, -50%) scale(${factor})`;
+  };
+  fit();
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(fit);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }
+  window.addEventListener("resize", fit);
+  return () => window.removeEventListener("resize", fit);
+}
+
+function measurePocketUploads(canvas, runtime) {
+  const context = globalThis.CanvasRenderingContext2D?.prototype;
+  const original = context?.putImageData;
+  const maxSamples = 600;
+  const idleGapMs = 250;
+  const uploads = [];
+  const intervals = [];
+  const inputLatency = [];
+  let previous;
+  let inputAt;
+  let active = true;
+  let disposed = false;
+  let skippedGaps = 0;
+  let lastGpuFrames = 0;
+  let gpuBackend = null;
+  let gpuDrawList = null;
+  let lastDrawPath = null;
+  let rafId = 0;
+
+  function add(samples, value) {
+    if (samples.length === maxSamples) samples.shift();
+    samples.push(value);
+  }
+
+  function p95(values) {
+    if (!values.length) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    return Math.round(sorted[Math.ceil(sorted.length * 0.95) - 1] * 1000) / 1000;
+  }
+
+  function resetWindow() {
+    previous = undefined;
+    inputAt = undefined;
+  }
+
+  function recordPresent(start, end, durationMs) {
+    add(uploads, Number.isFinite(durationMs) && durationMs >= 0 ? durationMs : Math.max(0, end - start));
+    const interval = previous === undefined ? undefined : start - previous;
+    if (interval !== undefined) {
+      if (interval <= idleGapMs) add(intervals, interval);
+      else skippedGaps++;
+    }
+    if (inputAt !== undefined) {
+      if (start - inputAt <= idleGapMs) add(inputLatency, Math.max(0, end - inputAt));
+      inputAt = undefined;
+    }
+    previous = start;
+  }
+
+  function isDrawListActive(backend) {
+    if (backend === "canvas2d") return false;
+    if (!runtime.renderWorker && runtime.host && !runtime.host.gpuDrawListRenderer) return false;
+    return true;
+  }
+
+  function syncGpuSnapshot(stats) {
+    if (!stats || typeof stats !== "object") return;
+    if (stats.gpuBackend) gpuBackend = stats.gpuBackend;
+    if (!isDrawListActive(gpuBackend)) {
+      gpuDrawList = null;
+    } else if (Object.hasOwn(stats, "gpuDrawList")) {
+      gpuDrawList = stats.gpuDrawList ?? null;
+    }
+    if (Object.hasOwn(stats, "lastDrawPath")) lastDrawPath = stats.lastDrawPath;
+  }
+
+  function pollGpuOnce() {
+    if (disposed || !active || document.hidden) return;
+    const presenter = runtime.presenter;
+    const drawList = runtime.gpuDrawListRenderer;
+    const backend = presenter?.backend ?? (runtime.context ? "canvas2d" : gpuBackend);
+    if (backend) gpuBackend = backend;
+    const drawListActive = isDrawListActive(backend);
+    const drawStats = drawListActive && drawList?.getStats ? drawList.getStats() : null;
+    gpuDrawList = drawListActive ? (drawStats ?? gpuDrawList) : null;
+    if (runtime.host && Object.hasOwn(runtime.host, "lastDrawPath")) {
+      lastDrawPath = runtime.host.lastDrawPath ?? null;
+    }
+    if (backend !== "webgpu" && backend !== "webgl2") return;
+    const presenterStats = presenter?.getStats ? presenter.getStats() : presenter?.stats?.() ?? null;
+    const dlCounters = drawStats?.stats ?? drawStats;
+    const hasDrawCounters = dlCounters &&
+      (typeof dlCounters.gpuFrames === "number" || typeof dlCounters.fallbackFrames === "number");
+    const totalFrames = hasDrawCounters
+      ? (dlCounters.gpuFrames || 0) + (dlCounters.fallbackFrames || 0)
+      : (presenterStats?.presentCount ?? presenterStats?.frames ?? 0);
+    if (totalFrames <= lastGpuFrames) return;
+    lastGpuFrames = totalFrames;
+    const now = performance.now();
+    const durationMs = dlCounters?.lastFrameMs ?? dlCounters?.lastUploadMs ??
+      presenterStats?.uploadMs?.last ?? presenterStats?.lastUploadMs ?? 0;
+    recordPresent(now, now, durationMs);
+  }
+
+  function sampleGpuFrame() {
+    if (disposed) return;
+    rafId = requestAnimationFrame(sampleGpuFrame);
+    pollGpuOnce();
+  }
+
+  function recordInput(event) {
+    if (!active || document.hidden || (event.type === "pointermove" && event.buttons === 0 && event.pointerType !== "touch")) return;
+    const now = performance.now();
+    const timestamp = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+    inputAt = inputAt === undefined ? timestamp : Math.min(inputAt, timestamp);
+  }
+
+  function putImageData(...args) {
+    if (this.canvas !== canvas || !active || document.hidden) return original.apply(this, args);
+    gpuBackend = "canvas2d";
+    gpuDrawList = null;
+    const start = performance.now();
+    const result = original.apply(this, args);
+    const end = performance.now();
+    recordPresent(start, end, end - start);
+    return result;
+  }
+
+  if (context && original) context.putImageData = putImageData;
+  if (typeof requestAnimationFrame === "function") rafId = requestAnimationFrame(sampleGpuFrame);
+  const pointerEvents = ["pointerdown", "pointermove", "pointerup"];
+  for (const name of pointerEvents) canvas.addEventListener(name, recordInput, { capture: true, passive: true });
+  window.addEventListener("keydown", recordInput, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", resetWindow);
+  globalThis.voltWingPocketPerf = {
+    async runtimeStats() {
+      pollGpuOnce();
+      const stats = await runtime.stats();
+      syncGpuSnapshot(stats);
+      return stats;
+    },
+    redrawLastFrame() {
+      if (runtime.gpuDrawListRenderer?.redrawLastFrame?.()) return true;
+      return Boolean(runtime.presenter?.redraw?.());
+    },
+    read: () => {
+      pollGpuOnce();
+      return {
+        uploadP95Ms: p95(uploads),
+        frameIntervalP95Ms: p95(intervals),
+        inputToUploadP95Ms: p95(inputLatency),
+        samples: { uploads: uploads.length, frames: intervals.length, inputs: inputLatency.length },
+        idleGapMs,
+        skippedGaps,
+        gpuBackend,
+        gpuDrawList,
+        lastDrawPath,
+        viewport: { width: canvas.width, height: canvas.height, dpr: window.devicePixelRatio },
+      };
+    },
+    setActive(value) {
+      active = value === true;
+      resetWindow();
+    },
+    reset() {
+      uploads.length = intervals.length = inputLatency.length = 0;
+      skippedGaps = 0;
+      resetWindow();
+    },
+  };
+  return () => {
+    disposed = true;
+    if (rafId && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
+    if (context && original && context.putImageData === putImageData) context.putImageData = original;
+    for (const name of pointerEvents) canvas.removeEventListener(name, recordInput, true);
+    window.removeEventListener("keydown", recordInput, true);
+    document.removeEventListener("visibilitychange", resetWindow);
+  };
+}
+try {
+  const config = await (await fetch("./pocket.config.json")).json();
+  const shell = config.appId === "cn.lovappen.pocketfun";
+  const gameId = "cn.lovappen.warofcyberspace";
+  const wingId = "cn.lovappen.voltwing";
+  const arenaId = "cn.lovappen.arena";
+  const arena2dId = "cn.lovappen.arena2d";
+  const standaloneGames = {
+    "cn.lovappen.metaroom": { title: "Meta 调校室", storageKey: "metaroom.progress.v1" },
+    "cn.lovappen.posegacha": { title: "Pose 扭蛋机", storageKey: "posegacha.progress.v1" },
+    "cn.lovappen.foreplaywheel": { title: "升温轮盘", storageKey: "foreplaywheel.state.v1" },
+    "cn.lovappen.ncj": { title: "经典模式控制", storageKey: "ncj.control.state.v1" },
+    "cn.lovappen.jump": { title: "元力跳一跳", storageKey: "pocketfun.game.jump.save.v1" },
+    "cn.lovappen.toyc": { title: "音乐律动 · ToyC", storageKey: "toyc.rhythm.progress.v1" },
+    "cn.lovappen.parkour": { title: "极限跑酷", storageKey: "parkour.records.v1" },
+    "cn.lovappen.story": { title: "星契 · 互动剧情", storageKey: "story.progress.v1" },
+    "cn.lovappen.supplydepot": { title: "元力补给站 · 训练营", storageKey: "supplydepot.training.v1" },
+  };
+  const standaloneGame = Object.hasOwn(standaloneGames, config.appId) ? standaloneGames[config.appId] : null;
+  const isWing = config.appId === wingId;
+  if (isWing) document.documentElement.classList.add("volt-wing");
+  const allowedGame = id => id === gameId || id === wingId || id === arenaId || id === arena2dId || Object.hasOwn(standaloneGames, id);
+  if (shell) {
+    const arenaHost = globalThis.arenaHost;
+    const arenaUrl = new URL("../" + arenaId + "/", location.href);
+    let arenaFrame;
+    function openArena() {
+      if (arenaFrame) return;
+      const dialog = document.createElement("dialog");
+      dialog.id = "pocketfun-arena-dialog";
+      dialog.setAttribute("aria-label", "3D 互动场");
+      const frame = document.createElement("iframe");
+      frame.id = "pocketfun-arena-frame";
+      frame.title = "3D 互动场";
+      frame.referrerPolicy = "no-referrer";
+      const lifetime = new AbortController();
+      const listeners = new Set();
+      let revoked = false;
+      let authorized = false;
+      let authorizationVersion = 0;
+      let running = false;
+      let unsubscribe;
+      let unsubscribeDevice;
+      const hostDevice = arenaHost.device;
+      const hostWaves = arenaHost.waves;
+      const waveGrants = new Map();
+      const waveCursors = new Map();
+      let waveHandle = 0;
+      let waveListVersion = 0;
+      function stopDevice() {
+        if (!running) return;
+        hostDevice.send({ kind: "stop" });
+        running = false;
+      }
+      const revoke = () => {
+        if (revoked) return;
+        revoked = true;
+        ++authorizationVersion;
+        authorized = false;
+        waveGrants.clear();
+        waveCursors.clear();
+        try { stopDevice(); } catch {}
+        try { unsubscribeDevice?.(); } catch {}
+        unsubscribeDevice = undefined;
+        for (const listener of listeners) {
+          try { listener(); } catch {}
+        }
+        listeners.clear();
+      };
+      const close = () => {
+        if (arenaFrame?.frame !== frame) return;
+        revoke();
+        lifetime.abort();
+        try { unsubscribe?.(); } catch {}
+        arenaFrame = undefined;
+        dialog.close();
+        dialog.remove();
+        canvas.focus();
+      };
+      const device = typeof hostDevice?.send === "function" && typeof hostDevice.subscribe === "function" ? Object.freeze({
+        send(command) {
+          if (!authorized || revoked) throw new Error("Arena device session unavailable");
+          if (command?.kind === "stop") {
+            hostDevice.send({ kind: "stop" });
+            running = false;
+            return;
+          }
+          const { rotation, telescopic, vibration } = command?.levels ?? {};
+          const inRange = (value, low) => Number.isInteger(value) && value >= low && value <= 100;
+          if (command?.kind !== "levels" || !inRange(rotation, -100) ||
+              !inRange(telescopic, 0) || !inRange(vibration, 0)) throw new Error("Invalid Arena device command");
+          running ||= rotation !== 0 || telescopic !== 0 || vibration !== 0;
+          hostDevice.send({ kind: "levels", levels: { rotation, telescopic, vibration } });
+        },
+        subscribe(listener) {
+          if (!authorized || revoked || unsubscribeDevice) return () => {};
+          let active = true;
+          const detach = hostDevice.subscribe(snapshot => {
+            if (!active || !authorized || revoked) return;
+            const { connected, authorized: deviceAuthorized, working, controlMode, positionId, linerId, skillId } = snapshot ?? {};
+            const { rotation, telescopic, vibration } = snapshot?.levels ?? {};
+            const level = (value, low) => Number.isFinite(value) ? Math.min(100, Math.max(low, Math.round(value))) : 0;
+            running ||= working === true && connected === true && deviceAuthorized === true;
+            listener({
+              connected: connected === true, authorized: deviceAuthorized === true, working: working === true,
+              levels: { rotation: level(rotation, -100), telescopic: level(telescopic, 0), vibration: level(vibration, 0) },
+              controlMode: ["position", "realtime", "player"].includes(controlMode) ? controlMode : undefined,
+              positionId: Number.isInteger(positionId) ? positionId : undefined,
+              linerId: Number.isInteger(linerId) ? linerId : undefined,
+              skillId: Number.isInteger(skillId) || (typeof skillId === "string" && /^[1-6]$/.test(skillId)) ? skillId : undefined,
+            });
+          });
+          const dispose = () => {
+            if (!active) return;
+            active = false;
+            unsubscribeDevice = undefined;
+            detach?.();
+          };
+          if (revoked || !authorized) dispose();
+          else unsubscribeDevice = dispose;
+          return dispose;
+        },
+      }) : undefined;
+      async function readWaves(matches, read) {
+        const version = authorizationVersion;
+        const active = () => matches() && authorized && !revoked && authorizationVersion === version;
+        if (!active()) throw new Error("Arena wave session unavailable");
+        let timer;
+        try {
+          const result = await Promise.race([
+            read(),
+            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Arena wave read timed out")), 8000); }),
+          ]);
+          if (!active()) throw new Error("Arena wave session unavailable");
+          return result;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      const waves = typeof hostWaves?.list === "function" && typeof hostWaves.frames === "function" ? {
+        async list(query, matches) {
+          const { source, offset } = query ?? {};
+          const cursor = waveCursors.get(source);
+          if (!["mine", "favorite", "hot", "latest"].includes(source) ||
+              (offset !== undefined && (!cursor || offset !== cursor.handle))) throw new Error("Invalid Arena wave page");
+          const version = ++waveListVersion;
+          const result = await readWaves(matches, () => hostWaves.list(offset === undefined
+            ? { source } : { source, offset: cursor.value }));
+          if (version !== waveListVersion || !Array.isArray(result?.items) || result.items.length > 512) {
+            throw new Error("Invalid Arena wave catalog");
+          }
+          const items = [];
+          const handles = new Map([...waveGrants].map(([handle, grant]) => [grant.id, handle]));
+          for (const item of result.items) {
+            if (typeof item?.id !== "string" || !item.id.length || item.id.length > 256 ||
+                typeof item.name !== "string" || !item.name.trim() || item.name.length > 256 ||
+                !Number.isSafeInteger(item.duration) || item.duration < 1 || item.duration > 86400) continue;
+            const { id, duration } = item;
+            const handle = handles.get(id) ?? "wave-" + ++waveHandle;
+            handles.set(id, handle);
+            waveGrants.delete(handle);
+            waveGrants.set(handle, { id, duration });
+            const name = /[a-z][a-z0-9+.-]*:\/\/|\b(?:data|blob|mailto):|\bwww\.|\bbearer\s+/i.test(item.name)
+              ? "元力波形" : item.name;
+            items.push({ id: handle, name, duration, featured: item.featured === true,
+              favorite: item.favorite === true, liked: item.liked === true });
+          }
+          while (waveGrants.size > 512) waveGrants.delete(waveGrants.keys().next().value);
+          if (typeof result.next === "string" && result.next.length && result.next.length <= 512 &&
+              (offset === undefined || result.next !== cursor?.value)) {
+            const handle = "page-" + ++waveHandle;
+            waveCursors.set(source, { handle, value: result.next });
+            return { items, next: handle };
+          }
+          waveCursors.delete(source);
+          return { items };
+        },
+        async frames(query, matches) {
+          const grant = waveGrants.get(query?.id);
+          if (!grant) throw new Error("Invalid Arena wave selection");
+          const result = await readWaves(matches, () => hostWaves.frames({ id: grant.id }));
+          if (!Array.isArray(result?.frames) || result.frames.length > 86401) {
+            throw new Error("Invalid Arena wave frames");
+          }
+          return { frames: result.frames.map(frame => {
+            const { second, rotation, telescopic, vibration } = frame ?? {};
+            const within = (value, low, high) => Number.isSafeInteger(value) && value >= low && value <= high;
+            if (!within(second, 0, grant.duration) || !within(rotation, -100, 100) ||
+                !within(telescopic, 0, 100) || !within(vibration, 0, 100)) throw new Error("Invalid Arena wave sample");
+            return { second, rotation, telescopic, vibration };
+          }) };
+        },
+      } : undefined;
+      arenaFrame = {
+        frame, close, device, waves,
+        async authorize(matches) {
+          if (revoked || !matches()) return false;
+          const version = ++authorizationVersion;
+          let decision = false;
+          let timer;
+          try {
+            decision = await Promise.race([
+              arenaHost.authorized(),
+              new Promise(resolve => { timer = setTimeout(() => resolve(false), 4500); }),
+            ]) === true;
+          } catch {} finally {
+            clearTimeout(timer);
+          }
+          if (version !== authorizationVersion || !matches() || revoked) return false;
+          if (!decision && authorized) revoke();
+          authorized = decision;
+          return authorized;
+        },
+        subscribe(listener) {
+          if (revoked) {
+            listener();
+            return () => {};
+          }
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        }
+      };
+      addEventListener("arena-session-ended", revoke, { signal: lifetime.signal });
+      addEventListener("pagehide", close, { once: true, signal: lifetime.signal });
+      dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+      try {
+        unsubscribe = arenaHost.subscribeSessionEnd?.(revoke);
+      } catch {
+        revoke();
+      }
+      frame.src = arenaUrl.href;
+      dialog.append(frame);
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+    Object.defineProperty(window, "pocketFunArenaConnect", { value: child => {
+      const entry = arenaFrame;
+      const matches = () => {
+        try {
+          return window.parent === window && entry && arenaFrame === entry && entry.frame.isConnected &&
+            entry.frame.contentWindow === child && child.location.origin === arenaUrl.origin &&
+            child.location.pathname === arenaUrl.pathname;
+        } catch { return false; }
+      };
+      if (!matches()) return undefined;
+      return Object.freeze({
+        authorized() { return entry.authorize(matches); },
+        ...(entry.device && {
+          device: Object.freeze({
+            send(command) { if (matches()) entry.device.send(command); },
+            subscribe(listener) { return matches() ? entry.device.subscribe(listener) : () => {}; },
+          }),
+        }),
+        ...(entry.waves && {
+          waves: Object.freeze({
+            list(query) { return entry.waves.list(query, matches); },
+            frames(query) { return entry.waves.frames(query, matches); },
+          }),
+        }),
+        close() { if (matches()) entry.close(); },
+        subscribeSessionEnd(listener) { return matches() ? entry.subscribe(listener) : () => {}; },
+      });
+    } });
+    setPermissionHandler((name, params) => {
+      if (name === "platform.apps.open" || name === "pocketfun.game.enter") {
+        return allowedGame(params?.appId);
+      }
+      if (name === "platform.screenshot") {
+        return false;
+      }
+      return true;
+    });
+    registerCapability("pocketfun.home.read", () => ({ mode: "offline", previewGuestLogin: true }));
+    registerCapability("platform.apps.open", ({appId}) => {
+      if (!allowedGame(appId)) throw new Error("Unavailable");
+      return {requestId: "web.navigation"};
+    });
+    registerCapability("pocketfun.game.enter", ({appId}) => {
+      if (!allowedGame(appId)) throw new Error("Unavailable");
+      if (appId === arenaId && window.parent === window && typeof arenaHost?.authorized === "function") {
+        openArena();
+        return null;
+      }
+      location.assign("../" + appId + "/");
+      return null;
+    });
+  } else if (config.appId === gameId || isWing) {
+    const channels = new Map();
+    const allowed = new Set(isWing ? ["battle-voice"] : ["battle-music", "battle-shot", "battle-impact", "battle-voice"]);
+    const legacyTrack = /^assets\/audio\/(1-[1-4]|takeoff|missile|destroy-[12]|clearlevel|bulletclash|arcade-(?:fire|pickup|hurt|bomb)|dialog-[a-zA-Z0-9-]+)\.mp3$/;
+    const wingTrack = /^assets\/audio\/cutin-(?:meta|freya)-(?:skill|freeze|hole)\.mp3$/;
+    const allowsAsset = asset => typeof asset === "string" && (isWing ? wingTrack : legacyTrack).test(asset);
+    const reportAudio = (state, error) => {
+      document.documentElement.dataset.audioState = state;
+      if (error) document.documentElement.dataset.audioError = error.code || error.name || "Error";
+      else delete document.documentElement.dataset.audioError;
+    };
+    const progressKeys = new Set(["warofcyberspace.offline-progress.v1", "warofcyberspace.arcade-progress.v1"]);
+    setPermissionHandler((name, params) => {
+      if (name === "platform.storage.get" || name === "platform.storage.set") {
+        return !isWing && progressKeys.has(params?.key);
+      }
+      const admitted = allowed.has(params?.channel) &&
+        (name === "media.audio.stop" ||
+          (name === "media.audio.play" && allowsAsset(params.asset)));
+      if (name === "media.audio.play") reportAudio(admitted ? "permission-granted" : "permission-denied");
+      return admitted;
+    });
+    let audioContext;
+    let audioReady;
+    // Safari grants playback to individual media elements. Keep the same
+    // elements for music and voice after starting a silent clip on a gesture.
+    const silentWav = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==";
+    const streamChannels = new Map([["battle-voice", new Audio()]]);
+    if (!isWing) streamChannels.set("battle-music", new Audio());
+    const primedStreams = new Set();
+    const AudioContextClass = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    const effectAssets = /\/(takeoff|missile|destroy-[12]|clearlevel|bulletclash|arcade-(?:fire|pickup|hurt|bomb))\.mp3$/;
+    const effectBuffers = new Map();
+    function unlockAudio(event) {
+      if (!event.isTrusted || document.hidden) return;
+      if (AudioContextClass) {
+        try {
+          audioContext ??= new AudioContextClass();
+          if (audioContext.state !== "running") {
+            // Gesture dispatch reaches the guest asynchronously.
+            audioReady = audioContext.resume().catch(error => reportAudio("unlock-failed", error));
+          }
+        } catch (error) {
+          reportAudio("unlock-failed", error);
+        }
+      }
+      for (const [name, element] of streamChannels) {
+        if (!channels.has(name) && !primedStreams.has(name)) {
+          primedStreams.add(name);
+          element.src = silentWav;
+          void element.play().catch(error => {
+            if (!channels.has(name) && error.name !== "AbortError") primedStreams.delete(name);
+          });
+        }
+      }
+    }
+    for (const event of ["pointerdown", "pointerup", "touchend", "keydown", "click"]) {
+      window.addEventListener(event, unlockAudio, { capture: true, passive: true });
+    }
+    function stop(channel) {
+      const current = channels.get(channel);
+      channels.delete(channel);
+      current?.controller.abort();
+      current?.element?.pause();
+      if (current?.element) {
+        current.element.removeAttribute("src");
+        current.element.load();
+      }
+      current?.source?.stop();
+      current?.source?.disconnect();
+      current?.gain?.disconnect();
+      return null;
+    }
+    async function startEffect(channel, entry, asset, volume, loop = false) {
+      const context = audioContext;
+      if (context?.state !== "running") await audioReady;
+      if (channels.get(channel) !== entry || document.hidden) return;
+      if (context?.state !== "running") throw Object.assign(new Error("Audio is suspended"), { code: "audio_locked" });
+      let buffer = effectBuffers.get(asset);
+      if (!buffer) {
+        reportAudio("fetching");
+        const response = await fetch("./" + asset, { signal: entry.controller.signal });
+        if (!response.ok) throw Object.assign(new Error("Audio asset missing"), { code: "audio_asset_missing" });
+        reportAudio("decoding");
+        buffer = await context.decodeAudioData(await response.arrayBuffer());
+        if (channels.get(channel) !== entry || document.hidden) return;
+        if (effectAssets.test(asset)) effectBuffers.set(asset, buffer);
+      }
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = buffer;
+      source.loop = loop;
+      gain.gain.value = volume;
+      source.connect(gain);
+      gain.connect(context.destination);
+      entry.source = source;
+      entry.gain = gain;
+      source.onended = () => {
+        if (channels.get(channel) === entry) channels.delete(channel);
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start();
+      reportAudio("playing");
+    }
+    registerCapability("media.audio.stop", ({channel}) => stop(channel));
+    registerCapability("media.audio.play", async ({channel, asset, volume, loop}, {signal} = {}) => {
+      reportAudio("invoked");
+      if (document.hidden || !allowed.has(channel) || !allowsAsset(asset) || signal?.aborted) {
+        throw new Error("Unavailable");
+      }
+      if (!audioContext && !primedStreams.size) {
+        const error = Object.assign(new Error("Tap the game to enable audio"), { code: "audio_locked" });
+        reportAudio("failed", error);
+        throw error;
+      }
+      stop(channel);
+      const level = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 0.5;
+      const element = streamChannels.get(channel);
+      const entry = { controller: new AbortController(), element };
+      channels.set(channel, entry);
+      const abort = () => { if (channels.get(channel) === entry) stop(channel); };
+      signal?.addEventListener("abort", abort, { once: true });
+      try {
+        if (element) {
+          element.preload = "auto";
+          element.src = "./" + asset;
+          element.volume = level;
+          element.loop = channel === "battle-music" && loop === true;
+          element.onended = () => { if (channels.get(channel) === entry) channels.delete(channel); };
+          reportAudio("waiting-stream");
+          try {
+            await element.play();
+            if (channels.get(channel) === entry) reportAudio("playing");
+          } catch (error) {
+            if (channels.get(channel) !== entry) return null;
+            if (error.name !== "NotAllowedError") throw error;
+            element.pause();
+            element.removeAttribute("src");
+            element.load();
+            await startEffect(channel, entry, asset, level, element.loop);
+          }
+        } else {
+          await startEffect(channel, entry, asset, level);
+        }
+      } catch (error) {
+        if (channels.get(channel) !== entry) return null;
+        reportAudio("failed", error);
+        stop(channel);
+        throw error;
+      } finally {
+        signal?.removeEventListener("abort", abort);
+      }
+      return null;
+    });
+    const silence = () => { for (const channel of channels.keys()) stop(channel); };
+    addEventListener("pagehide", silence);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) silence(); });
+  } else if (standaloneGame) {
+    setPermissionHandler((name, params) =>
+      (name === "platform.storage.get" || name === "platform.storage.set") &&
+      params?.key === standaloneGame.storageKey
+    );
+  } else {
+    setPermissionHandler(() => false);
+  }
+  document.title = shell ? "PocketFun" : isWing ? "霆翼 · VOLT WING" : standaloneGame ? standaloneGame.title : "赛博之战";
+  if (isWing && config.renderWorker !== true) prepareVoltWingSurface();
+  const runtime = new PocketWebRuntime({
+    canvas, config, engineUrl: config.enginePath,
+    qjbcUrl: config.qjbcUrl, pakUrl: config.pakUrl, gameInput: !shell,
+    ...(isWing ? { maxDevicePixelRatio: 4 } : {}),
+  });
+  if (isWing) {
+    // Keep logical dimensions tied to unscaled CSS layout size across CSS transform scaling.
+    runtime.width = () => Math.max(1, Math.floor(canvas.clientWidth || canvas.width || 1));
+    runtime.height = () => Math.max(1, Math.floor(canvas.clientHeight || canvas.height || 1));
+  }
+  const stopMeasurement = isWing && new URLSearchParams(location.search).has("perf")
+    ? measurePocketUploads(canvas, runtime) : undefined;
+  const stopFitting = isWing ? fitVoltWingCanvas() : undefined;
+  try {
+    await runtime.mount();
+  } catch (error) {
+    stopFitting?.();
+    stopMeasurement?.();
+    throw error;
+  }
+  document.documentElement.dataset.ready = "true";
+  addEventListener("pagehide", event => {
+    stopFitting?.();
+    stopMeasurement?.();
+    if (event.persisted) runtime.hide();
+    else runtime.dispose();
+  });
+  addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+} catch {
+  document.body.textContent = "加载失败，请刷新后重试。";
+}
+</script>
+</html>

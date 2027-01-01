@@ -1,0 +1,338 @@
+{
+  "id": "character-summon",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 4 个界面状态，执行 4 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/995914edf58c-53170867822-web-character_summon_catalog.png",
+        "character_summon_angel_profile": "media/character-summon/995914edf58c-53170867822-web-character_summon_angel_profile.png",
+        "character_summon_owned_filter": "media/character-summon/995914edf58c-53170867822-web-character_summon_owned_filter.png",
+        "character_summon_activation_modal": "media/character-summon/995914edf58c-53170867822-web-character_summon_activation_modal.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_angel_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_owned_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1020,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_activation_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1078,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 4 个界面状态，执行 4 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/fd020c01e341-53113190790-web-character_summon_catalog.png",
+        "character_summon_angel_profile": "media/character-summon/fd020c01e341-53113190790-web-character_summon_angel_profile.png",
+        "character_summon_owned_filter": "media/character-summon/fd020c01e341-53113190790-web-character_summon_owned_filter.png",
+        "character_summon_activation_modal": "media/character-summon/fd020c01e341-53113190790-web-character_summon_activation_modal.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_angel_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_owned_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1020,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_activation_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1078,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 4 个界面状态，执行 4 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/fd020c01e341-53107285712-web-character_summon_catalog.png",
+        "character_summon_angel_profile": "media/character-summon/fd020c01e341-53107285712-web-character_summon_angel_profile.png",
+        "character_summon_owned_filter": "media/character-summon/fd020c01e341-53107285712-web-character_summon_owned_filter.png",
+        "character_summon_activation_modal": "media/character-summon/fd020c01e341-53107285712-web-character_summon_activation_modal.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_angel_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_owned_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1020,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_activation_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1078,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 4 个界面状态，执行 4 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/fd020c01e341-53104223983-web-character_summon_catalog.png",
+        "character_summon_angel_profile": "media/character-summon/fd020c01e341-53104223983-web-character_summon_angel_profile.png",
+        "character_summon_owned_filter": "media/character-summon/fd020c01e341-53104223983-web-character_summon_owned_filter.png",
+        "character_summon_activation_modal": "media/character-summon/fd020c01e341-53104223983-web-character_summon_activation_modal.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_angel_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_owned_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1020,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_activation_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1078,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 4 个界面状态，执行 4 次交互，错误数 0。",
+      "frames": {
+        "character_summon_catalog": "media/character-summon/fd020c01e341-53098787344-web-character_summon_catalog.png",
+        "character_summon_angel_profile": "media/character-summon/fd020c01e341-53098787344-web-character_summon_angel_profile.png",
+        "character_summon_owned_filter": "media/character-summon/fd020c01e341-53098787344-web-character_summon_owned_filter.png",
+        "character_summon_activation_modal": "media/character-summon/fd020c01e341-53098787344-web-character_summon_activation_modal.png"
+      },
+      "sceneAudits": {
+        "character_summon_catalog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_angel_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1047,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_owned_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1020,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "character_summon_activation_modal": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1078,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "character_summon_catalog": "元梦天使 · 角色召唤图鉴（自动探索 390×844）",
+    "character_summon_angel_profile": "元梦天使 · 角色详情与档案面板（自动探索 390×844）",
+    "character_summon_owned_filter": "元梦天使 · 已拥有角色筛选态（自动探索 390×844）",
+    "character_summon_activation_modal": "元梦天使 · 角色激活确认弹窗（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 4,
+    "actionsExecuted": 4,
+    "captureCount": 4,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 4,
+      "passedScenes": 4,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

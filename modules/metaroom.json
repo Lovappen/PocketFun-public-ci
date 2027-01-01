@@ -1,0 +1,430 @@
+{
+  "id": "metaroom",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 7 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/metaroom/995914edf58c-53170867822-web-entry.png",
+        "gameplay": "media/metaroom/995914edf58c-53170867822-web-gameplay.png",
+        "control_panel": "media/metaroom/995914edf58c-53170867822-web-control_panel.png",
+        "device_selection": "media/metaroom/995914edf58c-53170867822-web-device_selection.png",
+        "memory_gallery": "media/metaroom/995914edf58c-53170867822-web-memory_gallery.png",
+        "share_card": "media/metaroom/995914edf58c-53170867822-web-share_card.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 48,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 51,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "control_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 146,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "device_selection": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 244,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "memory_gallery": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 110,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "share_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 7 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/metaroom/fd020c01e341-53113190790-web-entry.png",
+        "gameplay": "media/metaroom/fd020c01e341-53113190790-web-gameplay.png",
+        "control_panel": "media/metaroom/fd020c01e341-53113190790-web-control_panel.png",
+        "device_selection": "media/metaroom/fd020c01e341-53113190790-web-device_selection.png",
+        "memory_gallery": "media/metaroom/fd020c01e341-53113190790-web-memory_gallery.png",
+        "share_card": "media/metaroom/fd020c01e341-53113190790-web-share_card.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 48,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 51,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "control_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 146,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "device_selection": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 244,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "memory_gallery": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 110,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "share_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 7 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/metaroom/fd020c01e341-53107285712-web-entry.png",
+        "gameplay": "media/metaroom/fd020c01e341-53107285712-web-gameplay.png",
+        "control_panel": "media/metaroom/fd020c01e341-53107285712-web-control_panel.png",
+        "device_selection": "media/metaroom/fd020c01e341-53107285712-web-device_selection.png",
+        "memory_gallery": "media/metaroom/fd020c01e341-53107285712-web-memory_gallery.png",
+        "share_card": "media/metaroom/fd020c01e341-53107285712-web-share_card.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 48,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 51,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "control_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 146,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "device_selection": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 244,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "memory_gallery": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 110,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "share_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 7 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/metaroom/fd020c01e341-53104223983-web-entry.png",
+        "gameplay": "media/metaroom/fd020c01e341-53104223983-web-gameplay.png",
+        "control_panel": "media/metaroom/fd020c01e341-53104223983-web-control_panel.png",
+        "device_selection": "media/metaroom/fd020c01e341-53104223983-web-device_selection.png",
+        "memory_gallery": "media/metaroom/fd020c01e341-53104223983-web-memory_gallery.png",
+        "share_card": "media/metaroom/fd020c01e341-53104223983-web-share_card.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 48,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 51,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "control_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 146,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "device_selection": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 244,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "memory_gallery": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 110,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "share_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/metaroom/fd020c01e341-53098787344-web-entry.png",
+        "control_panel": "media/metaroom/fd020c01e341-53098787344-web-control_panel.png",
+        "device_selection": "media/metaroom/fd020c01e341-53098787344-web-device_selection.png",
+        "memory_gallery": "media/metaroom/fd020c01e341-53098787344-web-memory_gallery.png",
+        "share_card": "media/metaroom/fd020c01e341-53098787344-web-share_card.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 48,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "control_panel": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 146,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "device_selection": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 244,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "memory_gallery": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 110,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "share_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "entry": "Meta 调校室 · 元力补完计划（主界面）",
+    "gameplay": "Meta 调校室 · 序章互动推进",
+    "control_panel": "Meta 调校室 · 自动/律动/手动调校面板",
+    "share_card": "Meta 调校室 · 补完成果结算与分享页",
+    "memory_gallery": "Meta 调校室 · 记忆图文回顾面板",
+    "device_selection": "Meta 调校室 · 硬件设备选择面板"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 6,
+    "actionsExecuted": 7,
+    "captureCount": 6,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 6,
+      "passedScenes": 6,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

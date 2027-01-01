@@ -1,0 +1,389 @@
+{
+  "id": "interactive-story",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/interactive-story/995914edf58c-53170867822-web-entry.png",
+        "gameplay": "media/interactive-story/995914edf58c-53170867822-web-gameplay.png",
+        "chapter_rewind": "media/interactive-story/995914edf58c-53170867822-web-chapter_rewind.png",
+        "branch_choice": "media/interactive-story/995914edf58c-53170867822-web-branch_choice.png",
+        "ending": "media/interactive-story/995914edf58c-53170867822-web-ending.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 126,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "chapter_rewind": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 173,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "branch_choice": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 155,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ending": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 120,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/interactive-story/fd020c01e341-53113190790-web-entry.png",
+        "gameplay": "media/interactive-story/fd020c01e341-53113190790-web-gameplay.png",
+        "chapter_rewind": "media/interactive-story/fd020c01e341-53113190790-web-chapter_rewind.png",
+        "branch_choice": "media/interactive-story/fd020c01e341-53113190790-web-branch_choice.png",
+        "ending": "media/interactive-story/fd020c01e341-53113190790-web-ending.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 126,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "chapter_rewind": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 173,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "branch_choice": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 155,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ending": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 120,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/interactive-story/fd020c01e341-53107285712-web-entry.png",
+        "gameplay": "media/interactive-story/fd020c01e341-53107285712-web-gameplay.png",
+        "chapter_rewind": "media/interactive-story/fd020c01e341-53107285712-web-chapter_rewind.png",
+        "branch_choice": "media/interactive-story/fd020c01e341-53107285712-web-branch_choice.png",
+        "ending": "media/interactive-story/fd020c01e341-53107285712-web-ending.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 126,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "chapter_rewind": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 173,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "branch_choice": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 155,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ending": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 120,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/interactive-story/fd020c01e341-53104223983-web-entry.png",
+        "gameplay": "media/interactive-story/fd020c01e341-53104223983-web-gameplay.png",
+        "chapter_rewind": "media/interactive-story/fd020c01e341-53104223983-web-chapter_rewind.png",
+        "branch_choice": "media/interactive-story/fd020c01e341-53104223983-web-branch_choice.png",
+        "ending": "media/interactive-story/fd020c01e341-53104223983-web-ending.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 126,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "chapter_rewind": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 173,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "branch_choice": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 155,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ending": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 120,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "entry": "media/interactive-story/fd020c01e341-53098787344-web-entry.png",
+        "gameplay": "media/interactive-story/fd020c01e341-53098787344-web-gameplay.png",
+        "chapter_rewind": "media/interactive-story/fd020c01e341-53098787344-web-chapter_rewind.png",
+        "branch_choice": "media/interactive-story/fd020c01e341-53098787344-web-branch_choice.png",
+        "ending": "media/interactive-story/fd020c01e341-53098787344-web-ending.png"
+      },
+      "sceneAudits": {
+        "entry": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 59,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "gameplay": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 126,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "chapter_rewind": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 173,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "branch_choice": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 155,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ending": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 120,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "entry": "星契 · 互动剧情与互动视频（主界面）",
+    "gameplay": "星契 · 互动剧场正文与实时波形联动态",
+    "chapter_rewind": "星契 · 章节回溯树状节点抽屉",
+    "branch_choice": "星契 · 关键剧情分支抉择浮层",
+    "ending": "星契 · 故事结局与解锁成就页"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 5,
+    "actionsExecuted": 10,
+    "captureCount": 5,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 5,
+      "passedScenes": 5,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

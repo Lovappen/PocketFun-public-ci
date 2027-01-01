@@ -1,0 +1,389 @@
+{
+  "id": "tab-universe",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "universe_offline": "media/tab-universe/995914edf58c-53170867822-web-universe_offline.png",
+        "universe_fullscreen_gesture": "media/tab-universe/995914edf58c-53170867822-web-universe_fullscreen_gesture.png",
+        "universe_ai_entry_card": "media/tab-universe/995914edf58c-53170867822-web-universe_ai_entry_card.png",
+        "universe_game_catalog_scrolled": "media/tab-universe/995914edf58c-53170867822-web-universe_game_catalog_scrolled.png",
+        "universe_category_filter": "media/tab-universe/995914edf58c-53170867822-web-universe_category_filter.png"
+      },
+      "sceneAudits": {
+        "universe_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_fullscreen_gesture": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 929,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_ai_entry_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 896,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_game_catalog_scrolled": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_category_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 820,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "universe_offline": "media/tab-universe/fd020c01e341-53113190790-web-universe_offline.png",
+        "universe_fullscreen_gesture": "media/tab-universe/fd020c01e341-53113190790-web-universe_fullscreen_gesture.png",
+        "universe_ai_entry_card": "media/tab-universe/fd020c01e341-53113190790-web-universe_ai_entry_card.png",
+        "universe_game_catalog_scrolled": "media/tab-universe/fd020c01e341-53113190790-web-universe_game_catalog_scrolled.png",
+        "universe_category_filter": "media/tab-universe/fd020c01e341-53113190790-web-universe_category_filter.png"
+      },
+      "sceneAudits": {
+        "universe_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_fullscreen_gesture": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 929,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_ai_entry_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 896,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_game_catalog_scrolled": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_category_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 820,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "universe_offline": "media/tab-universe/fd020c01e341-53107285712-web-universe_offline.png",
+        "universe_fullscreen_gesture": "media/tab-universe/fd020c01e341-53107285712-web-universe_fullscreen_gesture.png",
+        "universe_ai_entry_card": "media/tab-universe/fd020c01e341-53107285712-web-universe_ai_entry_card.png",
+        "universe_game_catalog_scrolled": "media/tab-universe/fd020c01e341-53107285712-web-universe_game_catalog_scrolled.png",
+        "universe_category_filter": "media/tab-universe/fd020c01e341-53107285712-web-universe_category_filter.png"
+      },
+      "sceneAudits": {
+        "universe_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_fullscreen_gesture": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 929,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_ai_entry_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 896,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_game_catalog_scrolled": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_category_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 820,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "universe_offline": "media/tab-universe/fd020c01e341-53104223983-web-universe_offline.png",
+        "universe_fullscreen_gesture": "media/tab-universe/fd020c01e341-53104223983-web-universe_fullscreen_gesture.png",
+        "universe_ai_entry_card": "media/tab-universe/fd020c01e341-53104223983-web-universe_ai_entry_card.png",
+        "universe_game_catalog_scrolled": "media/tab-universe/fd020c01e341-53104223983-web-universe_game_catalog_scrolled.png",
+        "universe_category_filter": "media/tab-universe/fd020c01e341-53104223983-web-universe_category_filter.png"
+      },
+      "sceneAudits": {
+        "universe_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_fullscreen_gesture": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 929,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_ai_entry_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 896,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_game_catalog_scrolled": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_category_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 820,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "universe_offline": "media/tab-universe/fd020c01e341-53098787344-web-universe_offline.png",
+        "universe_fullscreen_gesture": "media/tab-universe/fd020c01e341-53098787344-web-universe_fullscreen_gesture.png",
+        "universe_ai_entry_card": "media/tab-universe/fd020c01e341-53098787344-web-universe_ai_entry_card.png",
+        "universe_game_catalog_scrolled": "media/tab-universe/fd020c01e341-53098787344-web-universe_game_catalog_scrolled.png",
+        "universe_category_filter": "media/tab-universe/fd020c01e341-53098787344-web-universe_category_filter.png"
+      },
+      "sceneAudits": {
+        "universe_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_fullscreen_gesture": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 929,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_ai_entry_card": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 896,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_game_catalog_scrolled": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 885,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "universe_category_filter": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 820,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "universe_offline": "宇宙 Tab（自动探索 390×844）",
+    "universe_game_catalog_scrolled": "宇宙 Tab · 独立游戏列表滚动展开态（自动探索 390×844）",
+    "universe_category_filter": "宇宙 Tab · 独立游戏分类筛选态（自动探索 390×844）",
+    "universe_fullscreen_gesture": "宇宙 Tab · 全屏手势互动模式（自动探索 390×844）",
+    "universe_ai_entry_card": "宇宙 Tab · AI 伴侣入口卡聚焦态（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 5,
+    "actionsExecuted": 5,
+    "captureCount": 5,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 5,
+      "passedScenes": 5,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

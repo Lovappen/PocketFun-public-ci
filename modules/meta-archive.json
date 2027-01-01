@@ -1,0 +1,389 @@
+{
+  "id": "meta-archive",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "meta_archive_achievements": "media/meta-archive/995914edf58c-53170867822-web-meta_archive_achievements.png",
+        "meta_archive_memory_detail": "media/meta-archive/995914edf58c-53170867822-web-meta_archive_memory_detail.png",
+        "meta_archive_tsd_logs": "media/meta-archive/995914edf58c-53170867822-web-meta_archive_tsd_logs.png",
+        "meta_archive_empty_history": "media/meta-archive/995914edf58c-53170867822-web-meta_archive_empty_history.png",
+        "meta_archive_history": "media/meta-archive/995914edf58c-53170867822-web-meta_archive_history.png"
+      },
+      "sceneAudits": {
+        "meta_archive_achievements": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1097,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_memory_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1129,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_tsd_logs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 962,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_empty_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 956,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 991,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "meta_archive_achievements": "media/meta-archive/fd020c01e341-53113190790-web-meta_archive_achievements.png",
+        "meta_archive_memory_detail": "media/meta-archive/fd020c01e341-53113190790-web-meta_archive_memory_detail.png",
+        "meta_archive_tsd_logs": "media/meta-archive/fd020c01e341-53113190790-web-meta_archive_tsd_logs.png",
+        "meta_archive_empty_history": "media/meta-archive/fd020c01e341-53113190790-web-meta_archive_empty_history.png",
+        "meta_archive_history": "media/meta-archive/fd020c01e341-53113190790-web-meta_archive_history.png"
+      },
+      "sceneAudits": {
+        "meta_archive_achievements": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1097,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_memory_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1129,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_tsd_logs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 962,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_empty_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 956,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 991,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "meta_archive_achievements": "media/meta-archive/fd020c01e341-53107285712-web-meta_archive_achievements.png",
+        "meta_archive_memory_detail": "media/meta-archive/fd020c01e341-53107285712-web-meta_archive_memory_detail.png",
+        "meta_archive_tsd_logs": "media/meta-archive/fd020c01e341-53107285712-web-meta_archive_tsd_logs.png",
+        "meta_archive_empty_history": "media/meta-archive/fd020c01e341-53107285712-web-meta_archive_empty_history.png",
+        "meta_archive_history": "media/meta-archive/fd020c01e341-53107285712-web-meta_archive_history.png"
+      },
+      "sceneAudits": {
+        "meta_archive_achievements": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1097,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_memory_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1129,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_tsd_logs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 962,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_empty_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 956,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 991,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "meta_archive_achievements": "media/meta-archive/fd020c01e341-53104223983-web-meta_archive_achievements.png",
+        "meta_archive_memory_detail": "media/meta-archive/fd020c01e341-53104223983-web-meta_archive_memory_detail.png",
+        "meta_archive_tsd_logs": "media/meta-archive/fd020c01e341-53104223983-web-meta_archive_tsd_logs.png",
+        "meta_archive_empty_history": "media/meta-archive/fd020c01e341-53104223983-web-meta_archive_empty_history.png",
+        "meta_archive_history": "media/meta-archive/fd020c01e341-53104223983-web-meta_archive_history.png"
+      },
+      "sceneAudits": {
+        "meta_archive_achievements": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1097,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_memory_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1129,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_tsd_logs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 962,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_empty_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 959,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 994,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "meta_archive_achievements": "media/meta-archive/fd020c01e341-53098787344-web-meta_archive_achievements.png",
+        "meta_archive_memory_detail": "media/meta-archive/fd020c01e341-53098787344-web-meta_archive_memory_detail.png",
+        "meta_archive_tsd_logs": "media/meta-archive/fd020c01e341-53098787344-web-meta_archive_tsd_logs.png",
+        "meta_archive_history": "media/meta-archive/fd020c01e341-53098787344-web-meta_archive_history.png",
+        "meta_archive_empty_history": "media/meta-archive/fd020c01e341-53098787344-web-meta_archive_empty_history.png"
+      },
+      "sceneAudits": {
+        "meta_archive_achievements": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1097,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_memory_detail": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1129,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_tsd_logs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 962,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 956,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "meta_archive_empty_history": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 956,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "meta_archive_achievements": "元力档案 · 成就与记忆图鉴（自动探索 390×844）",
+    "meta_archive_history": "元力档案 · 设备连接历史（自动探索 390×844）",
+    "meta_archive_tsd_logs": "元力档案 · TSD 时序采集与诊断日志（自动探索 390×844）",
+    "meta_archive_empty_history": "元力档案 · 空设备连接历史缺省态（自动探索 390×844）",
+    "meta_archive_memory_detail": "元力档案 · 成就与记忆详情弹窗（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 5,
+    "actionsExecuted": 5,
+    "captureCount": 5,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 5,
+      "passedScenes": 5,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

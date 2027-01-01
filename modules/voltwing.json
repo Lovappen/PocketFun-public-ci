@@ -1,0 +1,440 @@
+{
+  "id": "voltwing",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "hangar": "media/voltwing/995914edf58c-53170867822-web-hangar.png",
+        "pilot_select": "media/voltwing/995914edf58c-53170867822-web-pilot_select.png",
+        "radio": "media/voltwing/995914edf58c-53170867822-web-radio.png",
+        "battle": "media/voltwing/995914edf58c-53170867822-web-battle.png",
+        "pause": "media/voltwing/995914edf58c-53170867822-web-pause.png",
+        "result": "media/voltwing/995914edf58c-53170867822-web-result.png"
+      },
+      "sceneAudits": {
+        "hangar": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pilot_select": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "radio": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 34,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "battle": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 93,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pause": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 47,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "result": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 45,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "hangar": "media/voltwing/fd020c01e341-53113190790-web-hangar.png",
+        "pilot_select": "media/voltwing/fd020c01e341-53113190790-web-pilot_select.png",
+        "radio": "media/voltwing/fd020c01e341-53113190790-web-radio.png",
+        "battle": "media/voltwing/fd020c01e341-53113190790-web-battle.png",
+        "pause": "media/voltwing/fd020c01e341-53113190790-web-pause.png",
+        "result": "media/voltwing/fd020c01e341-53113190790-web-result.png"
+      },
+      "sceneAudits": {
+        "hangar": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pilot_select": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "radio": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 34,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "battle": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 93,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pause": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 47,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "result": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 45,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "hangar": "media/voltwing/fd020c01e341-53107285712-web-hangar.png",
+        "pilot_select": "media/voltwing/fd020c01e341-53107285712-web-pilot_select.png",
+        "radio": "media/voltwing/fd020c01e341-53107285712-web-radio.png",
+        "battle": "media/voltwing/fd020c01e341-53107285712-web-battle.png",
+        "pause": "media/voltwing/fd020c01e341-53107285712-web-pause.png",
+        "result": "media/voltwing/fd020c01e341-53107285712-web-result.png"
+      },
+      "sceneAudits": {
+        "hangar": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pilot_select": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "radio": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 34,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "battle": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 93,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pause": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 47,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "result": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 45,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "hangar": "media/voltwing/fd020c01e341-53104223983-web-hangar.png",
+        "pilot_select": "media/voltwing/fd020c01e341-53104223983-web-pilot_select.png",
+        "radio": "media/voltwing/fd020c01e341-53104223983-web-radio.png",
+        "battle": "media/voltwing/fd020c01e341-53104223983-web-battle.png",
+        "pause": "media/voltwing/fd020c01e341-53104223983-web-pause.png",
+        "result": "media/voltwing/fd020c01e341-53104223983-web-result.png"
+      },
+      "sceneAudits": {
+        "hangar": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pilot_select": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "radio": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 34,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "battle": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 92,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pause": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 53,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "result": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 51,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 6 个界面状态，执行 6 次交互，错误数 0。",
+      "frames": {
+        "hangar": "media/voltwing/fd020c01e341-53098787344-web-hangar.png",
+        "pilot_select": "media/voltwing/fd020c01e341-53098787344-web-pilot_select.png",
+        "radio": "media/voltwing/fd020c01e341-53098787344-web-radio.png",
+        "battle": "media/voltwing/fd020c01e341-53098787344-web-battle.png",
+        "pause": "media/voltwing/fd020c01e341-53098787344-web-pause.png",
+        "result": "media/voltwing/fd020c01e341-53098787344-web-result.png"
+      },
+      "sceneAudits": {
+        "hangar": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pilot_select": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 89,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "radio": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 34,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "battle": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 93,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "pause": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 47,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "result": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 45,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "hangar": "霆翼 · 出击与机库主界面",
+    "battle": "霆翼 · STAGE 01 实时弹幕战斗",
+    "pilot_select": "霆翼 · 机师切换与机体预览态",
+    "radio": "霆翼 · 战术电台通讯界面",
+    "pause": "霆翼 · 战斗暂停浮层",
+    "result": "霆翼 · 关卡结算与评分页"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 6,
+    "actionsExecuted": 6,
+    "captureCount": 6,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 6,
+      "passedScenes": 6,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

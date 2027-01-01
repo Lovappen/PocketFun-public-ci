@@ -1,0 +1,542 @@
+{
+  "id": "ai-chat",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 8 个界面状态，执行 8 次交互，错误数 0。",
+      "frames": {
+        "ai_chat_characters": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_characters.png",
+        "ai_chat_streaming_room": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_streaming_room.png",
+        "ai_chat_model_select_dialog": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_model_select_dialog.png",
+        "ai_chat_memory_list": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_memory_list.png",
+        "ai_chat_memory_edit": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_memory_edit.png",
+        "ai_chat_story_list": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_story_list.png",
+        "ai_chat_intimacy_profile": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_intimacy_profile.png",
+        "ai_chat_wallpaper_preview": "media/ai-chat/995914edf58c-53170867822-web-ai_chat_wallpaper_preview.png"
+      },
+      "sceneAudits": {
+        "ai_chat_characters": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1042,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_streaming_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_model_select_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 999,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 942,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_edit": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 906,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_story_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 902,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_intimacy_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 966,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_wallpaper_preview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 878,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 8 个界面状态，执行 8 次交互，错误数 0。",
+      "frames": {
+        "ai_chat_characters": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_characters.png",
+        "ai_chat_streaming_room": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_streaming_room.png",
+        "ai_chat_model_select_dialog": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_model_select_dialog.png",
+        "ai_chat_memory_list": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_memory_list.png",
+        "ai_chat_memory_edit": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_memory_edit.png",
+        "ai_chat_story_list": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_story_list.png",
+        "ai_chat_intimacy_profile": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_intimacy_profile.png",
+        "ai_chat_wallpaper_preview": "media/ai-chat/fd020c01e341-53113190790-web-ai_chat_wallpaper_preview.png"
+      },
+      "sceneAudits": {
+        "ai_chat_characters": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1042,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_streaming_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_model_select_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 999,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 942,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_edit": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 906,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_story_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 902,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_intimacy_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 966,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_wallpaper_preview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 878,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 8 个界面状态，执行 8 次交互，错误数 0。",
+      "frames": {
+        "ai_chat_characters": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_characters.png",
+        "ai_chat_streaming_room": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_streaming_room.png",
+        "ai_chat_model_select_dialog": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_model_select_dialog.png",
+        "ai_chat_memory_list": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_memory_list.png",
+        "ai_chat_memory_edit": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_memory_edit.png",
+        "ai_chat_story_list": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_story_list.png",
+        "ai_chat_intimacy_profile": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_intimacy_profile.png",
+        "ai_chat_wallpaper_preview": "media/ai-chat/fd020c01e341-53107285712-web-ai_chat_wallpaper_preview.png"
+      },
+      "sceneAudits": {
+        "ai_chat_characters": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1042,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_streaming_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_model_select_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 999,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 942,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_edit": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 906,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_story_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 902,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_intimacy_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 966,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_wallpaper_preview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 878,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 8 个界面状态，执行 8 次交互，错误数 0。",
+      "frames": {
+        "ai_chat_characters": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_characters.png",
+        "ai_chat_streaming_room": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_streaming_room.png",
+        "ai_chat_model_select_dialog": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_model_select_dialog.png",
+        "ai_chat_memory_list": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_memory_list.png",
+        "ai_chat_memory_edit": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_memory_edit.png",
+        "ai_chat_story_list": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_story_list.png",
+        "ai_chat_intimacy_profile": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_intimacy_profile.png",
+        "ai_chat_wallpaper_preview": "media/ai-chat/fd020c01e341-53104223983-web-ai_chat_wallpaper_preview.png"
+      },
+      "sceneAudits": {
+        "ai_chat_characters": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1042,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_streaming_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_model_select_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 999,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 942,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_edit": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 906,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_story_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 902,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_intimacy_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 966,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_wallpaper_preview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 878,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 8 个界面状态，执行 8 次交互，错误数 0。",
+      "frames": {
+        "ai_chat_characters": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_characters.png",
+        "ai_chat_streaming_room": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_streaming_room.png",
+        "ai_chat_model_select_dialog": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_model_select_dialog.png",
+        "ai_chat_memory_list": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_memory_list.png",
+        "ai_chat_memory_edit": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_memory_edit.png",
+        "ai_chat_story_list": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_story_list.png",
+        "ai_chat_intimacy_profile": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_intimacy_profile.png",
+        "ai_chat_wallpaper_preview": "media/ai-chat/fd020c01e341-53098787344-web-ai_chat_wallpaper_preview.png"
+      },
+      "sceneAudits": {
+        "ai_chat_characters": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1042,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_streaming_room": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 941,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_model_select_dialog": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 999,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 946,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_memory_edit": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 906,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_story_list": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 902,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_intimacy_profile": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 966,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "ai_chat_wallpaper_preview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 878,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "ai_chat_characters": "AI 陪伴 · 角色列表与记忆库（自动探索 390×844）",
+    "ai_chat_streaming_room": "AI 陪伴 · 流式对话主界面（自动探索 390×844）",
+    "ai_chat_memory_list": "AI 陪伴 · 角色记忆库列表（自动探索 390×844）",
+    "ai_chat_story_list": "AI 陪伴 · 开放剧情列表与详情页（自动探索 390×844）",
+    "ai_chat_intimacy_profile": "AI 陪伴 · 亲密度等级与角色档案页（自动探索 390×844）",
+    "ai_chat_wallpaper_preview": "AI 陪伴 · 聊天壁纸预览与切换页（自动探索 390×844）",
+    "ai_chat_model_select_dialog": "AI 陪伴 · 模型与人设切换弹窗（自动探索 390×844）",
+    "ai_chat_memory_edit": "AI 陪伴 · 新增与编辑角色记忆（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 8,
+    "actionsExecuted": 8,
+    "captureCount": 8,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 8,
+      "passedScenes": 8,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

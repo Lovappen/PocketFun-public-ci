@@ -1,0 +1,389 @@
+{
+  "id": "intelligence-agency",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "intelligence_feed": "media/intelligence-agency/995914edf58c-53170867822-web-intelligence_feed.png",
+        "intelligence_channel_tabs": "media/intelligence-agency/995914edf58c-53170867822-web-intelligence_channel_tabs.png",
+        "intelligence_article_webview": "media/intelligence-agency/995914edf58c-53170867822-web-intelligence_article_webview.png",
+        "intelligence_video_player": "media/intelligence-agency/995914edf58c-53170867822-web-intelligence_video_player.png",
+        "intelligence_favorites": "media/intelligence-agency/995914edf58c-53170867822-web-intelligence_favorites.png"
+      },
+      "sceneAudits": {
+        "intelligence_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 981,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_channel_tabs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1002,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_article_webview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 960,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_video_player": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 953,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_favorites": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 948,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "intelligence_feed": "media/intelligence-agency/fd020c01e341-53113190790-web-intelligence_feed.png",
+        "intelligence_channel_tabs": "media/intelligence-agency/fd020c01e341-53113190790-web-intelligence_channel_tabs.png",
+        "intelligence_article_webview": "media/intelligence-agency/fd020c01e341-53113190790-web-intelligence_article_webview.png",
+        "intelligence_video_player": "media/intelligence-agency/fd020c01e341-53113190790-web-intelligence_video_player.png",
+        "intelligence_favorites": "media/intelligence-agency/fd020c01e341-53113190790-web-intelligence_favorites.png"
+      },
+      "sceneAudits": {
+        "intelligence_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 981,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_channel_tabs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1002,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_article_webview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 960,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_video_player": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 953,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_favorites": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 948,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "intelligence_feed": "media/intelligence-agency/fd020c01e341-53107285712-web-intelligence_feed.png",
+        "intelligence_channel_tabs": "media/intelligence-agency/fd020c01e341-53107285712-web-intelligence_channel_tabs.png",
+        "intelligence_article_webview": "media/intelligence-agency/fd020c01e341-53107285712-web-intelligence_article_webview.png",
+        "intelligence_video_player": "media/intelligence-agency/fd020c01e341-53107285712-web-intelligence_video_player.png",
+        "intelligence_favorites": "media/intelligence-agency/fd020c01e341-53107285712-web-intelligence_favorites.png"
+      },
+      "sceneAudits": {
+        "intelligence_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 981,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_channel_tabs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1002,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_article_webview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 960,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_video_player": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 953,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_favorites": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 948,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "intelligence_feed": "media/intelligence-agency/fd020c01e341-53104223983-web-intelligence_feed.png",
+        "intelligence_channel_tabs": "media/intelligence-agency/fd020c01e341-53104223983-web-intelligence_channel_tabs.png",
+        "intelligence_article_webview": "media/intelligence-agency/fd020c01e341-53104223983-web-intelligence_article_webview.png",
+        "intelligence_video_player": "media/intelligence-agency/fd020c01e341-53104223983-web-intelligence_video_player.png",
+        "intelligence_favorites": "media/intelligence-agency/fd020c01e341-53104223983-web-intelligence_favorites.png"
+      },
+      "sceneAudits": {
+        "intelligence_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 981,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_channel_tabs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1002,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_article_webview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 960,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_video_player": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 953,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_favorites": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 948,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 5 个界面状态，执行 5 次交互，错误数 0。",
+      "frames": {
+        "intelligence_feed": "media/intelligence-agency/fd020c01e341-53098787344-web-intelligence_feed.png",
+        "intelligence_channel_tabs": "media/intelligence-agency/fd020c01e341-53098787344-web-intelligence_channel_tabs.png",
+        "intelligence_article_webview": "media/intelligence-agency/fd020c01e341-53098787344-web-intelligence_article_webview.png",
+        "intelligence_video_player": "media/intelligence-agency/fd020c01e341-53098787344-web-intelligence_video_player.png",
+        "intelligence_favorites": "media/intelligence-agency/fd020c01e341-53098787344-web-intelligence_favorites.png"
+      },
+      "sceneAudits": {
+        "intelligence_feed": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 981,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_channel_tabs": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1002,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_article_webview": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 960,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_video_player": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 953,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "intelligence_favorites": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 948,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "intelligence_feed": "元力情报局 · 资讯流（自动探索 390×844）",
+    "intelligence_channel_tabs": "元力情报局 · 频道分类切换态（自动探索 390×844）",
+    "intelligence_article_webview": "元力情报局 · 图文攻略安全 WebView 详情（自动探索 390×844）",
+    "intelligence_favorites": "元力情报局 · 我的情报收藏列表（自动探索 390×844）",
+    "intelligence_video_player": "元力情报局 · 内嵌攻略视频播放器（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 5,
+    "actionsExecuted": 5,
+    "captureCount": 5,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 5,
+      "passedScenes": 5,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}

@@ -1,0 +1,644 @@
+{
+  "id": "tab-profile",
+  "snapshots": [
+    {
+      "id": "web-explore-995914ed-53170867822",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（995914ed · Run 53170867822）",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T17:12:58Z",
+      "summary": "GitHub Actions 自动探索采集 10 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/995914edf58c-53170867822-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/995914edf58c-53170867822-web-profile_mine_center.png",
+        "profile_edit_info": "media/tab-profile/995914edf58c-53170867822-web-profile_edit_info.png",
+        "profile_device_slots": "media/tab-profile/995914edf58c-53170867822-web-profile_device_slots.png",
+        "profile_mine_ota": "media/tab-profile/995914edf58c-53170867822-web-profile_mine_ota.png",
+        "profile_compliance_flow": "media/tab-profile/995914edf58c-53170867822-web-profile_compliance_flow.png",
+        "profile_feedback_export": "media/tab-profile/995914edf58c-53170867822-web-profile_feedback_export.png",
+        "profile_debug_bench": "media/tab-profile/995914edf58c-53170867822-web-profile_debug_bench.png",
+        "profile_settings_view": "media/tab-profile/995914edf58c-53170867822-web-profile_settings_view.png",
+        "profile_about_us": "media/tab-profile/995914edf58c-53170867822-web-profile_about_us.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 882,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_center": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_edit_info": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_device_slots": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 957,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_ota": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1043,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_compliance_flow": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_feedback_export": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1025,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_debug_bench": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 997,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_settings_view": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1041,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_about_us": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1149,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53113190790",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53113190790）",
+      "commit": "fd020c01e341",
+      "runId": "53113190790",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T08:33:12Z",
+      "summary": "GitHub Actions 自动探索采集 10 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/fd020c01e341-53113190790-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/fd020c01e341-53113190790-web-profile_mine_center.png",
+        "profile_edit_info": "media/tab-profile/fd020c01e341-53113190790-web-profile_edit_info.png",
+        "profile_device_slots": "media/tab-profile/fd020c01e341-53113190790-web-profile_device_slots.png",
+        "profile_mine_ota": "media/tab-profile/fd020c01e341-53113190790-web-profile_mine_ota.png",
+        "profile_compliance_flow": "media/tab-profile/fd020c01e341-53113190790-web-profile_compliance_flow.png",
+        "profile_feedback_export": "media/tab-profile/fd020c01e341-53113190790-web-profile_feedback_export.png",
+        "profile_debug_bench": "media/tab-profile/fd020c01e341-53113190790-web-profile_debug_bench.png",
+        "profile_settings_view": "media/tab-profile/fd020c01e341-53113190790-web-profile_settings_view.png",
+        "profile_about_us": "media/tab-profile/fd020c01e341-53113190790-web-profile_about_us.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 882,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_center": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_edit_info": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_device_slots": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 957,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_ota": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1043,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_compliance_flow": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_feedback_export": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1025,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_debug_bench": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 997,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_settings_view": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1041,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_about_us": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1149,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53107285712",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53107285712）",
+      "commit": "fd020c01e341",
+      "runId": "53107285712",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:36:33Z",
+      "summary": "GitHub Actions 自动探索采集 10 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/fd020c01e341-53107285712-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/fd020c01e341-53107285712-web-profile_mine_center.png",
+        "profile_edit_info": "media/tab-profile/fd020c01e341-53107285712-web-profile_edit_info.png",
+        "profile_device_slots": "media/tab-profile/fd020c01e341-53107285712-web-profile_device_slots.png",
+        "profile_mine_ota": "media/tab-profile/fd020c01e341-53107285712-web-profile_mine_ota.png",
+        "profile_compliance_flow": "media/tab-profile/fd020c01e341-53107285712-web-profile_compliance_flow.png",
+        "profile_feedback_export": "media/tab-profile/fd020c01e341-53107285712-web-profile_feedback_export.png",
+        "profile_debug_bench": "media/tab-profile/fd020c01e341-53107285712-web-profile_debug_bench.png",
+        "profile_settings_view": "media/tab-profile/fd020c01e341-53107285712-web-profile_settings_view.png",
+        "profile_about_us": "media/tab-profile/fd020c01e341-53107285712-web-profile_about_us.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 882,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_center": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_edit_info": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_device_slots": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 957,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_ota": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1043,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_compliance_flow": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_feedback_export": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1025,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_debug_bench": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 997,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_settings_view": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1041,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_about_us": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1149,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53104223983",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53104223983）",
+      "commit": "fd020c01e341",
+      "runId": "53104223983",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T07:06:35Z",
+      "summary": "GitHub Actions 自动探索采集 10 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/fd020c01e341-53104223983-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/fd020c01e341-53104223983-web-profile_mine_center.png",
+        "profile_edit_info": "media/tab-profile/fd020c01e341-53104223983-web-profile_edit_info.png",
+        "profile_device_slots": "media/tab-profile/fd020c01e341-53104223983-web-profile_device_slots.png",
+        "profile_mine_ota": "media/tab-profile/fd020c01e341-53104223983-web-profile_mine_ota.png",
+        "profile_compliance_flow": "media/tab-profile/fd020c01e341-53104223983-web-profile_compliance_flow.png",
+        "profile_feedback_export": "media/tab-profile/fd020c01e341-53104223983-web-profile_feedback_export.png",
+        "profile_debug_bench": "media/tab-profile/fd020c01e341-53104223983-web-profile_debug_bench.png",
+        "profile_settings_view": "media/tab-profile/fd020c01e341-53104223983-web-profile_settings_view.png",
+        "profile_about_us": "media/tab-profile/fd020c01e341-53104223983-web-profile_about_us.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 882,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_center": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_edit_info": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_device_slots": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 957,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_ota": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1043,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_compliance_flow": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_feedback_export": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1025,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_debug_bench": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 997,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_settings_view": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1041,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_about_us": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1149,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    },
+    {
+      "id": "web-explore-fd020c01-53098787344",
+      "platform": "web",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)",
+      "label": "Web 自动探索全界面（fd020c01 · Run 53098787344）",
+      "commit": "fd020c01e341",
+      "runId": "53098787344",
+      "host": "Web · Chromium (390×844)",
+      "capturedAt": "2027-01-01T06:14:43Z",
+      "summary": "GitHub Actions 自动探索采集 10 个界面状态，执行 10 次交互，错误数 0。",
+      "frames": {
+        "profile_offline": "media/tab-profile/fd020c01e341-53098787344-web-profile_offline.png",
+        "profile_mine_center": "media/tab-profile/fd020c01e341-53098787344-web-profile_mine_center.png",
+        "profile_edit_info": "media/tab-profile/fd020c01e341-53098787344-web-profile_edit_info.png",
+        "profile_device_slots": "media/tab-profile/fd020c01e341-53098787344-web-profile_device_slots.png",
+        "profile_mine_ota": "media/tab-profile/fd020c01e341-53098787344-web-profile_mine_ota.png",
+        "profile_compliance_flow": "media/tab-profile/fd020c01e341-53098787344-web-profile_compliance_flow.png",
+        "profile_feedback_export": "media/tab-profile/fd020c01e341-53098787344-web-profile_feedback_export.png",
+        "profile_debug_bench": "media/tab-profile/fd020c01e341-53098787344-web-profile_debug_bench.png",
+        "profile_settings_view": "media/tab-profile/fd020c01e341-53098787344-web-profile_settings_view.png",
+        "profile_about_us": "media/tab-profile/fd020c01e341-53098787344-web-profile_about_us.png"
+      },
+      "sceneAudits": {
+        "profile_offline": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 882,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_center": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_edit_info": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_device_slots": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 957,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_mine_ota": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1043,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_compliance_flow": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1040,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_feedback_export": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1025,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_debug_bench": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 997,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_settings_view": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1041,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        },
+        "profile_about_us": {
+          "passed": true,
+          "issueCount": 0,
+          "painted": true,
+          "dirtyCount": 0,
+          "nodeCount": 1149,
+          "edgeBleedDetected": false,
+          "narrowViewportSafe": true
+        }
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "platform": "web",
+      "name": "Web",
+      "status": "ready",
+      "statusLabel": "已采集",
+      "latestSnapshotId": "web-explore-995914ed-53170867822",
+      "commit": "995914edf58c",
+      "runId": "53170867822",
+      "renderer": "Pocket Web WASM",
+      "gpuAccelerated": false,
+      "environment": "GitHub Runner · Chromium (390×844)"
+    }
+  ],
+  "latestCommit": "995914edf58c",
+  "latestRunId": "53170867822",
+  "updatedAt": "2027-01-01T17:12:58Z",
+  "defaultLeft": "web-explore-fd020c01-53113190790",
+  "defaultRight": "web-explore-995914ed-53170867822",
+  "sceneLabels": {
+    "profile_offline": "我的 Tab（自动探索 390×844）",
+    "profile_mine_center": "我的 · 硬件与资料中心（自动探索 390×844）",
+    "profile_mine_ota": "我的 · 固件 OTA 升级页（自动探索 390×844）",
+    "profile_settings_view": "我的 · 通用与账号隐私设置（自动探索 390×844）",
+    "profile_edit_info": "我的 · 个人资料编辑页（自动探索 390×844）",
+    "profile_device_slots": "我的 · 设备槽位管理页（自动探索 390×844）",
+    "profile_compliance_flow": "我的 · U0–U4 隐私合规状态机（自动探索 390×844）",
+    "profile_feedback_export": "我的 · 脱敏诊断包与反馈导出（自动探索 390×844）",
+    "profile_debug_bench": "我的 · 硬件与 Intiface 调试台（自动探索 390×844）",
+    "profile_about_us": "我的 · 关于我们与版本信息页（自动探索 390×844）"
+  },
+  "exploration": {
+    "engine": "pocketfun-web-explorer",
+    "commit": "995914edf58c",
+    "runId": "53170867822",
+    "exploredAt": "2027-01-01T17:12:58Z",
+    "viewports": [
+      "390x844"
+    ],
+    "statesVisited": 10,
+    "actionsExecuted": 10,
+    "captureCount": 10,
+    "totalBundleCaptures": 187,
+    "errorCount": 0,
+    "qaSummary": {
+      "totalScenes": 10,
+      "passedScenes": 10,
+      "failedScenes": 0,
+      "edgeBleedCount": 0,
+      "dirtyTextCount": 0,
+      "narrowOverflowCount": 0,
+      "qaPassRate": 100
+    }
+  }
+}
