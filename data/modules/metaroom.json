@@ -8,7 +8,7 @@
   "hasUi": true,
   "status": "ready_for_qa",
   "progress": 90,
-  "summary": "T4-1（PR #370 -> 28c94d32）补齐虚拟空间全子页与设备选择态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 5/5 状态（含 P1 device_selection），QA 审计 5/5 通过（0 错误）。",
+  "summary": "T4-1（PR #370 -> 28c94d32）补齐虚拟空间全子页与设备选择态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 6/6 状态（含 P1 device_selection），QA 审计 6/6 通过（0 错误）。",
   "description": "对应原版 Meta 调校室 / 元力补完计划玩法，包含角色实时互动（live）、记忆回放（memo）、设备能力映射与解锁成就。",
   "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
   "latestRunId": "53098787344",
@@ -68,7 +68,7 @@
       "title": "T4-1 页面对齐与设备选择 P1 状态实图采集验收",
       "status": "passed",
       "scope": "T4 Parity / Visual",
-      "evidence": "PR #370（28c94d32）合入 T4-1 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 5/5 状态（含 device_selection），QA 审计 5/5 通过且 0 错误。"
+      "evidence": "PR #370（28c94d32）合入 T4-1 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 6/6 状态（含 device_selection），QA 审计 6/6 通过且 0 错误。"
     }
   ],
   "blockers": [

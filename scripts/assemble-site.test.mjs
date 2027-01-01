@@ -14,6 +14,8 @@ import {
   reconcileArenaSnapshots,
 } from "./assemble-site.mjs";
 import { formatQaStepSummary } from "./write-qa-summary.mjs";
+import { tmpdir } from "node:os";
+import { validateLivePagesDataGate } from "./validate-dashboard.mjs";
 import { assertPngStageNotBlank, inspectPngStageDetail } from "./png-stage-check.mjs";
 import {
   assertPlatformMetricsPresent,
@@ -1052,4 +1054,94 @@ test("sync-arena-compare dynamically resolves Web runner environment from workfl
     runnerLabel: resolveRunnerLabelFromJobs(jobsMac26, "web"),
   });
   assert.equal(snapMac26.environment, "GitHub macos-26 · Chromium SwiftShader");
+});
+
+test("validateLivePagesDataGate rejects intra-module duplicate SHA-256 screenshots and missing live captures", () => {
+  const tmpSite = fs.mkdtempSync(path.join(tmpdir(), "pf-live-gate-"));
+  try {
+    fs.mkdirSync(path.join(tmpSite, "data/modules"), { recursive: true });
+    fs.mkdirSync(path.join(tmpSite, "media/power-rank"), { recursive: true });
+    const imgA = makeSyntheticRgbaPng(40, 40, (x, y) => [x * 5, y * 5, 120, 255]);
+    const imgB = makeSyntheticRgbaPng(40, 40, (x, y) => [200 - x * 3, y * 4, 80, 255]);
+    fs.writeFileSync(path.join(tmpSite, "media/power-rank/state-a.png"), imgA);
+    fs.writeFileSync(path.join(tmpSite, "media/power-rank/state-a-dup.png"), imgA);
+    fs.writeFileSync(path.join(tmpSite, "media/power-rank/state-b.png"), imgB);
+
+    const registry = { modules: [{ id: "power-rank", hasUi: true }] };
+    const overview = { pageStateSummary: { capturedStates: 2, requiredStates: 2 } };
+
+    // 1. Duplicate SHA-256 across different stateKeys -> must throw
+    fs.writeFileSync(
+      path.join(tmpSite, "data/modules/power-rank.json"),
+      JSON.stringify({
+        id: "power-rank",
+        pageStateInventory: {
+          missingP0Count: 0,
+          readinessGrade: "A",
+          pages: [
+            {
+              pageId: "rank",
+              states: [
+                { stateKey: "power_rank_privacy_settings", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
+                { stateKey: "power_rank_weekly_history", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-a-dup.png" },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    assert.throws(
+      () => validateLivePagesDataGate(tmpSite, registry, overview),
+      /Intra-module duplicate screenshots detected/,
+    );
+
+    // 2. Claimed currentlyCaptured=true but liveCaptured=false -> must throw
+    fs.writeFileSync(
+      path.join(tmpSite, "data/modules/power-rank.json"),
+      JSON.stringify({
+        id: "power-rank",
+        pageStateInventory: {
+          missingP0Count: 1,
+          readinessGrade: "C",
+          pages: [
+            {
+              pageId: "rank",
+              states: [
+                { stateKey: "power_rank_privacy_settings", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
+                { stateKey: "power_rank_weekly_history", currentlyCaptured: true, liveCaptured: false, image: null },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    assert.throws(
+      () => validateLivePagesDataGate(tmpSite, registry, overview),
+      /Inventory\/pages-data alignment mismatch/,
+    );
+
+    // 3. Distinct images & 0 missing P0 -> passes
+    fs.writeFileSync(
+      path.join(tmpSite, "data/modules/power-rank.json"),
+      JSON.stringify({
+        id: "power-rank",
+        pageStateInventory: {
+          missingP0Count: 0,
+          readinessGrade: "A",
+          pages: [
+            {
+              pageId: "rank",
+              states: [
+                { stateKey: "power_rank_privacy_settings", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-a.png" },
+                { stateKey: "power_rank_weekly_history", currentlyCaptured: true, liveCaptured: true, image: "media/power-rank/state-b.png" },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    assert.doesNotThrow(() => validateLivePagesDataGate(tmpSite, registry, overview));
+  } finally {
+    fs.rmSync(tmpSite, { recursive: true, force: true });
+  }
 });

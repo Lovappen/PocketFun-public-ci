@@ -202,7 +202,7 @@ jobs:
             --repo-root "$GITHUB_WORKSPACE" \
             --pages-data "$data_dir" \
             --out "$site_check"
-          node scripts/validate-dashboard.mjs --site "$site_check"
+          node scripts/validate-dashboard.mjs --site "$site_check" --check-pages-data
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             node scripts/write-qa-summary.mjs --site "$site_check" >> "$GITHUB_STEP_SUMMARY"
           fi

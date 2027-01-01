@@ -14,6 +14,7 @@
  */
 
 import { ARENA_ACTION_MANIFEST, ARENA_SCENE_COMPARISON, arenaActions, arenaSceneComparison } from "../dashboard/shared/arena-actions.js";
+import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { assertPngStageNotBlank } from "./png-stage-check.mjs";
@@ -308,14 +309,77 @@ function validatePageStateInventory(siteRoot, registry) {
 }
 
 function parseArgs(argv) {
-  const opts = { site: null, checkVoltwing: false };
+  const opts = { site: null, checkVoltwing: false, checkPagesData: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--site" && argv[i + 1]) opts.site = resolve(argv[++i]);
     else if (argv[i] === "--check-voltwing") opts.checkVoltwing = true;
+    else if (argv[i] === "--check-pages-data") opts.checkPagesData = true;
     else throw new Error(`Unknown argument: ${argv[i]}`);
   }
   assert(opts.site, "Pass --site <dir>");
   return opts;
+}
+
+export function validateLivePagesDataGate(siteRoot, registry, overview) {
+  const duplicateErrors = [];
+  const alignmentErrors = [];
+  const missingP0Errors = [];
+
+  for (const regEntry of registry.modules) {
+    if (!regEntry.hasUi) continue;
+    const modId = regEntry.id;
+    const modFile = join(siteRoot, "data/modules", `${modId}.json`);
+    if (!existsSync(modFile)) continue;
+    const modData = JSON.parse(readFileSync(modFile, "utf8"));
+    const psi = modData.pageStateInventory;
+    if (!psi || typeof psi !== "object") continue;
+
+    // 1. Verify every claimed currentlyCaptured state actually has a live image
+    const hashToStateKey = new Map();
+    for (const pg of psi.pages || []) {
+      for (const st of pg.states || []) {
+        if (st.currentlyCaptured && !st.liveCaptured) {
+          alignmentErrors.push(`${modId}:${st.stateKey} (currentlyCaptured=true but liveCaptured=false)`);
+        }
+        if (st.liveCaptured && typeof st.image === "string" && st.image) {
+          const imgPath = join(siteRoot, st.image);
+          if (existsSync(imgPath)) {
+            const sha = createHash("sha256").update(readFileSync(imgPath)).digest("hex");
+            if (hashToStateKey.has(sha)) {
+              duplicateErrors.push(
+                `${modId}: duplicate image SHA-256 between "${hashToStateKey.get(sha)}" and "${st.stateKey}" (${st.image})`,
+              );
+            } else {
+              hashToStateKey.set(sha, st.stateKey);
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Verify zero missing P0 states for all non-arena-3d UI modules
+    if (modId !== "arena-3d" && Number(psi.missingP0Count) > 0) {
+      missingP0Errors.push(`${modId}: missingP0Count=${psi.missingP0Count} (grade=${psi.readinessGrade})`);
+    }
+  }
+
+  assert(
+    duplicateErrors.length === 0,
+    `Intra-module duplicate screenshots detected:\n  - ${duplicateErrors.join("\n  - ")}`,
+  );
+  assert(
+    alignmentErrors.length === 0,
+    `Inventory/pages-data alignment mismatch:\n  - ${alignmentErrors.join("\n  - ")}`,
+  );
+  assert(
+    missingP0Errors.length === 0,
+    `Non-arena-3d UI modules missing P0 captures:\n  - ${missingP0Errors.join("\n  - ")}`,
+  );
+  return {
+    checkedModules: registry.modules.filter((m) => m.hasUi).length,
+    capturedStates: overview?.pageStateSummary?.capturedStates ?? null,
+    requiredStates: overview?.pageStateSummary?.requiredStates ?? null,
+  };
 }
 
 function collectRelativeFiles(rootDir) {
@@ -748,9 +812,15 @@ function main() {
 
   const invSummary = validatePageStateInventory(siteRoot, registry);
 
+  if (opts.checkPagesData) {
+    validateLivePagesDataGate(siteRoot, registry, overview);
+  }
+
   console.log(
-    `Dashboard validation passed: ${registry.modules.length} module page(s), ${checkedImages.size} verified screenshot(s), inventory ${invSummary.totalUiModules} UI modules (${invSummary.totalCurrentlyCapturedStates}/${invSummary.totalRequiredStates} states)${opts.checkVoltwing ? ", VoltWing 13-file sandbox verified" : ""}.`,
+    `Dashboard validation passed: ${registry.modules.length} module page(s), ${checkedImages.size} verified screenshot(s), inventory ${invSummary.totalUiModules} UI modules (${invSummary.totalCurrentlyCapturedStates}/${invSummary.totalRequiredStates} states)${opts.checkVoltwing ? ", VoltWing 13-file sandbox verified" : ""}${opts.checkPagesData ? ", live pages-data anti-duplicate & P0 gate verified" : ""}.`,
   );
 }
 
-main();
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main();
+}
