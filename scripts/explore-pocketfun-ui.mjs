@@ -3317,13 +3317,9 @@ async function main() {
             currentTitle: "元力探索者",
             onboardingCompleted: true,
             functions: [
-              { code: "SKIN_SHOP", status: "visible" },
-              { code: "OUTFIT", status: "visible" },
+              { functionCode: "SKIN_SHOP", functionName: "皮肤商城", accessStatus: "VISIBLE" },
+              { functionCode: "OUTFIT", functionName: "装扮换装", accessStatus: "VISIBLE" },
             ],
-            entries: {
-              SKIN_SHOP: { code: "SKIN_SHOP", status: "visible", visible: true, previewable: true },
-              OUTFIT: { code: "OUTFIT", status: "visible", visible: true, previewable: true },
-            },
           },
         };
         registerCapability("pocketfun.permissions.read", () => explorePermissionState);
