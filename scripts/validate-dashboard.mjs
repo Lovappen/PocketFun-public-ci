@@ -338,10 +338,12 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
 
     // 1. Verify every claimed captured state actually has a live image and zero intra-module SHA-256 duplicates
     const hashToStateKey = new Map();
-    const latestFrames =
-      Array.isArray(modData.snapshots) && modData.snapshots.length > 0 && modData.snapshots[0]?.frames
-        ? modData.snapshots[0].frames
+    const latestWebSnapshot =
+      modId === "arena-3d" && Array.isArray(modData.snapshots)
+        ? modData.snapshots.find((s) => s?.platform === "web" && s?.frames) || null
         : null;
+    const p0CheckSnapshot = latestWebSnapshot || (Array.isArray(modData.snapshots) ? modData.snapshots[0] : null);
+    const p0CheckFrames = p0CheckSnapshot?.frames || null;
 
     for (const pg of psi.pages || []) {
       for (const st of pg.states || []) {
@@ -363,18 +365,17 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
           }
         }
         if (
-          modId !== "arena-3d" &&
           st.priority === "p0" &&
-          latestFrames &&
-          !Object.prototype.hasOwnProperty.call(latestFrames, st.stateKey)
+          p0CheckFrames &&
+          !Object.prototype.hasOwnProperty.call(p0CheckFrames, st.stateKey)
         ) {
-          latestSnapshotP0Errors.push(`${modId}:${st.stateKey} (missing in latest snapshot ${modData.snapshots[0].id})`);
+          latestSnapshotP0Errors.push(`${modId}:${st.stateKey} (missing in latest snapshot ${p0CheckSnapshot.id})`);
         }
       }
     }
 
-    // 2. Verify zero missing P0 states for all non-arena-3d UI modules
-    if (modId !== "arena-3d" && Number(psi.missingP0Count) > 0) {
+    // 2. Verify zero missing P0 states across all UI modules (including arena-3d)
+    if (Number(psi.missingP0Count) > 0) {
       missingP0Errors.push(`${modId}: missingP0Count=${psi.missingP0Count} (grade=${psi.readinessGrade})`);
     }
   }
@@ -389,11 +390,11 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
   );
   assert(
     missingP0Errors.length === 0,
-    `Non-arena-3d UI modules missing P0 captures:\n  - ${missingP0Errors.join("\n  - ")}`,
+    `UI modules missing P0 captures:\n  - ${missingP0Errors.join("\n  - ")}`,
   );
   assert(
     latestSnapshotP0Errors.length === 0,
-    `Non-arena-3d UI modules missing P0 captures in latest snapshot:\n  - ${latestSnapshotP0Errors.join("\n  - ")}`,
+    `UI modules missing P0 captures in latest snapshot:\n  - ${latestSnapshotP0Errors.join("\n  - ")}`,
   );
   return {
     checkedModules: registry.modules.filter((m) => m.hasUi).length,

@@ -18,9 +18,11 @@ import { tmpdir } from "node:os";
 import { validateLivePagesDataGate } from "./validate-dashboard.mjs";
 import { assertPngStageNotBlank, inspectPngStageDetail } from "./png-stage-check.mjs";
 import {
+  WEB_OVERLAY_STATE_KEYS,
   assertPlatformMetricsPresent,
   assertWorkflowRunSuccess,
   buildSnapshotForPlatform,
+  groupAssetsByRun,
   resolveEnvironmentForPlatform,
   resolveRunnerLabelFromJobs,
   validatePngBuffer,
@@ -1181,4 +1183,60 @@ test("validateLivePagesDataGate rejects intra-module duplicate SHA-256 screensho
   } finally {
     fs.rmSync(tmpSite, { recursive: true, force: true });
   }
+});
+
+test("sync-arena-compare parses and attaches all 4 Web UI overlay states", () => {
+  const sha12 = "8b759e6e54f0";
+  const runId = "53166914564";
+  const assets = [
+    { id: 1, name: `${sha12}-${runId}-1-web-1.png`, created_at: "2027-01-01T16:38:48Z" },
+    { id: 2, name: `${sha12}-${runId}-1-web-2.png`, created_at: "2027-01-01T16:38:50Z" },
+    { id: 3, name: `${sha12}-${runId}-1-web-metrics.json`, created_at: "2027-01-01T16:39:00Z" },
+    ...WEB_OVERLAY_STATE_KEYS.map((key, idx) => ({
+      id: 10 + idx,
+      name: `${sha12}-${runId}-1-web-${key}.png`,
+      created_at: "2027-01-01T16:38:55Z",
+    })),
+  ];
+  const groups = groupAssetsByRun(assets);
+  const group = groups.get(runId);
+  assert.ok(group, "expected run group");
+  const overlayAssets = {};
+  for (const key of WEB_OVERLAY_STATE_KEYS) {
+    overlayAssets[key] = group.files.get(`web-${key}.png`);
+    assert.ok(overlayAssets[key], `expected grouped asset for web-${key}.png`);
+  }
+  const snapshot = buildSnapshotForPlatform({
+    platform: "web",
+    target: group,
+    metrics: { host: "web-chromium-swiftshader", fps: 8.2, renderWidth: 390, renderHeight: 444 },
+    dims: { width: 390, height: 444 },
+    png1Asset: group.files.get("web-1.png"),
+    png2Asset: group.files.get("web-2.png"),
+    overlayAssets,
+    runnerLabel: "ubuntu-24.04",
+  });
+  assert.equal(snapshot.id, "web-8b759e6e");
+  assert.match(snapshot.label, /含4浮层/);
+  for (const key of ["scene1", "scene2", ...WEB_OVERLAY_STATE_KEYS]) {
+    assert.ok(snapshot.frames[key], `expected frame ${key}`);
+  }
+});
+
+test("repository page-state-inventory and arena-3d module stay consistent across all 6 required states", () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const inventory = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/page-state-inventory.json"), "utf8"));
+  const arena3dMod = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/modules/arena-3d.json"), "utf8"));
+  const arena3dInv = inventory.modules["arena-3d"];
+  assert.ok(arena3dInv, "arena-3d entry must exist in page-state-inventory.json");
+  assert.equal(arena3dInv.uiParityStatus, "aligned");
+  assert.deepEqual(arena3dInv.parityGaps, []);
+
+  const enriched = enrichPageStateInventory(arena3dInv, arena3dMod.snapshots);
+  assert.equal(enriched.requiredStateCount, 6);
+  assert.equal(enriched.capturedStateCount, 6);
+  assert.equal(enriched.missingStateCount, 0);
+  assert.equal(enriched.missingP0Count, 0);
+  assert.equal(enriched.stateCoveragePct, 100);
+  assert.equal(enriched.liveCapturedStates.length, 6);
 });

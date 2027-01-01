@@ -7,13 +7,13 @@
   "packageId": "cn.lovappen.arena",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 94,
-  "summary": "6/6 端实图与性能指标已更新（Fixed VRAM Pool surfaceId 精准修剪 + mmap 切角回收 + linux-x64 build:web 修复 + Web 4 浮层全状态实图）。",
+  "progress": 96,
+  "summary": "里程碑 3（8b759e6e，CARBON R3 已通过，Run 53141609662 全绿）Web 6/6 必测状态（含 4 项浮层全状态实拍 Run 53169744656）与 6/6 端实图已同步；三模式触摸精度 648+162 断言、24 轮 144 次连续切角零句柄增长与热降档预算门禁已通过。",
   "description": "AngelPlayground / 3D 互动场独立 Pocket 包。共用状态机、GLB 资产、输入语义与波形面板；Web 使用 Three.js，所有非 Web 宿主使用 Pocket ThreeRT。",
-  "latestCommit": "fc4df89a17bc",
-  "latestRunId": "52779916003",
-  "updatedAt": "2026-12-30T15:29:40Z",
-  "banner": "最新已同步 fc4df89a（Web ubuntu-24.04 Run 52779916003，含 4 浮层状态实图）与 e4c4e6c5（iOS 52739353643、macOS/Android/Windows/Linux 52736449911）。",
+  "latestCommit": "8b759e6e54f0",
+  "latestRunId": "53169744656",
+  "updatedAt": "2027-01-01T17:03:23Z",
+  "banner": "已同步里程碑 3（8b759e6e，CARBON R3 通过 · Run 53141609662 全绿）Web 6/6 全状态实图（含 4 浮层 · Run 53169744656）与 6/6 端矩阵实图；待接入平台（OHOS）已标记占位。",
   "notes": "所有截图均来自合成测试角色在 GitHub-hosted Actions 隔离环境中的自动化回放，仅托管脱敏渲染画面与白名单纯数值指标，用于校验跨平台光照、材质、HUD、特效与渲染后端性能表现。",
   "sceneLabels": {
     "scene1": "初始画面 Scene 1",
@@ -23,7 +23,7 @@
     "arena3d_settings_overlay": "画质与安全设置浮层（P1）",
     "arena3d_exit_confirm": "退出互动场确认弹层（P1）"
   },
-  "defaultLeft": "web-fc4df89a",
+  "defaultLeft": "web-8b759e6e",
   "defaultRight": "ios-e4c4e6c5",
   "platforms": [
     {
@@ -31,9 +31,9 @@
       "name": "Web",
       "status": "ready",
       "statusLabel": "已采集",
-      "latestSnapshotId": "web-fc4df89a",
-      "commit": "fc4df89a17bc",
-      "runId": "52779916003",
+      "latestSnapshotId": "web-8b759e6e",
+      "commit": "8b759e6e54f0",
+      "runId": "53169744656",
       "renderer": "WebGL2",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader"
@@ -128,7 +128,7 @@
       "title": "里程碑 3 · 动态触摸网格三模式精度、切角防 OOM 与持续运行温升预算",
       "status": "in_progress",
       "scope": "全端真机 / GPU",
-      "evidence": "已实现 mmap 缓存与先释后载优化；待补移动真机帧耗 P50/P95 与温升实测。"
+      "evidence": "8b759e6e（PR #240，未合入 main）已通过 CARBON R3 审查与公开 CI（Run 53141609662 全绿、Web 6/6 全状态实拍 Run 53169744656）：三模式触摸精度 648+162 断言全过、24 轮 144 次连续切角零句柄增长与热降档预算门禁已验证；待补移动真机温升实测。"
     },
     {
       "title": "全平台 GPU 矩阵（Web / iOS Metal / macOS Metal / Android / Windows D3D11 / Linux OpenGL）",
@@ -144,11 +144,48 @@
   ],
   "snapshots": [
     {
-      "id": "web-fc4df89a",
+      "id": "web-8b759e6e",
       "platform": "web",
       "renderer": "WebGL2",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "label": "Web Chromium SwiftShader（8b759e6e · Run 53169744656 · 含4浮层）",
+      "commit": "8b759e6e54f0",
+      "runId": "53169744656",
+      "host": "Web · Chromium SwiftShader (390×444)",
+      "capturedAt": "2027-01-01T17:02:16Z",
+      "summary": "同提交（8b759e6e）Web 端（WebGL2 软件光栅）3D 互动场双帧主场景及 4 项 UI 浮层实图与白名单性能指标。",
+      "metrics": {
+        "host": "web-chromium-swiftshader",
+        "drawCalls": 19,
+        "firstFrameMs": 1848.6,
+        "fps": 6.41,
+        "frameMsP50": 166.7,
+        "frameMsP95": 200,
+        "peakMemoryMb": 17.21,
+        "rasterMs": 1.3,
+        "renderHeight": 444,
+        "renderWidth": 390,
+        "samples": 36,
+        "skinMs": 0.3,
+        "triangles": 71694,
+        "uploadMs": 0
+      },
+      "frames": {
+        "scene1": "media/arena-3d/8b759e6e54f0-53169744656-1-web-1.png",
+        "scene2": "media/arena-3d/8b759e6e54f0-53169744656-1-web-2.png",
+        "arena3d_wave_panel": "media/arena-3d/8b759e6e54f0-53169744656-1-web-arena3d_wave_panel.png",
+        "arena3d_action_selector": "media/arena-3d/8b759e6e54f0-53169744656-1-web-arena3d_action_selector.png",
+        "arena3d_settings_overlay": "media/arena-3d/8b759e6e54f0-53169744656-1-web-arena3d_settings_overlay.png",
+        "arena3d_exit_confirm": "media/arena-3d/8b759e6e54f0-53169744656-1-web-arena3d_exit_confirm.png"
+      }
+    },
+    {
+      "platform": "web",
+      "renderer": "WebGL2",
+      "gpuAccelerated": false,
+      "environment": "GitHub ubuntu-24.04 · Chromium SwiftShader",
+      "id": "web-fc4df89a",
       "label": "Web Chromium SwiftShader（fc4df89a · Run 52779916003 · 含4浮层）",
       "commit": "fc4df89a17bc",
       "runId": "52779916003",
@@ -181,11 +218,11 @@
       }
     },
     {
-      "id": "ios-e4c4e6c5",
       "platform": "ios",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
       "environment": "GitHub macos-26 · iOS Simulator (AppleParavirtGPU)",
+      "id": "ios-e4c4e6c5",
       "label": "iOS 模拟器 Metal GPU（e4c4e6c5 · Run 52739353643）",
       "commit": "e4c4e6c56fc0",
       "runId": "52739353643",
@@ -215,11 +252,11 @@
       }
     },
     {
-      "id": "macos-e4c4e6c5",
       "platform": "macos",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
       "environment": "GitHub macos-26 · AppleParavirtGPU",
+      "id": "macos-e4c4e6c5",
       "label": "macOS Metal GPU（e4c4e6c5 · Run 52736449911）",
       "commit": "e4c4e6c56fc0",
       "runId": "52736449911",
@@ -254,11 +291,11 @@
       }
     },
     {
-      "id": "android-e4c4e6c5",
       "platform": "android",
       "renderer": "ThreeRT 软光栅",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Android Emulator",
+      "id": "android-e4c4e6c5",
       "label": "Android 模拟器 ThreeRT（e4c4e6c5 · Run 52736449911）",
       "commit": "e4c4e6c56fc0",
       "runId": "52736449911",
@@ -293,11 +330,11 @@
       }
     },
     {
-      "id": "windows-e4c4e6c5",
       "platform": "windows",
       "renderer": "D3D11 GPU",
       "gpuAccelerated": true,
       "environment": "GitHub windows-2022 · Windows Desktop (D3D11)",
+      "id": "windows-e4c4e6c5",
       "label": "Windows D3D11 GPU（e4c4e6c5 · Run 52736449911）",
       "commit": "e4c4e6c56fc0",
       "runId": "52736449911",
@@ -332,11 +369,11 @@
       }
     },
     {
-      "id": "linux-e4c4e6c5",
       "platform": "linux",
       "renderer": "OpenGL GPU",
       "gpuAccelerated": true,
       "environment": "GitHub ubuntu-24.04 · Linux Desktop (OpenGL)",
+      "id": "linux-e4c4e6c5",
       "label": "Linux OpenGL GPU（e4c4e6c5 · Run 52736449911）",
       "commit": "e4c4e6c56fc0",
       "runId": "52736449911",
@@ -371,11 +408,11 @@
       }
     },
     {
-      "id": "web-e3ab3f5b",
       "platform": "web",
       "renderer": "WebGL2",
       "gpuAccelerated": false,
       "environment": "GitHub macos-15 · Chromium SwiftShader",
+      "id": "web-e3ab3f5b",
       "label": "Web Chromium SwiftShader（e3ab3f5b · Run 52696853474）",
       "commit": "e3ab3f5b88eb",
       "runId": "52696853474",
@@ -404,11 +441,11 @@
       }
     },
     {
-      "id": "ios-e3ab3f5b",
       "platform": "ios",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
       "environment": "GitHub macos-15 · iOS Simulator (AppleParavirtGPU)",
+      "id": "ios-e3ab3f5b",
       "label": "iOS 模拟器 Metal GPU（e3ab3f5b · Run 52696853474）",
       "commit": "e3ab3f5b88eb",
       "runId": "52696853474",
@@ -438,11 +475,11 @@
       }
     },
     {
-      "id": "macos-e3ab3f5b",
       "platform": "macos",
       "renderer": "Metal GPU",
       "gpuAccelerated": true,
       "environment": "GitHub macos-15 · AppleParavirtGPU",
+      "id": "macos-e3ab3f5b",
       "label": "macOS 桌面端 Metal GPU（e3ab3f5b · Run 52696853474）",
       "commit": "e3ab3f5b88eb",
       "runId": "52696853474",
@@ -477,11 +514,11 @@
       }
     },
     {
-      "id": "android-e3ab3f5b",
       "platform": "android",
       "renderer": "ThreeRT 软光栅",
       "gpuAccelerated": false,
       "environment": "GitHub ubuntu-24.04 · Android Emulator",
+      "id": "android-e3ab3f5b",
       "label": "Android 模拟器 ThreeRT（e3ab3f5b · Run 52696853474）",
       "commit": "e3ab3f5b88eb",
       "runId": "52696853474",
@@ -516,11 +553,11 @@
       }
     },
     {
-      "id": "windows-e3ab3f5b",
       "platform": "windows",
       "renderer": "D3D11 GPU",
       "gpuAccelerated": true,
       "environment": "GitHub windows-2022 · Windows Desktop (D3D11)",
+      "id": "windows-e3ab3f5b",
       "label": "Windows 桌面端 D3D11 GPU（e3ab3f5b · Run 52696853474）",
       "commit": "e3ab3f5b88eb",
       "runId": "52696853474",
@@ -555,11 +592,11 @@
       }
     },
     {
-      "id": "linux-e3ab3f5b",
       "platform": "linux",
       "renderer": "OpenGL GPU",
       "gpuAccelerated": true,
       "environment": "GitHub ubuntu-24.04 · Linux Desktop (OpenGL)",
+      "id": "linux-e3ab3f5b",
       "label": "Linux 桌面端 OpenGL GPU（e3ab3f5b · Run 52696853474）",
       "commit": "e3ab3f5b88eb",
       "runId": "52696853474",
