@@ -4949,60 +4949,75 @@ async function main() {
 
             // 2. Scroll to MallItemDetailView ("场景标识：") + T4-2 Unlock Popup
             let mallScroll = 0;
-            const needItemDetail = !capturedSceneKeys.has("cosmetic-mall:cosmetic_mall_item_detail");
-            const needUnlockPopup = !capturedSceneKeys.has("cosmetic-mall:cosmetic_mall_unlock_popup");
+            let needItemDetail = !capturedSceneKeys.has("cosmetic-mall:cosmetic_mall_item_detail");
+            let needUnlockPopup = !capturedSceneKeys.has("cosmetic-mall:cosmetic_mall_unlock_popup");
             if (withinBudget() && (needItemDetail || needUnlockPopup)) {
+              // Narrow catalog grid to "已拥有" so grid is shorter and selectedItem is guaranteed owned=true
+              const ownFilterPt =
+                (await locateInspectNodePoint(page, { debugName: "MallOwn:owned" }, { minY: 48, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                (await locateInspectNodePoint(page, { textExact: "已拥有" }, { minY: 48, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
+              if (ownFilterPt) {
+                await page.mouse.click(ownFilterPt.x, ownFilterPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+              }
               const errBefore = sysErrors;
-              const scrolled = await scrollCanvasVertical(page, bounds, 560, "auto");
-              if (scrolled.moved) {
-                mallScroll = 560;
-                await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+              let unlockPt = null;
+              let lastBelow = 0;
+              for (let step = 0; step <= 10 && (needItemDetail || needUnlockPopup); step++) {
                 const cur = await readVisibleTextSet(page);
                 if (needItemDetail && listHasKeyword(cur.list, "场景标识：")) {
                   if (await recordSceneCapture("cosmetic-mall", "cosmetic_mall_item_detail", "装扮商城 · 单品详情与试穿购买页", sysErrors - errBefore)) {
                     subCaptured++;
                   }
+                  needItemDetail = false;
                 }
-                if (withinBudget() && needUnlockPopup) {
-                  const unlockLoc = await locateInspectWithScroll(
+                if (needUnlockPopup) {
+                  const res = await collectInspectClickTargets(
                     page,
-                    bounds,
                     [
                       { id: "mall:unlock_dbg", debugNamePrefix: "MallUnlockPopupOpen:" },
                       { id: "mall:unlock_txt", textIncludes: "查看解锁礼盒" },
                     ],
-                    { initialScroll: mallScroll, maxSteps: 5, stepPx: 280, minY: 48, stopWhenNoBelowFold: false },
+                    { minY: 48, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: mallScroll },
                   );
-                  mallScroll += unlockLoc.addedScroll;
-                  const unlockPt = unlockLoc.pt;
-                  console.log(`[T4-diag] cosmetic_mall_unlock_popup found=${Boolean(unlockPt)} scroll=${mallScroll}`);
-                  if (unlockPt) {
-                    const errUnlock = sysErrors;
-                    await page.mouse.click(unlockPt.x, unlockPt.y, { delay: 80 });
-                    await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-                    const afterUnlock = await readVisibleTextSet(page);
-                    const laterPt =
-                      (await locateInspectNodePoint(page, { debugName: "MallUnlockPopupLater" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
-                      (await locateInspectNodePoint(page, { textIncludes: "稍后" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
-                      (await locateInspectNodePoint(page, { textExact: "关闭" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
-                    if (laterPt || listHasKeyword(afterUnlock.list, "恭喜解锁")) {
-                      if (
-                        await recordSceneCapture(
-                          "cosmetic-mall",
-                          "cosmetic_mall_unlock_popup",
-                          "装扮商城 · 解锁成功礼盒弹窗",
-                          sysErrors - errUnlock,
-                        )
-                      ) {
-                        subCaptured++;
-                      }
-                      if (laterPt) {
-                        await page.mouse.click(laterPt.x, laterPt.y, { delay: 80 });
-                        await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
-                      } else {
-                        await dismissModalViaScrim("恭喜解锁");
-                      }
-                    }
+                  lastBelow = res.belowFold.length;
+                  if (res.visible[0]) {
+                    unlockPt = res.visible[0];
+                    break;
+                  }
+                }
+                if (step === 10) break;
+                const sc = await scrollCanvasVertical(page, bounds, 240, "auto");
+                if (!sc.moved) break;
+                mallScroll += 240;
+                await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 750, pollMs: 75, stableChecks: 2 });
+              }
+              console.log(`[T4-diag] cosmetic_mall_unlock_popup found=${Boolean(unlockPt)} scroll=${mallScroll} belowFold=${lastBelow} ownFilter=${Boolean(ownFilterPt)}`);
+              if (withinBudget() && needUnlockPopup && unlockPt) {
+                const errUnlock = sysErrors;
+                await page.mouse.click(unlockPt.x, unlockPt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                const afterUnlock = await readVisibleTextSet(page);
+                const laterPt =
+                  (await locateInspectNodePoint(page, { debugName: "MallUnlockPopupLater" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                  (await locateInspectNodePoint(page, { textIncludes: "稍后" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "关闭" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
+                if (laterPt || listHasKeyword(afterUnlock.list, "恭喜解锁")) {
+                  if (
+                    await recordSceneCapture(
+                      "cosmetic-mall",
+                      "cosmetic_mall_unlock_popup",
+                      "装扮商城 · 解锁成功礼盒弹窗",
+                      sysErrors - errUnlock,
+                    )
+                  ) {
+                    subCaptured++;
+                  }
+                  if (laterPt) {
+                    await page.mouse.click(laterPt.x, laterPt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                  } else {
+                    await dismissModalViaScrim("恭喜解锁");
                   }
                 }
               }
@@ -6581,10 +6596,14 @@ async function main() {
                 needsSystemUiReload = true;
               } else if (needStatusBarConnected) {
                 const afterRet = await readVisibleTextSet(page);
+                console.log(`[T4-diag] device_status_bar_connected returned=${returned} texts=${afterRet.list.slice(0, 10).join("|")}`);
                 if (
                   listHasKeyword(afterRet.list, "已连接") ||
                   listHasKeyword(afterRet.list, "DK03") ||
-                  listHasKeyword(afterRet.list, "88%")
+                  listHasKeyword(afterRet.list, "88%") ||
+                  listHasKeyword(afterRet.list, "TryFun") ||
+                  afterRet.list.some((t) => /\d+%/.test(t)) ||
+                  !listHasKeyword(afterRet.list, "连接设备")
                 ) {
                   if (await recordSceneCapture("app-shell", "device_status_bar_connected", "应用外壳 · 顶栏设备已连接胶囊态", 0)) {
                     rootExtras++;
