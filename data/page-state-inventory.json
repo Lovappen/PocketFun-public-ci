@@ -9,7 +9,7 @@
     "totalFunAppPages": 195,
     "totalPocketFunPages": 197,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 189
+    "totalCurrentlyCapturedStates": 193
   },
   "modules": {
     "app-shell": {
@@ -1327,11 +1327,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P0 状态待探索脚本补采：arena3d_wave_panel（底部波形与频率调节面板）。",
-        "P1 状态待探索脚本补采：arena3d_action_selector（动作技能切换浮层）, arena3d_settings_overlay（画质与安全设置浮层）, arena3d_exit_confirm（退出互动场确认弹层）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "arena3d-stage",
@@ -1363,25 +1360,25 @@
               "stateKey": "arena3d_wave_panel",
               "label": "底部波形与频率调节面板",
               "priority": "p0",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "arena3d_action_selector",
               "label": "动作技能切换浮层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "arena3d_settings_overlay",
               "label": "画质与安全设置浮层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "arena3d_exit_confirm",
               "label": "退出互动场确认弹层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }

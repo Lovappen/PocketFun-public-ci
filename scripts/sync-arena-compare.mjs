@@ -30,6 +30,12 @@ const DEFAULT_WORKFLOW = "auto";
 
 const ALL_PLATFORMS = ["web", "ios", "macos", "android", "windows", "linux", "ohos"];
 const SUPPORTED_WORKFLOWS = new Set(["auto", "guest-checks.yml", "arena-platform-matrix.yml"]);
+export const WEB_OVERLAY_STATE_KEYS = [
+  "arena3d_wave_panel",
+  "arena3d_action_selector",
+  "arena3d_settings_overlay",
+  "arena3d_exit_confirm",
+];
 
 const MAX_METRICS_BYTES = 4096;
 const MAX_PNG_BYTES = 8 * 1024 * 1024;
@@ -629,10 +635,12 @@ function findDraftRelease(sourceRepo, draftId) {
  * Group release assets by runId, taking the highest attempt per asset kind so
  * "Re-run failed jobs" in a multi-platform matrix preserves earlier green legs.
  */
-function groupAssetsByRun(assets) {
+export function groupAssetsByRun(assets) {
   const groups = new Map();
-  const pattern =
-    /^([a-f0-9]{12})-(\d+)-(\d+)-(?:(web|ios|macos|android|windows|linux|ohos)-(1\.png|2\.png|metrics\.json)|(native-metrics\.json))$/;
+  const overlaySuffixGroup = WEB_OVERLAY_STATE_KEYS.map(k => `${k}\\.png`).join("|");
+  const pattern = new RegExp(
+    `^([a-f0-9]{12})-(\\d+)-(\\d+)-(?:(web|ios|macos|android|windows|linux|ohos)-(1\\.png|2\\.png|metrics\\.json|${overlaySuffixGroup})|(native-metrics\\.json))$`,
+  );
   for (const asset of assets ?? []) {
     const match = pattern.exec(asset.name ?? "");
     if (!match) continue;
@@ -804,7 +812,16 @@ function inferStructuredFields(snap) {
   };
 }
 
-export function buildSnapshotForPlatform({ platform, target, metrics, dims, png1Asset, png2Asset, runnerLabel = null }) {
+export function buildSnapshotForPlatform({
+  platform,
+  target,
+  metrics,
+  dims,
+  png1Asset,
+  png2Asset,
+  overlayAssets = {},
+  runnerLabel = null,
+}) {
   const sha8 = target.sha12.slice(0, 8);
   const spec = PLATFORM_SPECS[platform];
   const profile = (metrics?.host && HOST_PROFILES[metrics.host]) || {
@@ -823,23 +840,34 @@ export function buildSnapshotForPlatform({ platform, target, metrics, dims, png1
   const id = platform === "ios" && profile.renderer === "ThreeRT 软光栅" ? `ios-sim-${sha8}` : `${platform}-${sha8}`;
   const accelText = profile.gpuAccelerated ? `${profile.renderer} 硬件加速` : `${profile.renderer} 软件光栅`;
 
+  const frames = {
+    scene1: `media/arena-3d/${png1Asset.name}`,
+    scene2: `media/arena-3d/${png2Asset.name}`,
+  };
+  let overlayCount = 0;
+  for (const key of WEB_OVERLAY_STATE_KEYS) {
+    if (overlayAssets[key]) {
+      frames[key] = `media/arena-3d/${overlayAssets[key].name}`;
+      overlayCount++;
+    }
+  }
+  const overlayLabel = overlayCount > 0 ? ` · 含${overlayCount}浮层` : "";
+  const overlaySummary = overlayCount > 0 ? `及 ${overlayCount} 项 UI 浮层实图` : "";
+
   return {
     id,
     platform,
     renderer: profile.renderer,
     gpuAccelerated: profile.gpuAccelerated,
     environment,
-    label: `${profile.labelPrefix}（${sha8} · Run ${target.runId}）`,
+    label: `${profile.labelPrefix}（${sha8} · Run ${target.runId}${overlayLabel}）`,
     commit: target.sha12,
     runId: target.runId,
     host: `${profile.hostDisplay}${resSuffix}`,
     capturedAt: target.createdAt,
-    summary: `同提交（${sha8}）${spec.name} 端（${accelText}）3D 互动场双帧实图${metrics ? "与白名单性能指标" : ""}。`,
+    summary: `同提交（${sha8}）${spec.name} 端（${accelText}）3D 互动场双帧主场景${overlaySummary}${metrics ? "与白名单性能指标" : ""}。`,
     ...(metrics ? { metrics } : {}),
-    frames: {
-      scene1: `media/arena-3d/${png1Asset.name}`,
-      scene2: `media/arena-3d/${png2Asset.name}`,
-    },
+    frames,
   };
 }
 
@@ -917,6 +945,19 @@ function main() {
     const metrics = validateNumericMetrics(mBuf, platform);
     const runnerLabel = resolveRunnerLabelFromJobs(runJobs, platform);
 
+    const overlayAssets = {};
+    const overlayDownloads = [];
+    if (platform === "web") {
+      for (const stateKey of WEB_OVERLAY_STATE_KEYS) {
+        const overlayAsset = target.files.get(`web-${stateKey}.png`);
+        if (!overlayAsset) continue;
+        const overlayBuf = ghDownloadAsset(opts.sourceRepo, overlayAsset.id);
+        validatePngBuffer(overlayBuf, overlayAsset.name);
+        overlayAssets[stateKey] = overlayAsset;
+        overlayDownloads.push({ name: overlayAsset.name, data: overlayBuf });
+      }
+    }
+
     const snapshot = buildSnapshotForPlatform({
       platform,
       target,
@@ -924,12 +965,14 @@ function main() {
       dims,
       png1Asset,
       png2Asset,
+      overlayAssets,
       runnerLabel,
     });
     newSnapshots.push(snapshot);
     stagedDownloads.push(
       { name: png1Asset.name, data: png1Buf },
       { name: png2Asset.name, data: png2Buf },
+      ...overlayDownloads,
     );
   }
 
