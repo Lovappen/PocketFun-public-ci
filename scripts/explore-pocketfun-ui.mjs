@@ -7102,6 +7102,50 @@ async function main() {
               }
             }
 
+            // Deterministic P0 capture for tab-activity:events_banner_detail BEFORE empty-state filter runs
+            // (on fresh tab_events, "全部活动" is already active and the first event card "查看详情 ›" is visible at scroll=0)
+            if (!capturedSceneKeys.has("tab-activity:events_banner_detail")) {
+              const evLoc = await locateInspectWithScroll(
+                page,
+                bounds,
+                [
+                  { id: "ev:detail_txt1", textExact: "查看详情 ›" },
+                  { id: "ev:detail_txt2", textExact: "打开活动页 ›" },
+                  { id: "ev:detail_txt3", textIncludes: "查看详情" },
+                  { id: "ev:detail_dbg", debugNamePrefix: "Event:" },
+                ],
+                { maxSteps: 3, stepPx: 240, minY: 52, stopWhenNoBelowFold: false },
+              );
+              console.log(`[T4-diag] events_banner_detail found=${Boolean(evLoc.pt)} tag=${evLoc.pt?.tag || "none"} scroll=${evLoc.addedScroll}`);
+              if (evLoc.pt) {
+                const errBefore = sysErrors;
+                await page.mouse.click(evLoc.pt.x, evLoc.pt.y, { delay: 80 });
+                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
+                const afterEv = await readVisibleTextSet(page);
+                const isDetail =
+                  listHasKeyword(afterEv.list, "活动详情") ||
+                  listHasKeyword(afterEv.list, "元力 FUN 内容详情") ||
+                  listHasKeyword(afterEv.list, "返回列表");
+                console.log(`[T4-diag] events_banner_detail opened=${isDetail}`);
+                if (isDetail) {
+                  if (await recordSceneCapture("tab-activity", "events_banner_detail", "活动 Tab · 活动横幅详情展开态", sysErrors - errBefore)) {
+                    rootExtras++;
+                  }
+                  const backListPt = await locateInspectNodePoint(page, { textIncludes: "返回列表" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
+                  if (backListPt) {
+                    await page.mouse.click(backListPt.x, backListPt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  } else {
+                    await returnToRootTab(page, bounds, tab, rootSnap.set);
+                  }
+                }
+              }
+              if (evLoc.addedScroll > 0) {
+                await scrollCanvasVertical(page, bounds, -evLoc.addedScroll, "auto");
+                await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+              }
+            }
+
             // T4-3 ActivityTab: events_empty_state ("ActivityStatusFilter:ended" -> "ActivityEmptyResetFilter") & events_h5_bridge_loading ("ActivityH5BridgePreview" -> "CancelActivityH5Bridge")
             let eventsScrolled = 0;
             if (!capturedSceneKeys.has("tab-activity:events_empty_state")) {
@@ -7145,7 +7189,12 @@ async function main() {
                       )) ||
                       (await locateInspectNodePoint(
                         page,
-                        { textExact: "全部" },
+                        { textExact: "全部活动" },
+                        { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: eventsScrolled },
+                      )) ||
+                      (await locateInspectNodePoint(
+                        page,
+                        { textIncludes: "全部活动" },
                         { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: eventsScrolled },
                       ));
                     if (allActPt) {
@@ -7194,49 +7243,6 @@ async function main() {
             if (eventsScrolled > 0) {
               await scrollCanvasVertical(page, bounds, -eventsScrolled, "auto");
               await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 800, pollMs: 80, stableChecks: 2 });
-            }
-
-            // Deterministic P0 capture for tab-activity:events_banner_detail so secondary explorer budget never misses it
-            if (!capturedSceneKeys.has("tab-activity:events_banner_detail")) {
-              const evLoc = await locateInspectWithScroll(
-                page,
-                bounds,
-                [
-                  { id: "ev:detail_txt1", textExact: "查看详情 ›" },
-                  { id: "ev:detail_txt2", textExact: "打开活动页 ›" },
-                  { id: "ev:detail_txt3", textIncludes: "查看详情" },
-                  { id: "ev:detail_dbg", debugNamePrefix: "Event:" },
-                ],
-                { maxSteps: 4, stepPx: 260, minY: 52, stopWhenNoBelowFold: false },
-              );
-              console.log(`[T4-diag] events_banner_detail found=${Boolean(evLoc.pt)} tag=${evLoc.pt?.tag || "none"} scroll=${evLoc.addedScroll}`);
-              if (evLoc.pt) {
-                const errBefore = sysErrors;
-                await page.mouse.click(evLoc.pt.x, evLoc.pt.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 520, maxWaitMs: 1200, pollMs: 85, stableChecks: 2 });
-                const afterEv = await readVisibleTextSet(page);
-                const isDetail =
-                  listHasKeyword(afterEv.list, "活动详情") ||
-                  listHasKeyword(afterEv.list, "元力 FUN 内容详情") ||
-                  listHasKeyword(afterEv.list, "返回列表");
-                console.log(`[T4-diag] events_banner_detail opened=${isDetail}`);
-                if (isDetail) {
-                  if (await recordSceneCapture("tab-activity", "events_banner_detail", "活动 Tab · 活动横幅详情展开态", sysErrors - errBefore)) {
-                    rootExtras++;
-                  }
-                  const backListPt = await locateInspectNodePoint(page, { textIncludes: "返回列表" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
-                  if (backListPt) {
-                    await page.mouse.click(backListPt.x, backListPt.y, { delay: 80 });
-                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                  } else {
-                    await returnToRootTab(page, bounds, tab, rootSnap.set);
-                  }
-                }
-              }
-              if (evLoc.addedScroll > 0) {
-                await scrollCanvasVertical(page, bounds, -evLoc.addedScroll, "auto");
-                await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
-              }
             }
           }
         } catch {
