@@ -174,7 +174,8 @@ const SECONDARY_SCENE_MATCHERS = [
     moduleId: "meta-archive",
     sceneKey: "meta_archive_history",
     label: "元力档案 · 设备连接历史",
-    anyText: ["设备连接历史 · ISO-8601 聚合", "设备连接历史"],
+    anyText: ["周期统计明细"],
+    noneText: ["暂无设备连接记录"],
     subExplorer: "archive-tabs",
   },
   {
@@ -3322,11 +3323,89 @@ async function main() {
             ],
           },
         };
+        // Ensure offline preview login flow is deterministic so SyncDo & business domains receive offlinePreview=true after login
+        registerCapability("pocketfun.home.read", () => ({
+          mode: "offline",
+          previewGuestLogin: true,
+        }));
         registerCapability("pocketfun.permissions.read", () => explorePermissionState);
         registerCapability("pocketfun.permissions.refresh", () => ({
           ...explorePermissionState,
           result: "refreshed",
         }));
+        // Deterministic zero-leak QuickJS host database mock so MetaArchive empty -> refresh -> aggregated history works
+        const exploreDeviceSessionLogs = [
+          {
+            collection: "device_session_logs",
+            key: "log-explore-01",
+            value: {
+              logId: "log-explore-01",
+              deviceId: "dev-explore-01",
+              deviceName: "TRYFUN-ONE",
+              productId: "TRYFUN-ONE",
+              startedAtMs: 1767139200000,
+              durationSeconds: 420,
+              avgIntensity: 62,
+              peakIntensity: 88,
+              tsdLogRef: "tsd-explore-01",
+            },
+            createdAtMs: 1767139200000,
+            updatedAtMs: 1767139200000,
+            version: 1,
+          },
+          {
+            collection: "device_session_logs",
+            key: "log-explore-02",
+            value: {
+              logId: "log-explore-02",
+              deviceId: "dev-explore-02",
+              deviceName: "TryFun DK03",
+              productId: "DK03",
+              startedAtMs: 1767052800000,
+              durationSeconds: 360,
+              avgIntensity: 54,
+              peakIntensity: 79,
+              tsdLogRef: "tsd-explore-02",
+            },
+            createdAtMs: 1767052800000,
+            updatedAtMs: 1767052800000,
+            version: 1,
+          },
+          {
+            collection: "device_session_logs",
+            key: "log-explore-03",
+            value: {
+              logId: "log-explore-03",
+              deviceId: "dev-explore-01",
+              deviceName: "TRYFUN-ONE",
+              productId: "TRYFUN-ONE",
+              startedAtMs: 1766966400000,
+              durationSeconds: 280,
+              avgIntensity: 48,
+              peakIntensity: 72,
+              tsdLogRef: null,
+            },
+            createdAtMs: 1766966400000,
+            updatedAtMs: 1766966400000,
+            version: 1,
+          },
+        ];
+        registerCapability("pocketfun.db.query", (params = {}) => {
+          const col = typeof params?.collection === "string" ? params.collection : "";
+          if (col === "device_session_logs") {
+            const limit = Number.isInteger(params?.limit) && params.limit > 0 ? params.limit : 20;
+            const offset = Number.isInteger(params?.offset) && params.offset >= 0 ? params.offset : 0;
+            const slice = exploreDeviceSessionLogs.slice(offset, offset + limit);
+            return {
+              items: slice,
+              total: exploreDeviceSessionLogs.length,
+              limit,
+              offset,
+              hasMore: offset + slice.length < exploreDeviceSessionLogs.length,
+            };
+          }
+          return { items: [], total: 0, limit: 20, offset: 0, hasMore: false };
+        });
         // Deterministic zero-leak QuickJS host BLE mock (TRYFUN-ONE yxlone profile, 450ms scan window so devices_ble_scanning & devices_connected_panel are reliably captured without requiring openStream)
         let exploreBleConnected = false;
         registerCapability("hardware.bluetooth.scan", async () => {
@@ -5265,24 +5344,48 @@ async function main() {
               }
 
               if (withinBudget() && !capturedSceneKeys.has("power-rank:power_rank_weekly_history")) {
-                const histPt =
-                  (await locateInspectNodePoint(page, { debugName: "ArchiveOpenWeeklyHistory" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
-                  (await locateInspectNodePoint(page, { textIncludes: "历史周榜" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
+                const histLoc = await locateInspectWithScroll(
+                  page,
+                  bounds,
+                  [
+                    { id: "rank:hist_dbg", debugName: "ArchiveOpenWeeklyHistory" },
+                    { id: "rank:hist_txt", textExact: "历史周榜" },
+                  ],
+                  { maxSteps: 3, stepPx: 240, minY: 52, stopWhenNoBelowFold: false },
+                );
+                const histPt = histLoc.pt;
+                console.log(`[T4-diag] power_rank_weekly_history found=${Boolean(histPt)} scroll=${histLoc.addedScroll}`);
                 if (histPt) {
                   const errBefore = sysErrors;
                   await page.mouse.click(histPt.x, histPt.y, { delay: 80 });
-                  await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                  await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                   const afterHist = await readVisibleTextSet(page);
-                  const backPt = await locateInspectNodePoint(page, { debugName: "ArchiveWeeklyHistoryBack" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
-                  if (backPt || listHasKeyword(afterHist.list, "历史周榜")) {
+                  const backLoc = await locateInspectWithScroll(
+                    page,
+                    bounds,
+                    [
+                      { id: "rank:hist_back_dbg", debugName: "ArchiveWeeklyHistoryBack" },
+                      { id: "rank:hist_back_txt", textExact: "返回当前榜单" },
+                    ],
+                    { maxSteps: 2, stepPx: 220, minY: 40, stopWhenNoBelowFold: false },
+                  );
+                  const backPt = backLoc.pt;
+                  const hasUniqueWeeklyHistoryText =
+                    listHasKeyword(afterHist.list, "第 52 周") ||
+                    listHasKeyword(afterHist.list, "2026-W52") ||
+                    listHasKeyword(afterHist.list, "上周结算");
+                  console.log(`[T4-diag] power_rank_weekly_history backFound=${Boolean(backPt)} uniqueText=${hasUniqueWeeklyHistoryText}`);
+                  if (backPt && hasUniqueWeeklyHistoryText) {
                     if (await recordSceneCapture("power-rank", "power_rank_weekly_history", "元力排行榜 · 历史周榜结算记录", sysErrors - errBefore)) {
                       subCaptured++;
                     }
-                    if (backPt) {
-                      await page.mouse.click(backPt.x, backPt.y, { delay: 80 });
-                      await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                    }
+                    await page.mouse.click(backPt.x, backPt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
                   }
+                }
+                if (histLoc.addedScroll > 0) {
+                  await scrollCanvasVertical(page, bounds, -histLoc.addedScroll, "auto");
+                  await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
                 }
               }
 
@@ -5371,19 +5474,50 @@ async function main() {
                 }
               }
 
-              if (
-                withinBudget() &&
-                !capturedSceneKeys.has("meta-archive:meta_archive_empty_history") &&
-                listHasKeyword(cur.list, "设备连接历史")
-              ) {
-                const emptyRefreshPt = await locateInspectNodePoint(
-                  page,
-                  { debugName: "ArchiveEmptyHistoryRefresh" },
-                  { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 },
-                );
-                if (emptyRefreshPt || listHasKeyword(cur.list, "暂无设备连接记录")) {
+              if (withinBudget() && listHasKeyword(cur.list, "设备连接历史")) {
+                const isEmptyHistory =
+                  listHasKeyword(cur.list, "暂无设备连接记录") &&
+                  !listHasKeyword(cur.list, "周期统计明细");
+                if (isEmptyHistory && !capturedSceneKeys.has("meta-archive:meta_archive_empty_history")) {
                   if (await recordSceneCapture("meta-archive", "meta_archive_empty_history", "元力档案 · 空设备连接历史缺省态", 0)) {
                     subCaptured++;
+                  }
+                }
+                if (withinBudget() && !capturedSceneKeys.has("meta-archive:meta_archive_history")) {
+                  if (listHasKeyword(cur.list, "周期统计明细") && !listHasKeyword(cur.list, "暂无设备连接记录")) {
+                    if (await recordSceneCapture("meta-archive", "meta_archive_history", "元力档案 · 设备连接历史", 0)) {
+                      subCaptured++;
+                    }
+                  } else if (isEmptyHistory) {
+                    const refreshLoc = await locateInspectWithScroll(
+                      page,
+                      bounds,
+                      [
+                        { id: "arch:refresh_dbg", debugName: "ArchiveEmptyHistoryRefresh" },
+                        { id: "arch:refresh_txt", textExact: "刷新连接记录" },
+                      ],
+                      { maxSteps: 2, stepPx: 220, minY: 52, stopWhenNoBelowFold: false },
+                    );
+                    console.log(`[T4-diag] meta_archive_history refreshFound=${Boolean(refreshLoc.pt)} scroll=${refreshLoc.addedScroll}`);
+                    if (refreshLoc.pt) {
+                      const errBefore = sysErrors;
+                      await page.mouse.click(refreshLoc.pt.x, refreshLoc.pt.y, { delay: 80 });
+                      await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
+                      const afterRefresh = await readVisibleTextSet(page);
+                      const hasAggregated =
+                        listHasKeyword(afterRefresh.list, "周期统计明细") &&
+                        !listHasKeyword(afterRefresh.list, "暂无设备连接记录");
+                      console.log(`[T4-diag] meta_archive_history aggregatedLoaded=${hasAggregated}`);
+                      if (hasAggregated) {
+                        if (await recordSceneCapture("meta-archive", "meta_archive_history", "元力档案 · 设备连接历史", sysErrors - errBefore)) {
+                          subCaptured++;
+                        }
+                      }
+                    }
+                    if (refreshLoc.addedScroll > 0) {
+                      await scrollCanvasVertical(page, bounds, -refreshLoc.addedScroll, "auto");
+                      await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
+                    }
                   }
                 }
               }
@@ -5427,6 +5561,8 @@ async function main() {
                 } else {
                   await captureArchiveTabExtras();
                 }
+              } else if (listHasKeyword(afterSub.list, "设备连接历史")) {
+                await captureArchiveTabExtras();
               }
             }
             return subCaptured;
@@ -5969,9 +6105,17 @@ async function main() {
               if (simBtn) {
                 const errBefore = sysErrors;
                 await page.mouse.click(simBtn.x, simBtn.y, { delay: 80 });
-                await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-                if (await recordSceneCapture("syncdo", "syncdo_telemetry_deck_connected", "音画同步 · 设备连接与遥测控制台", sysErrors - errBefore)) {
-                  subCaptured++;
+                await waitForCanvasSettled(page, { minWaitMs: 480, maxWaitMs: 1100, pollMs: 80, stableChecks: 2 });
+                const afterSim = await readVisibleTextSet(page);
+                const simConnected =
+                  listHasKeyword(afterSim.list, "BLE 遥测联动态已就绪") ||
+                  listHasKeyword(afterSim.list, "TryFun DK03") ||
+                  listHasKeyword(afterSim.list, "BLE 硬件直出");
+                console.log(`[T4-diag] syncdo_telemetry_deck_connected connected=${simConnected}`);
+                if (simConnected) {
+                  if (await recordSceneCapture("syncdo", "syncdo_telemetry_deck_connected", "音画同步 · 设备连接与遥测控制台", sysErrors - errBefore)) {
+                    subCaptured++;
+                  }
                 }
               }
             }
@@ -6977,7 +7121,11 @@ async function main() {
                 const errBefore = sysErrors;
                 await page.mouse.click(endedPt.x, endedPt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
-                const resetPt = await locateInspectNodePoint(page, { debugName: "ActivityEmptyResetFilter" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
+                const resetPt = await locateInspectNodePoint(
+                  page,
+                  { debugName: "ActivityEmptyResetFilter" },
+                  { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: eventsScrolled },
+                );
                 const afterEnded = await readVisibleTextSet(page);
                 if (resetPt || listHasKeyword(afterEnded.list, "暂无")) {
                   if (await recordSceneCapture("tab-activity", "events_empty_state", "活动 Tab · 已结束活动筛选空态", sysErrors - errBefore)) {
@@ -6985,12 +7133,24 @@ async function main() {
                   }
                   if (resetPt) {
                     await page.mouse.click(resetPt.x, resetPt.y, { delay: 80 });
-                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
-                  } else {
-                    const allActPt = await locateInspectNodePoint(page, { debugName: "ActivityStatusFilter:all" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
+                    await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
+                  }
+                  const afterReset = await readVisibleTextSet(page);
+                  if (listHasKeyword(afterReset.list, "暂无")) {
+                    const allActPt =
+                      (await locateInspectNodePoint(
+                        page,
+                        { debugName: "ActivityStatusFilter:all" },
+                        { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: eventsScrolled },
+                      )) ||
+                      (await locateInspectNodePoint(
+                        page,
+                        { textExact: "全部" },
+                        { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: eventsScrolled },
+                      ));
                     if (allActPt) {
                       await page.mouse.click(allActPt.x, allActPt.y, { delay: 80 });
-                      await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                      await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
                     }
                   }
                 }
@@ -8386,15 +8546,29 @@ async function main() {
             // 1. Advance intro dialogue -> gameplay
             try {
               const errBefore = gameErrors;
-              const cta = await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]);
+              const ctaLoc = await locateInspectWithScroll(
+                page,
+                bounds,
+                [
+                  { id: "meta:intro_choice1", textExact: "元织织，为什么？" },
+                  { id: "meta:intro_choice_inc", textIncludes: "为什么" },
+                ],
+                { maxSteps: 2, stepPx: 220, minY: 48, stopWhenNoBelowFold: false },
+              );
+              const cta = ctaLoc.pt || (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+              console.log(`[T4-diag] metaroom gameplay ctaFound=${Boolean(cta)} scroll=${ctaLoc.addedScroll}`);
               if (cta && inGameBudget()) {
                 await page.mouse.click(cta.x, cta.y, { delay: 80 });
                 gameMod.actionsExecuted++;
                 await waitForCanvasSettled(page, { minWaitMs: 450, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
-                if (listHasKeyword(cur.list, "序章进度 2 / 8") || listHasKeyword(cur.list, "调校室")) {
+                if (listHasKeyword(cur.list, "序章进度 2 / 8") || listHasKeyword(cur.list, "怎么会这样") || listHasKeyword(cur.list, "调校室")) {
                   await recordGameShot(page, gameMod, "gameplay", "Meta 调校室 · 序章互动推进", gameErrors - errBefore);
                 }
+              }
+              if (ctaLoc.addedScroll > 0) {
+                await scrollCanvasVertical(page, bounds, -ctaLoc.addedScroll, "auto");
+                await waitForCanvasSettled(page, { minWaitMs: 280, maxWaitMs: 700, pollMs: 80, stableChecks: 2 });
               }
             } catch {}
 
@@ -8838,15 +9012,25 @@ async function main() {
               }
             } catch {}
 
-            // 2. Start playing ("开始演奏" pink-cta) -> `gameplay`
+            // 2. Start playing ("开始律动" / "开始演奏" pink-cta) -> `gameplay`
             let playBtnPt = null;
+            let playScroll = 0;
             let playing = false;
             try {
               if (inGameBudget()) {
                 const errBefore = gameErrors;
-                playBtnPt =
-                  (await locateInspectNodePoint(page, { textExact: "开始演奏" })) ||
-                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                const playLoc = await locateInspectWithScroll(
+                  page,
+                  bounds,
+                  [
+                    { id: "toyc:start_rhythm", textExact: "开始律动" },
+                    { id: "toyc:start_play", textExact: "开始演奏" },
+                  ],
+                  { maxSteps: 3, stepPx: 240, minY: 48, stopWhenNoBelowFold: false },
+                );
+                playScroll = playLoc.addedScroll;
+                playBtnPt = playLoc.pt || (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                console.log(`[T4-diag] toyc-rhythm playFound=${Boolean(playBtnPt)} scroll=${playScroll}`);
                 if (playBtnPt) {
                   await page.mouse.click(playBtnPt.x, playBtnPt.y, { delay: 80 });
                   gameMod.actionsExecuted++;
@@ -8864,7 +9048,9 @@ async function main() {
             try {
               if (playing && playBtnPt && inGameBudget()) {
                 const errBefore = gameErrors;
-                const pausePt = (await locateInspectNodePoint(page, { textExact: "暂停演奏" })) || playBtnPt;
+                const pausePt =
+                  (await locateInspectNodePoint(page, { textExact: "暂停演奏" }, { scrollOffsetHint: playScroll })) ||
+                  playBtnPt;
                 await page.mouse.click(pausePt.x, pausePt.y, { delay: 80 });
                 gameMod.actionsExecuted++;
                 await waitForCanvasSettled(page, { minWaitMs: 400, maxWaitMs: 950, pollMs: 80, stableChecks: 2 });
@@ -8872,7 +9058,9 @@ async function main() {
                 if (listHasKeyword(cur.list, "继续演奏") || listHasKeyword(cur.list, "PAUSED")) {
                   await recordGameShot(page, gameMod, "pause", "音乐律动 · 演奏暂停浮层", gameErrors - errBefore);
                   // Resume track to reach automatic 30s settlement
-                  const resumePt = (await locateInspectNodePoint(page, { textExact: "继续演奏" })) || playBtnPt;
+                  const resumePt =
+                    (await locateInspectNodePoint(page, { textExact: "继续演奏" }, { scrollOffsetHint: playScroll })) ||
+                    playBtnPt;
                   await page.mouse.click(resumePt.x, resumePt.y, { delay: 80 });
                   gameMod.actionsExecuted++;
                 }
@@ -8934,13 +9122,21 @@ async function main() {
             try {
               if (inGameBudget()) {
                 const errBefore = gameErrors;
-                const drawPt =
-                  (await locateInspectNodePoint(page, { debugName: "DrawPoseGacha" })) ||
-                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                const drawLoc = await locateInspectWithScroll(
+                  page,
+                  bounds,
+                  [
+                    { id: "pose:draw_dbg", debugName: "DrawPoseGacha" },
+                    { id: "pose:draw_txt", textIncludes: "扭一颗" },
+                  ],
+                  { maxSteps: 3, stepPx: 240, minY: 48, stopWhenNoBelowFold: false },
+                );
+                const drawPt = drawLoc.pt || (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                console.log(`[T4-diag] pose-gacha drawFound=${Boolean(drawPt)} scroll=${drawLoc.addedScroll}`);
                 if (drawPt) {
                   await page.mouse.click(drawPt.x, drawPt.y, { delay: 80 });
                   gameMod.actionsExecuted++;
-                  await waitForCanvasSettled(page, { minWaitMs: 1_300, maxWaitMs: 2_100, pollMs: 90, stableChecks: 2 });
+                  await waitForCanvasSettled(page, { minWaitMs: 1_300, maxWaitMs: 2_200, pollMs: 90, stableChecks: 2 });
                   const cur = await readVisibleTextSet(page);
                   if (
                     listHasKeyword(cur.list, "再扭一颗") ||
@@ -8949,6 +9145,10 @@ async function main() {
                   ) {
                     await recordGameShot(page, gameMod, "gameplay", "Pose 扭蛋机 · 抽卡开囊结果与节奏联动态", gameErrors - errBefore);
                   }
+                }
+                if (drawLoc.addedScroll > 0) {
+                  await scrollCanvasVertical(page, bounds, -drawLoc.addedScroll, "auto");
+                  await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 80, stableChecks: 2 });
                 }
               }
             } catch {}
@@ -8993,15 +9193,23 @@ async function main() {
             try {
               if (inGameBudget()) {
                 const errBefore = gameErrors;
-                await scrollCanvasVertical(page, bounds, 360, "auto");
-                await waitForCanvasSettled(page, { minWaitMs: 340, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                const stopLoc = await locateInspectWithScroll(
+                  page,
+                  bounds,
+                  [
+                    { id: "pose:stop_dbg", debugName: "EmergencyStop" },
+                    { id: "pose:stop_txt", textExact: "急停归零" },
+                  ],
+                  { maxSteps: 4, stepPx: 260, minY: 48, stopWhenNoBelowFold: false },
+                );
                 const stopPt =
-                  (await locateInspectNodePoint(page, { debugName: "EmergencyStop", textExact: "急停归零" })) ||
+                  stopLoc.pt ||
                   (await scanCanvasClickTargets(page, {
                     mode: "danger-btn",
                     minY: 220,
                     maxY: bh - 16,
                   }))[0];
+                console.log(`[T4-diag] pose-gacha stopFound=${Boolean(stopPt)} scroll=${stopLoc.addedScroll}`);
                 if (stopPt) {
                   await page.mouse.click(stopPt.x, stopPt.y, { delay: 80 });
                   gameMod.actionsExecuted++;
@@ -9049,9 +9257,18 @@ async function main() {
             try {
               if (inGameBudget()) {
                 const errBefore = gameErrors;
-                const spinPt =
-                  (await locateInspectNodePoint(page, { debugName: "WheelSpinHub" })) ||
-                  (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                const spinLoc = await locateInspectWithScroll(
+                  page,
+                  bounds,
+                  [
+                    { id: "wheel:spin_dbg", debugName: "WheelSpinHub" },
+                    { id: "wheel:spin_txt1", textExact: "开始旋转" },
+                    { id: "wheel:spin_txt2", textExact: "旋转" },
+                  ],
+                  { maxSteps: 3, stepPx: 220, minY: 48, stopWhenNoBelowFold: false },
+                );
+                const spinPt = spinLoc.pt || (await findGameCtaColorPoint(page, GAME_INTERACTION_SPECS[packageId]));
+                console.log(`[T4-diag] foreplay-wheel spinFound=${Boolean(spinPt)} scroll=${spinLoc.addedScroll}`);
                 if (spinPt) {
                   await page.mouse.click(spinPt.x, spinPt.y, { delay: 80 });
                   gameMod.actionsExecuted++;
