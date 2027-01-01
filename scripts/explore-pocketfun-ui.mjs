@@ -4919,8 +4919,10 @@ async function main() {
                 await page.mouse.click(stagePt.x, stagePt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
                 const afterStage = await readVisibleTextSet(page);
-                const retPt = await locateInspectNodePoint(page, { debugName: "MallStageReturn" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
-                if (retPt || listHasKeyword(afterStage.list, "3D 场景") || listHasKeyword(afterStage.list, "返回商城")) {
+                const retPt =
+                  (await locateInspectNodePoint(page, { debugName: "MallStageReturn" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                  (await locateInspectNodePoint(page, { textIncludes: "返回装扮商城" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
+                if (retPt || listHasKeyword(afterStage.list, "切换舞台装扮预览") || listHasKeyword(afterStage.list, "返回装扮商城")) {
                   if (
                     await recordSceneCapture(
                       "cosmetic-mall",
@@ -4969,7 +4971,7 @@ async function main() {
                       { id: "mall:unlock_dbg", debugNamePrefix: "MallUnlockPopupOpen:" },
                       { id: "mall:unlock_txt", textIncludes: "查看解锁礼盒" },
                     ],
-                    { initialScroll: mallScroll, maxSteps: 3, stepPx: 260, minY: 52 },
+                    { initialScroll: mallScroll, maxSteps: 5, stepPx: 280, minY: 48, stopWhenNoBelowFold: false },
                   );
                   mallScroll += unlockLoc.addedScroll;
                   const unlockPt = unlockLoc.pt;
@@ -4979,7 +4981,10 @@ async function main() {
                     await page.mouse.click(unlockPt.x, unlockPt.y, { delay: 80 });
                     await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
                     const afterUnlock = await readVisibleTextSet(page);
-                    const laterPt = await locateInspectNodePoint(page, { debugName: "MallUnlockPopupLater" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
+                    const laterPt =
+                      (await locateInspectNodePoint(page, { debugName: "MallUnlockPopupLater" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                      (await locateInspectNodePoint(page, { textIncludes: "稍后" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                      (await locateInspectNodePoint(page, { textExact: "关闭" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
                     if (laterPt || listHasKeyword(afterUnlock.list, "恭喜解锁")) {
                       if (
                         await recordSceneCapture(
@@ -5264,6 +5269,13 @@ async function main() {
               }
 
               if (withinBudget() && !capturedSceneKeys.has("power-rank:power_rank_share_card")) {
+                const buildSharePt =
+                  (await locateInspectNodePoint(page, { debugName: "ArchiveBuildShareCard" }, { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                  (await locateInspectNodePoint(page, { textIncludes: "生成战绩分享卡" }, { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
+                if (buildSharePt) {
+                  await page.mouse.click(buildSharePt.x, buildSharePt.y, { delay: 80 });
+                  await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
+                }
                 const shareLoc = await locateInspectWithScroll(
                   page,
                   bounds,
@@ -5271,16 +5283,18 @@ async function main() {
                     { id: "rank:share_dbg", debugName: "ArchiveOpenShareCardModal" },
                     { id: "rank:share_txt", textIncludes: "查看战绩海报" },
                   ],
-                  { maxSteps: 3, stepPx: 260, minY: 52 },
+                  { maxSteps: 3, stepPx: 260, minY: 52, stopWhenNoBelowFold: false },
                 );
                 const shareTarget = shareLoc.pt;
-                console.log(`[T4-diag] power_rank_share_card found=${Boolean(shareTarget)} scroll=${shareLoc.addedScroll}`);
+                console.log(`[T4-diag] power_rank_share_card buildFound=${Boolean(buildSharePt)} found=${Boolean(shareTarget)} scroll=${shareLoc.addedScroll}`);
                 if (shareTarget) {
                   const errBefore = sysErrors;
                   await page.mouse.click(shareTarget.x, shareTarget.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 980, pollMs: 80, stableChecks: 2 });
                   const afterShare = await readVisibleTextSet(page);
-                  const closeSharePt = await locateInspectNodePoint(page, { debugName: "ArchiveShareCardClose" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
+                  const closeSharePt =
+                    (await locateInspectNodePoint(page, { debugName: "ArchiveShareCardClose" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                    (await locateInspectNodePoint(page, { textExact: "关闭" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
                   if (closeSharePt || listHasKeyword(afterShare.list, "分享卡") || listHasKeyword(afterShare.list, "战绩海报")) {
                     if (await recordSceneCapture("power-rank", "power_rank_share_card", "元力排行榜 · 战绩海报分享卡", sysErrors - errBefore)) {
                       subCaptured++;
@@ -5952,9 +5966,9 @@ async function main() {
                 [
                   { id: "syncdo:guard_dbg1", debugName: "SyncDoOpenSafetyGuardModal" },
                   { id: "syncdo:guard_dbg2", debugName: "SyncDoOpenSafetyGuardLogModal" },
-                  { id: "syncdo:guard_txt", textIncludes: "安全限幅" },
+                  { id: "syncdo:guard_txt", textIncludes: "安全护栏弹窗" },
                 ],
-                { initialScroll: homeScrolled, maxSteps: 4, stepPx: 260, minY: 52 },
+                { initialScroll: homeScrolled, maxSteps: 4, stepPx: 260, minY: 52, stopWhenNoBelowFold: false },
               );
               homeScrolled += guardLoc.addedScroll;
               const guardBtn = guardLoc.pt;
@@ -5987,9 +6001,9 @@ async function main() {
                 bounds,
                 [
                   { id: "syncdo:ov_dbg", debugName: "SyncDoOverlayQuickStart" },
-                  { id: "syncdo:ov_txt", textIncludes: "动作悬浮" },
+                  { id: "syncdo:ov_txt", textIncludes: "启动热区叠加" },
                 ],
-                { maxSteps: 4, stepPx: 260, minY: 52 },
+                { maxSteps: 4, stepPx: 260, minY: 52, stopWhenNoBelowFold: false },
               );
               const overlayScrolled = ovLoc.addedScroll;
               const startBtn = ovLoc.pt;
@@ -5998,7 +6012,9 @@ async function main() {
                 const errBefore = sysErrors;
                 await page.mouse.click(startBtn.x, startBtn.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-                const stopBtn = await locateInspectNodePoint(page, { debugName: "SyncDoOverlayStop" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 10 });
+                const stopBtn =
+                  (await locateInspectNodePoint(page, { debugName: "SyncDoOverlayStop" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 10, scrollOffsetHint: overlayScrolled })) ||
+                  (await locateInspectNodePoint(page, { textIncludes: "停止叠层" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 10, scrollOffsetHint: overlayScrolled }));
                 const afterOverlay = await readVisibleTextSet(page);
                 if (stopBtn || listHasKeyword(afterOverlay.list, "悬浮窗")) {
                   if (await recordSceneCapture("syncdo", "syncdo_motion_overlay_active", "音画同步 · 动作悬浮窗运行态", sysErrors - errBefore)) {
@@ -6322,9 +6338,9 @@ async function main() {
                   bounds,
                   [
                     { id: "angel:owned_dbg", debugName: "AngelFilter:owned" },
-                    { id: "angel:owned_txt", textIncludes: "已拥有" },
+                    { id: "angel:owned_txt", textIncludes: "已解锁" },
                   ],
-                  { maxSteps: 3, stepPx: 240, minY: 52 },
+                  { maxSteps: 3, stepPx: 240, minY: 52, stopWhenNoBelowFold: false },
                 );
                 const ownedPt = ownedLoc.pt;
                 console.log(`[T4-diag] character_summon_owned_filter found=${Boolean(ownedPt)} scroll=${ownedLoc.addedScroll}`);
@@ -6342,7 +6358,9 @@ async function main() {
                   ) {
                     subCaptured++;
                   }
-                  const allPt = await locateInspectNodePoint(page, { debugName: "AngelFilter:all", textIncludes: "全部" }, { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: ownedLoc.scrolledTotal });
+                  const allPt =
+                    (await locateInspectNodePoint(page, { debugName: "AngelFilter:all" }, { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: ownedLoc.scrolledTotal })) ||
+                    (await locateInspectNodePoint(page, { textIncludes: "全部角色" }, { minY: 52, maxY: (bounds?.height ?? VIEWPORT.height) - 20, scrollOffsetHint: ownedLoc.scrolledTotal }));
                   if (allPt) {
                     await page.mouse.click(allPt.x, allPt.y, { delay: 80 });
                     await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
@@ -6369,8 +6387,12 @@ async function main() {
                   const errBefore = sysErrors;
                   await page.mouse.click(actPt.x, actPt.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
-                  const cancelPt = await locateInspectNodePoint(page, { debugName: "AngelActivationCancel" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 10 });
-                  const confirmPt = await locateInspectNodePoint(page, { debugName: "AngelActivationConfirm" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 10 });
+                  const cancelPt =
+                    (await locateInspectNodePoint(page, { debugName: "AngelActivationCancel" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 10 })) ||
+                    (await locateInspectNodePoint(page, { textExact: "取消" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 10 }));
+                  const confirmPt =
+                    (await locateInspectNodePoint(page, { debugName: "AngelActivationConfirm" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 10 })) ||
+                    (await locateInspectNodePoint(page, { textIncludes: "确认" }, { minY: 60, maxY: (bounds?.height ?? VIEWPORT.height) - 10 }));
                   if (cancelPt || confirmPt) {
                     if (
                       await recordSceneCapture(
@@ -6532,7 +6554,8 @@ async function main() {
                 if (needStatusBarConnected) {
                   // Ensure simulated connected state via DeviceSheetSimulateConnectBtn if not yet connected
                   const alreadyConnected = Boolean(
-                    await locateInspectNodePoint(page, { debugName: "DeviceSheetDisconnectBtn" }, { minY: 80, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }),
+                    (await locateInspectNodePoint(page, { debugName: "DeviceSheetDisconnectBtn" }, { minY: 80, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                    (await locateInspectNodePoint(page, { textIncludes: "断开" }, { minY: 80, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })),
                   );
                   if (!alreadyConnected) {
                     const simLoc = await locateInspectWithScroll(
@@ -6542,7 +6565,7 @@ async function main() {
                         { id: "shell:sim_dbg", debugName: "DeviceSheetSimulateConnectBtn" },
                         { id: "shell:sim_txt", textIncludes: "模拟连接" },
                       ],
-                      { maxSteps: 3, stepPx: 220, minY: 60 },
+                      { maxSteps: 3, stepPx: 220, minY: 60, stopWhenNoBelowFold: false },
                     );
                     const simConnPt = simLoc.pt;
                     console.log(`[T4-diag] app_shell_sim_connect found=${Boolean(simConnPt)} scroll=${simLoc.addedScroll}`);
@@ -6572,11 +6595,9 @@ async function main() {
                     { x: bx + bw - 52, y: by + 31 };
                   await page.mouse.click(connPt2.x, connPt2.y, { delay: 80 });
                   await waitForCanvasSettled(page, { minWaitMs: 460, maxWaitMs: 1050, pollMs: 80, stableChecks: 2 });
-                  const discPt2 = await locateInspectNodePoint(
-                    page,
-                    { debugName: "DeviceSheetDisconnectBtn" },
-                    { minY: 80, maxY: (bounds?.height ?? VIEWPORT.height) - 20 },
-                  );
+                  const discPt2 =
+                    (await locateInspectNodePoint(page, { debugName: "DeviceSheetDisconnectBtn" }, { minY: 80, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                    (await locateInspectNodePoint(page, { textIncludes: "断开" }, { minY: 80, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
                   if (discPt2) {
                     await page.mouse.click(discPt2.x, discPt2.y, { delay: 60 });
                     await waitForCanvasSettled(page, { minWaitMs: 320, maxWaitMs: 900, pollMs: 80, stableChecks: 2 });
@@ -6638,18 +6659,30 @@ async function main() {
 
             // 3. T4-3: Cycle filter pills until empty state ("SquareEmptyResetBtn" / "暂无匹配筛选条件的广场内容") -> capture -> reset
             if (!capturedSceneKeys.has("tab-square:square_empty_state")) {
-              const filterOrder = ["SquareFilterCategory", "SquareFilterDevice", "SquareFilterCharacter"];
+              const filterGroups = [
+                { dn: "SquareFilterCategory", labels: ["类型 ▾", "玩法攻略 ▾", "使用教程 ▾", "波形分享 ▾"] },
+                { dn: "SquareFilterDevice", labels: ["设备 ▾", "DK03 ▾", "R03 ▾"] },
+                { dn: "SquareFilterCharacter", labels: ["角色 ▾", "诺亚 ▾", "露娜 ▾"] },
+              ];
               let emptyFound = false;
               const errBefore = sysErrors;
               for (let attempt = 0; attempt < 12 && !emptyFound; attempt++) {
-                const dn = filterOrder[attempt % filterOrder.length];
-                const pt = await locateInspectNodePoint(page, { debugName: dn }, { minY: 40, maxY: 280 });
-                if (attempt === 0) console.log(`[T4-diag] square_empty_state firstFilter=${dn} found=${Boolean(pt)}`);
+                const grp = filterGroups[attempt % filterGroups.length];
+                let pt = await locateInspectNodePoint(page, { debugName: grp.dn }, { minY: 40, maxY: 280 });
+                if (!pt) {
+                  for (const lbl of grp.labels) {
+                    pt = await locateInspectNodePoint(page, { textExact: lbl }, { minY: 40, maxY: 280 });
+                    if (pt) break;
+                  }
+                }
+                if (attempt === 0) console.log(`[T4-diag] square_empty_state firstFilter=${grp.dn} found=${Boolean(pt)}`);
                 if (!pt) continue;
                 await page.mouse.click(pt.x, pt.y, { delay: 70 });
                 await waitForCanvasSettled(page, { minWaitMs: 300, maxWaitMs: 750, pollMs: 75, stableChecks: 2 });
                 const cur = await readVisibleTextSet(page);
-                const emptyResetPt = await locateInspectNodePoint(page, { debugName: "SquareEmptyResetBtn" }, { minY: 120, maxY: (bounds?.height ?? VIEWPORT.height) - 20 });
+                const emptyResetPt =
+                  (await locateInspectNodePoint(page, { debugName: "SquareEmptyResetBtn" }, { minY: 120, maxY: (bounds?.height ?? VIEWPORT.height) - 20 })) ||
+                  (await locateInspectNodePoint(page, { textExact: "清空筛选" }, { minY: 120, maxY: (bounds?.height ?? VIEWPORT.height) - 20 }));
                 if (emptyResetPt || listHasKeyword(cur.list, "暂无匹配筛选条件的广场内容")) {
                   emptyFound = true;
                   if (await recordSceneCapture("tab-square", "square_empty_state", "广场 Tab · 筛选无结果空态与重置引导", sysErrors - errBefore)) {
@@ -6682,7 +6715,8 @@ async function main() {
                 await waitForCanvasSettled(page, { minWaitMs: 440, maxWaitMs: 1000, pollMs: 80, stableChecks: 2 });
                 const closeGestPt =
                   (await locateInspectNodePoint(page, { debugName: "SpaceFullscreenGestureClose" }, { minY: 20, maxY: (bounds?.height ?? VIEWPORT.height) - 10 })) ||
-                  (await locateInspectNodePoint(page, { textIncludes: "退出全屏" }, { minY: 20, maxY: (bounds?.height ?? VIEWPORT.height) - 10 }));
+                  (await locateInspectNodePoint(page, { textIncludes: "退出手势" }, { minY: 20, maxY: (bounds?.height ?? VIEWPORT.height) - 10 })) ||
+                  (await locateInspectNodePoint(page, { textIncludes: "收起手势" }, { minY: 20, maxY: (bounds?.height ?? VIEWPORT.height) - 10 }));
                 console.log(`[T4-diag] universe_fullscreen_gesture closeFound=${Boolean(closeGestPt)}`);
                 if (closeGestPt) {
                   if (await recordSceneCapture("tab-universe", "universe_fullscreen_gesture", "宇宙 Tab · 全屏手势互动模式", sysErrors - errBefore)) {
@@ -6699,8 +6733,11 @@ async function main() {
               const aiLoc = await locateInspectWithScroll(
                 page,
                 bounds,
-                [{ id: "uni:ai_dbg", debugName: "SpaceAiEntryCardFocus" }],
-                { maxSteps: 3, stepPx: 260, minY: 52 },
+                [
+                  { id: "uni:ai_dbg", debugName: "SpaceAiEntryCardFocus" },
+                  { id: "uni:ai_txt", textIncludes: "AI 陪伴 · 角色记忆库" },
+                ],
+                { maxSteps: 4, stepPx: 260, minY: 52, stopWhenNoBelowFold: false },
               );
               const aiScrolled = aiLoc.addedScroll;
               const aiPt = aiLoc.pt;
@@ -6953,13 +6990,19 @@ async function main() {
                 const errBefore = sysErrors;
                 await page.mouse.click(h5Pt.x, h5Pt.y, { delay: 80 });
                 await waitForCanvasSettled(page, { minWaitMs: 420, maxWaitMs: 980, pollMs: 80, stableChecks: 2 });
-                const cancelH5Pt = await locateInspectNodePoint(page, { debugName: "CancelActivityH5Bridge" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 10 });
-                if (cancelH5Pt) {
+                const afterH5 = await readVisibleTextSet(page);
+                const cancelH5Pt =
+                  (await locateInspectNodePoint(page, { debugName: "CancelActivityH5Bridge" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 10, scrollOffsetHint: eventsScrolled })) ||
+                  (await locateInspectNodePoint(page, { textExact: "取消" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 10, scrollOffsetHint: eventsScrolled })) ||
+                  (await locateInspectNodePoint(page, { textExact: "关闭" }, { minY: 40, maxY: (bounds?.height ?? VIEWPORT.height) - 10, scrollOffsetHint: eventsScrolled }));
+                if (cancelH5Pt || listHasKeyword(afterH5.list, "H5") || listHasKeyword(afterH5.list, "桥接")) {
                   if (await recordSceneCapture("tab-activity", "events_h5_bridge_loading", "活动 Tab · H5 活动桥接加载态", sysErrors - errBefore)) {
                     rootExtras++;
                   }
-                  await page.mouse.click(cancelH5Pt.x, cancelH5Pt.y, { delay: 80 });
-                  await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                  if (cancelH5Pt) {
+                    await page.mouse.click(cancelH5Pt.x, cancelH5Pt.y, { delay: 80 });
+                    await waitForCanvasSettled(page, { minWaitMs: 360, maxWaitMs: 850, pollMs: 80, stableChecks: 2 });
+                  }
                 }
               }
             }
