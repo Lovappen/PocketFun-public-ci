@@ -613,6 +613,68 @@ test("repository page-state-inventory and arena-2d module stay consistent across
     assert.equal(st.currentlyCaptured, true, `T3 state ${mid}:${sk} must be currentlyCaptured=true`);
   }
 
+  // T4 gate: all 12/12 T4 modules (16 parity pages + 22 P1 states) must be "aligned" with zero parityGaps and 100% states captured.
+  const t4AlignedModuleIds = [
+    "metaroom",
+    "universal-controller",
+    "character-summon",
+    "power-rank",
+    "cosmetic-mall",
+    "meta-archive",
+    "tab-square",
+    "tab-universe",
+    "app-shell",
+    "ncj-control",
+    "syncdo",
+    "tab-activity",
+  ];
+  for (const mid of t4AlignedModuleIds) {
+    const mod = inventory.modules[mid];
+    assert.ok(mod, `T4 module ${mid} must exist in page-state-inventory.json`);
+    assert.ok(
+      Number(mod.pocketfunPageCount || 0) >= Number(mod.funappPageCount || 0),
+      `T4 module ${mid} must satisfy pocketfunPageCount >= funappPageCount`,
+    );
+    assert.equal(mod.uiParityStatus, "aligned", `T4 module ${mid} must have uiParityStatus === "aligned"`);
+    assert.deepEqual(mod.parityGaps, [], `T4 module ${mid} must have empty parityGaps`);
+    const allStates = (mod.pages || []).flatMap((p) => p.requiredStates || []);
+    assert.ok(allStates.length > 0, `T4 module ${mid} must define required states`);
+    for (const st of allStates) {
+      assert.equal(st.currentlyCaptured, true, `T4 state ${mid}:${st.stateKey} must be currentlyCaptured=true`);
+    }
+  }
+  const requiredT4NewCaptures = [
+    ["metaroom", "device_selection"],
+    ["universal-controller", "universal_controller_device_disconnected"],
+    ["universal-controller", "universal_controller_motion_shake"],
+    ["character-summon", "character_summon_owned_filter"],
+    ["character-summon", "character_summon_activation_modal"],
+    ["power-rank", "power_rank_weekly_history"],
+    ["power-rank", "power_rank_share_card"],
+    ["cosmetic-mall", "cosmetic_mall_scene_preview"],
+    ["cosmetic-mall", "cosmetic_mall_unlock_popup"],
+    ["meta-archive", "meta_archive_memory_detail"],
+    ["meta-archive", "meta_archive_empty_history"],
+    ["tab-square", "square_empty_state"],
+    ["tab-universe", "universe_category_filter"],
+    ["tab-universe", "universe_fullscreen_gesture"],
+    ["tab-universe", "universe_ai_entry_card"],
+    ["app-shell", "device_status_bar_connected"],
+    ["ncj-control", "channel_sync_mode"],
+    ["syncdo", "syncdo_telemetry_deck_connected"],
+    ["syncdo", "syncdo_motion_overlay_active"],
+    ["syncdo", "syncdo_safety_guard_modal"],
+    ["tab-activity", "events_empty_state"],
+    ["tab-activity", "events_h5_bridge_loading"],
+  ];
+  for (const [mid, sk] of requiredT4NewCaptures) {
+    const st = (inventory.modules[mid]?.pages || [])
+      .flatMap((p) => p.requiredStates || [])
+      .find((s) => s.stateKey === sk);
+    assert.ok(st, `Expected T4 state ${mid}:${sk} in inventory`);
+    assert.equal(st.currentlyCaptured, true, `T4 state ${mid}:${sk} must be currentlyCaptured=true`);
+  }
+
   const arena2dInv = inventory.modules["arena-2d"];
   assert.ok(arena2dInv, "arena-2d must exist in page-state-inventory.json");
   assert.equal(arena2dInv.uiParityStatus, "aligned");

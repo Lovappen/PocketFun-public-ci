@@ -7,9 +7,9 @@
   "summary": {
     "totalUiModules": 34,
     "totalFunAppPages": 195,
-    "totalPocketFunPages": 181,
+    "totalPocketFunPages": 197,
     "totalRequiredStates": 193,
-    "totalCurrentlyCapturedStates": 167
+    "totalCurrentlyCapturedStates": 189
   },
   "modules": {
     "app-shell": {
@@ -17,10 +17,8 @@
       "funappModule": "tryfun_new_home",
       "funappPageCount": 6,
       "pocketfunPageCount": 6,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P1 状态待探索脚本补采：device_status_bar_connected（顶部设备已连接状态胶囊）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "login-gate-overlay",
@@ -76,7 +74,7 @@
               "stateKey": "device_status_bar_connected",
               "label": "顶部设备已连接状态胶囊",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -162,12 +160,9 @@
       "category": "app-tab",
       "funappModule": "tryfun_new_home",
       "funappPageCount": 4,
-      "pocketfunPageCount": 3,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 3/4，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：square_empty_state（无匹配内容空态）。"
-      ],
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "square-feed",
@@ -211,7 +206,7 @@
               "stateKey": "square_empty_state",
               "label": "无匹配内容空态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -221,12 +216,9 @@
       "category": "app-tab",
       "funappModule": "tryfun_new_home",
       "funappPageCount": 4,
-      "pocketfunPageCount": 3,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 3/4，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：universe_category_filter（游戏类型筛选选中态）, universe_fullscreen_gesture（沉浸式手势交互态）, universe_ai_entry_card（AI 陪伴入口卡片聚焦态）。"
-      ],
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "universe-home",
@@ -250,7 +242,7 @@
               "stateKey": "universe_category_filter",
               "label": "游戏类型筛选选中态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -264,13 +256,13 @@
               "stateKey": "universe_fullscreen_gesture",
               "label": "沉浸式手势交互态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "universe_ai_entry_card",
               "label": "AI 陪伴入口卡片聚焦态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -282,9 +274,7 @@
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
       "uiParityStatus": "aligned",
-      "parityGaps": [
-        "P1 状态待探索脚本补采：events_empty_state（暂无进行中活动空态）, events_h5_bridge_loading（活动 H5 桥接加载态）。"
-      ],
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "activity-home",
@@ -308,7 +298,7 @@
               "stateKey": "events_empty_state",
               "label": "暂无进行中活动空态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -328,7 +318,7 @@
               "stateKey": "events_h5_bridge_loading",
               "label": "活动 H5 桥接加载态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -502,12 +492,9 @@
       "category": "feature",
       "funappModule": "universial_controller",
       "funappPageCount": 10,
-      "pocketfunPageCount": 6,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 6/10，仍需按 FunApp 补齐剩余 4 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：universal_controller_device_disconnected（未连接设备引导空态）, universal_controller_motion_shake（摇一摇体感控频页）。"
-      ],
+      "pocketfunPageCount": 10,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "controller-home",
@@ -525,7 +512,7 @@
               "stateKey": "universal_controller_device_disconnected",
               "label": "未连接设备引导空态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -571,7 +558,7 @@
               "stateKey": "universal_controller_motion_shake",
               "label": "摇一摇体感控频页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -867,12 +854,9 @@
       "category": "feature",
       "funappModule": "tryfun_new_home",
       "funappPageCount": 6,
-      "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 5/6，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：cosmetic_mall_scene_preview（3D/动态场景预览舞台）, cosmetic_mall_unlock_popup（装扮解锁成功弹窗）。"
-      ],
+      "pocketfunPageCount": 6,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "mall-catalog",
@@ -910,7 +894,7 @@
               "stateKey": "cosmetic_mall_scene_preview",
               "label": "3D/动态场景预览舞台",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -930,7 +914,7 @@
               "stateKey": "cosmetic_mall_unlock_popup",
               "label": "装扮解锁成功弹窗",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -940,12 +924,9 @@
       "category": "feature",
       "funappModule": "tryfun_angels",
       "funappPageCount": 4,
-      "pocketfunPageCount": 2,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 2/4，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：character_summon_owned_filter（已解锁角色筛选态）, character_summon_activation_modal（角色激活召唤确认弹窗）。"
-      ],
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "angel-catalog",
@@ -963,7 +944,7 @@
               "stateKey": "character_summon_owned_filter",
               "label": "已解锁角色筛选态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -983,7 +964,7 @@
               "stateKey": "character_summon_activation_modal",
               "label": "角色激活召唤确认弹窗",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -993,12 +974,9 @@
       "category": "feature",
       "funappModule": "meta_archive",
       "funappPageCount": 5,
-      "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 4/5，仍需按 FunApp 补齐剩余 1 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：meta_archive_memory_detail（单条记忆碎片详情弹层）, meta_archive_empty_history（无连接记录空态）。"
-      ],
+      "pocketfunPageCount": 5,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "archive-achievements",
@@ -1016,7 +994,7 @@
               "stateKey": "meta_archive_memory_detail",
               "label": "单条记忆碎片详情弹层",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1042,7 +1020,7 @@
               "stateKey": "meta_archive_empty_history",
               "label": "无连接记录空态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1052,12 +1030,9 @@
       "category": "feature",
       "funappModule": "meta_archive",
       "funappPageCount": 4,
-      "pocketfunPageCount": 2,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 2/4，仍需按 FunApp 补齐剩余 2 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：power_rank_weekly_history（历史周榜列表页）, power_rank_share_card（排行榜海报分享卡）。"
-      ],
+      "pocketfunPageCount": 4,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "rank-main",
@@ -1075,7 +1050,7 @@
               "stateKey": "power_rank_weekly_history",
               "label": "历史周榜列表页",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1095,7 +1070,7 @@
               "stateKey": "power_rank_share_card",
               "label": "排行榜海报分享卡",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1282,10 +1257,8 @@
       "funappModule": "tryfun_mine",
       "funappPageCount": 3,
       "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P1 状态待探索脚本补采：syncdo_telemetry_deck_connected（设备遥测仪表盘联动态）, syncdo_motion_overlay_active（运动追踪热区叠加运行态）, syncdo_safety_guard_modal（安全限幅与急停护栏日志弹窗）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "syncdo-video",
@@ -1303,7 +1276,7 @@
               "stateKey": "syncdo_telemetry_deck_connected",
               "label": "设备遥测仪表盘联动态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1323,7 +1296,7 @@
               "stateKey": "syncdo_motion_overlay_active",
               "label": "运动追踪热区叠加运行态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         },
@@ -1343,7 +1316,7 @@
               "stateKey": "syncdo_safety_guard_modal",
               "label": "安全限幅与急停护栏日志弹窗",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             }
           ]
         }
@@ -1604,12 +1577,9 @@
       "category": "game",
       "funappModule": "meta_instrumentality_project",
       "funappPageCount": 9,
-      "pocketfunPageCount": 5,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "页面对齐进度 5/9，仍需按 FunApp 补齐剩余 4 个子页面/弹窗。",
-        "P1 状态待探索脚本补采：device_selection（硬件设备选择与体力提示）。"
-      ],
+      "pocketfunPageCount": 9,
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "metaroom-intro-and-home",
@@ -1653,7 +1623,7 @@
               "stateKey": "device_selection",
               "label": "硬件设备选择与体力提示",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "share_card",
@@ -2068,10 +2038,8 @@
       "funappModule": "standalone-game",
       "funappPageCount": 4,
       "pocketfunPageCount": 4,
-      "uiParityStatus": "partial",
-      "parityGaps": [
-        "P1 状态待探索脚本补采：channel_sync_mode（同步 / 交替双通道联动态）。"
-      ],
+      "uiParityStatus": "aligned",
+      "parityGaps": [],
       "pages": [
         {
           "pageId": "ncj-main",
@@ -2109,7 +2077,7 @@
               "stateKey": "channel_sync_mode",
               "label": "同步 / 交替双通道联动态",
               "priority": "p1",
-              "currentlyCaptured": false
+              "currentlyCaptured": true
             },
             {
               "stateKey": "safety_lock",

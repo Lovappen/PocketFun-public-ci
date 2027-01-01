@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.archive",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 85,
-  "summary": "记忆碎片图鉴网格、档案成就/历史视图与 FunTabStage inline 4 路由动画已接入 BusinessDomainsHost 5 Tab 导航与会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（meta_archive_achievements / meta_archive_history）已持续发布并对齐最新 0717927c，进入真机图鉴 QA 阶段。",
+  "progress": 89,
+  "summary": "T4-2（PR #370 -> 28c94d32）补齐元宇宙档案子页、记忆详情与空历史态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 5/5 状态（含 P1 memory_detail / empty_history），QA 审计 5/5 通过（0 错误）。",
   "description": "提供记忆碎片图鉴展示、限定收集进度、稀有度概率说明及角色语音/CG 解锁回顾。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
+  "latestRunId": "53098787344",
+  "updatedAt": "2027-01-01T06:20:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -51,6 +51,12 @@
       "status": "passed",
       "scope": "Visual / CI",
       "evidence": "explore-and-publish（51844153712 / 52211154682 / 52219104873）已持续采集并发布 meta_archive_achievements / meta_archive_history 实图；PR #332 经 Ubuntu（52211089745）与 Windows（52211096042）双绿。"
+    },
+    {
+      "title": "T4-2 元宇宙档案子页对齐与 2 项 P1 状态实图采集验收",
+      "status": "passed",
+      "scope": "T4 Parity / Visual",
+      "evidence": "PR #370（28c94d32）合入 T4-2 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 5/5 状态（含 meta_archive_memory_detail / empty_history），QA 审计 5/5 通过且 0 错误。"
     },
     {
       "title": "真机图鉴解锁空态与长列表滚动性能校验",

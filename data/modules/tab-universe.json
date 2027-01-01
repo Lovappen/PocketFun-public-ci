@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 88,
-  "summary": "已承载全部 11 款独立游戏入口与 AI 陪伴聊天二级页总装接线，11/11 独立游戏全部具备主界面与运行态双图并通过 PR #323 / #336 深度加固；34/34 UI 模块实时截图已由 explore-and-publish（51844153712 / 51857848289 / 52211154682 / 52217636226 / 52219104873）持续发布，最新主线 0717927c 同步双平台全量 CI（52219087717 / 52219098893），进入移动真机全目录 QA 验收阶段。",
+  "progress": 90,
+  "summary": "T4-3（PR #370 -> 28c94d32）补齐宇宙页分类筛选、全屏手势与 AI 入口卡片态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 5/5 状态（含全部 3 项 P1 状态），QA 审计 5/5 通过（0 错误）。",
   "description": "「宇宙」Tab 汇总独立游戏包、远程互动与 AI 陪伴聊天入口，通过 platform.apps.open 按白名单安全拉起已注册游戏包。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
+  "latestRunId": "53098787344",
+  "updatedAt": "2027-01-01T06:20:00Z",
   "sceneLabels": {
     "universe_offline": "宇宙页（游戏目录卡片）",
     "universe_authed": "宇宙页（已登录 / 收藏态）"
@@ -69,6 +69,12 @@
       "status": "passed",
       "scope": "Visual / Catalog",
       "evidence": "explore-and-publish（51844153712 / 51857848289 / 52217636226 / 52219104873）已稳定采集并发布宇宙页、AI 陪伴二级页及全部 11 款游戏首屏+运行态实图。"
+    },
+    {
+      "title": "T4-3 宇宙页 3 项 P1 状态实图采集验收",
+      "status": "passed",
+      "scope": "T4 Parity / Visual",
+      "evidence": "PR #370（28c94d32）合入 T4-3 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 5/5 状态（含 universe_category_filter / fullscreen_gesture / ai_entry_card），QA 审计 5/5 通过且 0 错误。"
     },
     {
       "title": "iOS / Android 真机全游戏目录与二级业务入口深度交互验收",

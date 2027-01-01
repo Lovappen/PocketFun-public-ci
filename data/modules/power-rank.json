@@ -7,12 +7,12 @@
   "packageId": "cn.lovappen.pocketfun.rank",
   "hasUi": true,
   "status": "ready_for_qa",
-  "progress": 85,
-  "summary": "排行榜列表、成就徽章墙、隐私设置视图与 FunTabStage inline 路由动画已接入设备页元力榜与 BusinessDomainsHost 5 Tab 导航及会话隔离；PR #332 完成波次加固并通过三线全绿（Ubuntu 52211089745 / Windows 52211096042 / Explore 52211154682），二级页实时截图（power_rank_list）已持续发布并对齐最新 0717927c，进入权限分级与真机榜单 QA 阶段。",
+  "progress": 89,
+  "summary": "T4-2（PR #370 -> 28c94d32）补齐排行榜子页、周榜历史与分享卡片态；explore-and-publish（53098787344 / pages-data 8f22200b）已 100% 实图采集 4/4 状态（含 P1 weekly_history / share_card），QA 审计 4/4 通过（0 错误）。",
   "description": "整合设备页元力榜入口、周期榜单、成就进度统计与合规权限分级控制（未绑定设备与 U0–U4 展示规则一致）。",
-  "latestCommit": "8e4c7669a330ea85fac9d7c7217551c61c49354a",
-  "latestRunId": "52227165633",
-  "updatedAt": "2026-12-28T05:05:00Z",
+  "latestCommit": "28c94d32158e3df3fe7009f617124ec37b4df94c",
+  "latestRunId": "53098787344",
+  "updatedAt": "2027-01-01T06:20:00Z",
   "platforms": [
     {
       "platform": "web",
@@ -51,6 +51,12 @@
       "status": "passed",
       "scope": "Visual / CI",
       "evidence": "explore-and-publish（51844153712 / 52211154682 / 52219104873）已持续采集并发布 power_rank_list 实图；PR #332 经 Ubuntu（52211089745）与 Windows（52211096042）全量 CI 双绿。"
+    },
+    {
+      "title": "T4-2 排行榜子页对齐与 2 项 P1 状态实图采集验收",
+      "status": "passed",
+      "scope": "T4 Parity / Visual",
+      "evidence": "PR #370（28c94d32）合入 T4-2 成果；explore-and-publish（53098787344 / pages-data 8f22200b）采集全部 4/4 状态（含 power_rank_weekly_history / share_card），QA 审计 4/4 通过且 0 错误。"
     },
     {
       "title": "测试环境权限等级（U0–U4）/ 未绑定设备规则与真机联调验收",
