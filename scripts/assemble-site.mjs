@@ -116,7 +116,9 @@ function mergeSnapshots(baseSnaps = [], dynSnaps = []) {
 
 function mergeModuleData(baseMod, dynMod) {
   const merged = { ...baseMod };
-  if (baseMod.id === "arena-3d" && baseMod.description) merged.summary = baseMod.description;
+  if (baseMod.id === "arena-3d" && (!merged.summary || !String(merged.summary).trim()) && baseMod.description) {
+    merged.summary = baseMod.description;
+  }
   if (!dynMod) return merged;
 
   const dynIsNewer = !baseMod.updatedAt || String(dynMod.updatedAt || "") >= String(baseMod.updatedAt);

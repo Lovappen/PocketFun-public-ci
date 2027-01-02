@@ -17,11 +17,13 @@ import { formatQaStepSummary } from "./write-qa-summary.mjs";
 import { tmpdir } from "node:os";
 import { validateLivePagesDataGate } from "./validate-dashboard.mjs";
 import { assertPngStageNotBlank, inspectPngStageDetail } from "./png-stage-check.mjs";
+import { execFileSync } from "node:child_process";
 import {
   WEB_OVERLAY_STATE_KEYS,
   assertPlatformMetricsPresent,
   assertWorkflowRunSuccess,
   buildSnapshotForPlatform,
+  buildSyncBanner,
   groupAssetsByRun,
   resolveEnvironmentForPlatform,
   resolveRunnerLabelFromJobs,
@@ -1239,4 +1241,177 @@ test("repository page-state-inventory and arena-3d module stay consistent across
   assert.equal(enriched.missingP0Count, 0);
   assert.equal(enriched.stateCoveragePct, 100);
   assert.equal(enriched.liveCapturedStates.length, 6);
+});
+
+test("mergeModuleData preserves arena-3d baseMod.summary when baseMod is newer than dynMod", () => {
+  const baseMod = {
+    id: "arena-3d",
+    updatedAt: "2027-01-01T17:03:23Z",
+    summary: "里程碑 3（8b759e6e）已通过 CARBON R3 审查与公开 CI 验收。",
+    description: "静态默认描述不应覆盖新版 summary",
+    platforms: [],
+    snapshots: [],
+  };
+  const staleDynMod = {
+    id: "arena-3d",
+    updatedAt: "2026-12-29T03:47:45Z",
+    summary: "旧版 dynMod 摘要",
+    platforms: [],
+    snapshots: [],
+  };
+  const merged = mergeModuleData(baseMod, staleDynMod);
+  assert.equal(merged.summary, baseMod.summary);
+
+  const noDyn = mergeModuleData(baseMod, null);
+  assert.equal(noDyn.summary, baseMod.summary);
+
+  const emptySummaryBase = { ...baseMod, summary: "   " };
+  assert.equal(mergeModuleData(emptySummaryBase, staleDynMod).summary, baseMod.description);
+
+  const newerDynMod = { ...staleDynMod, updatedAt: "2027-01-02T00:00:00Z", summary: "更新版 dynMod 摘要" };
+  assert.equal(mergeModuleData(baseMod, newerDynMod).summary, newerDynMod.summary);
+});
+
+test("buildSyncBanner groups mixed-commit platforms accurately and collapses unified commits", () => {
+  const mixedCatalog = [
+    { platform: "web", name: "Web", status: "ready", statusLabel: "已采集", commit: "8b759e6e54f0", runId: "53169744656" },
+    { platform: "ios", name: "iOS", status: "ready", statusLabel: "已采集", commit: "e4c4e6c56fc0", runId: "52739353643" },
+    { platform: "macos", name: "macOS", status: "ready", statusLabel: "已采集", commit: "e4c4e6c56fc0", runId: "52736449911" },
+    { platform: "ohos", name: "OHOS", status: "pending", statusLabel: "待接入", commit: null, runId: null },
+  ];
+  const mixedBanner = buildSyncBanner(mixedCatalog, { latestCommit: "8b759e6e54f0", latestRunId: "53169744656" });
+  assert.match(mixedBanner, /Web（提交 8b759e6e · Run 53169744656）/);
+  assert.match(mixedBanner, /iOS \/ macOS（提交 e4c4e6c5 · Run 52739353643\/52736449911）/);
+  assert.match(mixedBanner, /OHOS：待接入/);
+
+  const unifiedCatalog = [
+    { platform: "web", name: "Web", status: "ready", statusLabel: "已采集", commit: "8b759e6e54f0", runId: "53169744656" },
+    { platform: "ios", name: "iOS", status: "ready", statusLabel: "已采集", commit: "8b759e6e54f0", runId: "53166914564" },
+    { platform: "ohos", name: "OHOS", status: "pending", statusLabel: "待接入", commit: null, runId: null },
+  ];
+  const unifiedBanner = buildSyncBanner(unifiedCatalog, { latestCommit: "8b759e6e54f0", latestRunId: "53166914564" });
+  assert.match(unifiedBanner, /已同步 Web \/ iOS 实图与白名单指标（提交 8b759e6e · Run 53169744656 \/ 53166914564）/);
+});
+
+test("validateLivePagesDataGate rejects arena-3d latest web snapshot missing P1 overlay states", () => {
+  const tmpSite = fs.mkdtempSync(path.join(tmpdir(), "pf-arena3d-p1-gate-"));
+  try {
+    fs.mkdirSync(path.join(tmpSite, "data/modules"), { recursive: true });
+    fs.mkdirSync(path.join(tmpSite, "media/arena-3d"), { recursive: true });
+    const states = ["scene1", "scene2", ...WEB_OVERLAY_STATE_KEYS];
+    states.forEach((sk, idx) => {
+      const png = makeSyntheticRgbaPng(40, 40, (x, y) => [(x * (idx + 2)) & 0xff, (y * 5) & 0xff, (idx * 37) & 0xff, 255]);
+      fs.writeFileSync(path.join(tmpSite, `media/arena-3d/${sk}.png`), png);
+    });
+    const registry = { modules: [{ id: "arena-3d", hasUi: true }] };
+    const overview = { pageStateSummary: { capturedStates: 6, requiredStates: 6 } };
+    const fullFrames = Object.fromEntries(states.map((sk) => [sk, `media/arena-3d/${sk}.png`]));
+    const missingP1Frames = {
+      scene1: "media/arena-3d/scene1.png",
+      scene2: "media/arena-3d/scene2.png",
+      arena3d_wave_panel: "media/arena-3d/arena3d_wave_panel.png",
+    };
+    const psi = {
+      missingP0Count: 0,
+      readinessGrade: "A",
+      pages: [
+        {
+          pageId: "arena3d-stage",
+          states: states.map((sk) => ({
+            stateKey: sk,
+            priority: sk === "scene1" || sk === "scene2" || sk === "arena3d_wave_panel" ? "p0" : "p1",
+            captured: true,
+            liveCaptured: true,
+            image: `media/arena-3d/${sk}.png`,
+          })),
+        },
+      ],
+    };
+
+    fs.writeFileSync(
+      path.join(tmpSite, "data/modules/arena-3d.json"),
+      JSON.stringify({
+        id: "arena-3d",
+        snapshots: [
+          { id: "web-latest", platform: "web", frames: missingP1Frames },
+          { id: "web-old", platform: "web", frames: fullFrames },
+        ],
+        pageStateInventory: psi,
+      }),
+    );
+    assert.throws(
+      () => validateLivePagesDataGate(tmpSite, registry, overview),
+      /arena-3d missing required captures in latest web snapshot/,
+    );
+
+    fs.writeFileSync(
+      path.join(tmpSite, "data/modules/arena-3d.json"),
+      JSON.stringify({
+        id: "arena-3d",
+        snapshots: [{ id: "web-latest", platform: "web", frames: fullFrames }],
+        pageStateInventory: psi,
+      }),
+    );
+    assert.doesNotThrow(() => validateLivePagesDataGate(tmpSite, registry, overview));
+  } finally {
+    fs.rmSync(tmpSite, { recursive: true, force: true });
+  }
+});
+
+test("validate-dashboard enforces assertPngStageNotBlank on arena-3d overlay PNG frames", () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const tmpSite = fs.mkdtempSync(path.join(tmpdir(), "pf-arena3d-blank-overlay-"));
+  try {
+    fs.mkdirSync(path.join(tmpSite, "data/modules"), { recursive: true });
+    fs.mkdirSync(path.join(tmpSite, "games/arena-3d"), { recursive: true });
+    fs.mkdirSync(path.join(tmpSite, "media/arena-3d"), { recursive: true });
+    fs.writeFileSync(path.join(tmpSite, "index.html"), "<!doctype html><html></html>");
+    fs.writeFileSync(path.join(tmpSite, "games/arena-3d/index.html"), "<!doctype html><html></html>");
+    const good1 = makeSyntheticRgbaPng(120, 240, (x, y) => [(x * 2) & 0xff, (y * 3) & 0xff, 100, 255]);
+    const good2 = makeSyntheticRgbaPng(120, 240, (x, y) => [(x * 3) & 0xff, (y * 2) & 0xff, 160, 255]);
+    const blankOverlay = makeSyntheticRgbaPng(120, 240, (x, y) => {
+      if (y >= 48 && y < 144) return [63, 46, 70, 255];
+      return [(x * 7) & 0xff, (y * 5) & 0xff, 200, 255];
+    });
+    fs.writeFileSync(path.join(tmpSite, "media/arena-3d/s1.png"), good1);
+    fs.writeFileSync(path.join(tmpSite, "media/arena-3d/s2.png"), good2);
+    fs.writeFileSync(path.join(tmpSite, "media/arena-3d/wave.png"), blankOverlay);
+
+    fs.writeFileSync(
+      path.join(tmpSite, "data/registry.json"),
+      JSON.stringify({ modules: [{ id: "arena-3d", category: "game", route: "games/arena-3d/", hasUi: false }] }),
+    );
+    fs.writeFileSync(
+      path.join(tmpSite, "data/modules/arena-3d.json"),
+      JSON.stringify({
+        id: "arena-3d",
+        status: "ready_for_qa",
+        defaultLeft: "web-test",
+        defaultRight: null,
+        platforms: [{ platform: "web", status: "ready", latestSnapshotId: "web-test", commit: null, runId: null }],
+        snapshots: [
+          {
+            id: "web-test",
+            platform: "web",
+            frames: {
+              scene1: "media/arena-3d/s1.png",
+              scene2: "media/arena-3d/s2.png",
+              arena3d_wave_panel: "media/arena-3d/wave.png",
+            },
+          },
+        ],
+      }),
+    );
+    fs.writeFileSync(
+      path.join(tmpSite, "data/overview.json"),
+      JSON.stringify({ modules: [{ id: "arena-3d", hasUi: false }], summary: {}, qaGate: {} }),
+    );
+
+    assert.throws(
+      () => execFileSync(process.execPath, [path.join(repoRoot, "scripts/validate-dashboard.mjs"), "--site", tmpSite], { stdio: "pipe" }),
+      /Blank or solid-color 3D stage/,
+    );
+  } finally {
+    fs.rmSync(tmpSite, { recursive: true, force: true });
+  }
 });

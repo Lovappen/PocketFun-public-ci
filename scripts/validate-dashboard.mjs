@@ -326,6 +326,7 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
   const alignmentErrors = [];
   const missingP0Errors = [];
   const latestSnapshotP0Errors = [];
+  const latestSnapshotArenaRequiredErrors = [];
 
   for (const regEntry of registry.modules) {
     if (!regEntry.hasUi) continue;
@@ -342,6 +343,9 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
       modId === "arena-3d" && Array.isArray(modData.snapshots)
         ? modData.snapshots.find((s) => s?.platform === "web" && s?.frames) || null
         : null;
+    if (modId === "arena-3d" && !latestWebSnapshot) {
+      latestSnapshotArenaRequiredErrors.push("arena-3d: missing latest web snapshot");
+    }
     const p0CheckSnapshot = latestWebSnapshot || (Array.isArray(modData.snapshots) ? modData.snapshots[0] : null);
     const p0CheckFrames = p0CheckSnapshot?.frames || null;
 
@@ -370,6 +374,14 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
           !Object.prototype.hasOwnProperty.call(p0CheckFrames, st.stateKey)
         ) {
           latestSnapshotP0Errors.push(`${modId}:${st.stateKey} (missing in latest snapshot ${p0CheckSnapshot.id})`);
+        } else if (
+          modId === "arena-3d" &&
+          latestWebSnapshot?.frames &&
+          !Object.prototype.hasOwnProperty.call(latestWebSnapshot.frames, st.stateKey)
+        ) {
+          latestSnapshotArenaRequiredErrors.push(
+            `${modId}:${st.stateKey} (${st.priority || "p1"} missing in latest web snapshot ${latestWebSnapshot.id})`,
+          );
         }
       }
     }
@@ -395,6 +407,10 @@ export function validateLivePagesDataGate(siteRoot, registry, overview) {
   assert(
     latestSnapshotP0Errors.length === 0,
     `UI modules missing P0 captures in latest snapshot:\n  - ${latestSnapshotP0Errors.join("\n  - ")}`,
+  );
+  assert(
+    latestSnapshotArenaRequiredErrors.length === 0,
+    `arena-3d missing required captures in latest web snapshot:\n  - ${latestSnapshotArenaRequiredErrors.join("\n  - ")}`,
   );
   return {
     checkedModules: registry.modules.filter((m) => m.hasUi).length,
@@ -722,7 +738,7 @@ function main() {
         assert(snap.frames && typeof snap.frames === "object", `Missing snapshot frames in ${entry.id}/${snap.id}`);
         for (const [frameKey, rel] of Object.entries(snap.frames)) {
           validateImageFile(siteRoot, rel);
-          if (entry.id === "arena-3d" && (frameKey === "scene1" || frameKey === "scene2") && rel.endsWith(".png")) {
+          if (entry.id === "arena-3d" && rel.endsWith(".png")) {
             assertPngStageNotBlank(
               readFileSync(resolve(siteRoot, rel)),
               `${entry.id}/${snap.id}:${frameKey} (${rel})`,
