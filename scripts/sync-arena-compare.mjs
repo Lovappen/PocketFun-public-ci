@@ -905,6 +905,53 @@ function buildPlatformsCatalog(snapshots) {
   });
 }
 
+export function buildSyncBanner(platformsCatalog, { latestCommit = "", latestRunId = "" } = {}) {
+  const allReadyPlatforms = (platformsCatalog ?? []).filter(p => p.status === "ready");
+  const allPendingPlatforms = (platformsCatalog ?? []).filter(p => p.status !== "ready");
+  const pendingSummary = allPendingPlatforms.length
+    ? `；待接入/待采集平台（${allPendingPlatforms.map(p => `${p.name}：${p.statusLabel}`).join("、")}）已标记占位`
+    : "";
+
+  const latestSha8 = String(latestCommit || "").slice(0, 8);
+  const byCommit = new Map();
+  for (const p of allReadyPlatforms) {
+    const sha8 = String(p.commit || "").slice(0, 8) || "unknown";
+    if (!byCommit.has(sha8)) {
+      byCommit.set(sha8, { sha8, names: [], runIds: [] });
+    }
+    const entry = byCommit.get(sha8);
+    entry.names.push(p.name);
+    if (p.runId && !entry.runIds.includes(String(p.runId))) {
+      entry.runIds.push(String(p.runId));
+    }
+  }
+
+  const groups = [...byCommit.values()];
+  if (groups.length <= 1) {
+    const readyNames = allReadyPlatforms.map(p => p.name).join(" / ");
+    const onlyGroup = groups[0];
+    const sha8 = onlyGroup?.sha8 || latestSha8;
+    const runIds = onlyGroup?.runIds?.length
+      ? onlyGroup.runIds
+      : (latestRunId ? [String(latestRunId)] : []);
+    const runSuffix = runIds.length ? ` · Run ${runIds.join(" / ")}` : "";
+    return `已同步 ${readyNames} 实图与白名单指标（提交 ${sha8}${runSuffix}）${pendingSummary}。`;
+  }
+
+  groups.sort((a, b) => {
+    if (a.sha8 === latestSha8) return -1;
+    if (b.sha8 === latestSha8) return 1;
+    return 0;
+  });
+  const groupedText = groups
+    .map(g => {
+      const runSuffix = g.runIds.length ? ` · Run ${g.runIds.join("/")}` : "";
+      return `${g.names.join(" / ")}（提交 ${g.sha8}${runSuffix}）`;
+    })
+    .join("；");
+  return `已同步多端实图与白名单指标：${groupedText}${pendingSummary}。`;
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const release = findDraftRelease(opts.sourceRepo, opts.draftId);
@@ -1023,11 +1070,6 @@ function main() {
   const platformsCatalog = buildPlatformsCatalog(mergedSnapshots);
   const sha8 = target.sha12.slice(0, 8);
   const allReadyPlatforms = platformsCatalog.filter(p => p.status === "ready");
-  const allPendingPlatforms = platformsCatalog.filter(p => p.status !== "ready");
-  const readyNames = allReadyPlatforms.map(p => p.name).join(" / ");
-  const pendingSummary = allPendingPlatforms.length
-    ? `；待接入/待采集平台（${allPendingPlatforms.map(p => `${p.name}：${p.statusLabel}`).join("、")}）已标记占位`
-    : "";
 
   const latestSnaps = allReadyPlatforms
     .map(p => mergedSnapshots.find(s => s.id === p.latestSnapshotId))
@@ -1053,7 +1095,10 @@ function main() {
   manifest.updatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   manifest.latestCommit = target.sha12;
   manifest.latestRunId = target.runId;
-  manifest.banner = `已同步 ${readyNames} 实图与白名单指标（最新提交 ${sha8} · Run ${target.runId}）${pendingSummary}。`;
+  manifest.banner = buildSyncBanner(platformsCatalog, {
+    latestCommit: target.sha12,
+    latestRunId: target.runId,
+  });
   if (leftCandidate) manifest.defaultLeft = leftCandidate.id;
   if (rightCandidate) manifest.defaultRight = rightCandidate.id;
   manifest.platforms = platformsCatalog;
